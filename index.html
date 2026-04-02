@@ -1,0 +1,17 @@
+{/*
+  ENTRY POINT — index.html
+
+  This is the single HTML file that loads the game in the browser.
+
+  Role:
+  - Provides the root <div id="root"> mount point for the React app.
+  - Loads React and ReactDOM via CDN (no build tooling required).
+  - Loads Babel standalone so .jsx syntax works directly in the browser, OR
+    links to a pre-bundled game.js if a build step is added later.
+  - Links to assets/theme.css for global styles and palette.
+  - Contains the <title> and any <meta> tags for the page.
+
+  No game logic lives here. This file should stay minimal.
+  If the project ever moves to a bundled build (Vite, etc.),
+  this file becomes a standard Vite index.html referencing src/App.jsx.
+*/}

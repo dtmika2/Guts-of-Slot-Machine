@@ -1,0 +1,32 @@
+/*
+  GLOBAL STYLES — src/assets/theme.css
+
+  Color palette, typography, and base layout styles for the entire game.
+
+  Role:
+  - Defines CSS custom properties (variables) for the full color palette:
+      --color-bg:          very dark stone gray (main background)
+      --color-surface:     slightly lighter dark gray (panels, overlays)
+      --color-hp:          dark red / crimson (HP bar fill)
+      --color-mana:        deep blue (mana bar fill)
+      --color-shield:      slate gray (shield bar fill)
+      --color-text:        off-white / parchment
+      --color-text-muted:  muted gray (for secondary info)
+      --color-poison:      sickly yellow-green
+      --color-fire:        burnt orange
+      --color-darkmagic:   deep purple
+      --color-fear:        washed-out pale (desaturated)
+      --color-gold:        muted gold (for boss events, loot highlights)
+      --color-danger:      bright red (for warnings, Death)
+
+  - Sets body background, default font, and box-sizing.
+  - Defines typography:
+      --font-header:  a rough/medieval-feeling font (e.g., Georgia, or a web font)
+      --font-body:    clean, readable monospace or sans-serif for log text
+  - Contains base layout rules:
+      #root fills the full viewport; no scroll; single-screen layout.
+      .stat-bar, .center-panel, .action-area are flex/grid containers.
+  - No component-specific styles here. This file is for global tokens and layout bones.
+    Component-level styles use inline styles or scoped CSS-in-JS (or just className
+    with names matching variables defined here).
+*/

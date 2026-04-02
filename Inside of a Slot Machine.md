@@ -40,6 +40,7 @@ If HP reaches 0, game over. Display final depth as score.
 ### General Rules
 
 - Combat is **click-to-attack**. The player clicks an "Attack" button each round. There are no other combat options for regular enemies — the player is an active participant but has no choices beyond attacking.
+- Exploration is also **click-to-explore**. The player clicks 2-5 times, each time revealing a new corridor scene. This is to create anticipation. The last click leads to the reward loot screen.
 - Player and enemy alternate turns. Player always goes first (unless ambushed via failed Rest).
 - If the player used **Invisibility**, they get one bonus turn at the start before the enemy acts.
 - If the player used **Cast Spell**, their first attack in combat deals 150% damage. The buff is consumed after one attack.
