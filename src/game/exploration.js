@@ -64,6 +64,7 @@ function resolveExplore(state) {
     exploreScenes: scenes,
     exploreOutcome: outcome,
     combatLog: [],
+    consecutiveRests: 0, // exploring resets the ambush growth
   });
 }
 
@@ -127,7 +128,12 @@ function resolveRest(state) {
   var newPlayer = Object.assign({}, state.player, { hp: newHp, mana: newMana });
   var restLog = logEntry('rest', { hp: newHp - state.player.hp, mana: newMana - state.player.mana });
 
-  if (Math.random() < 0.20) {
+  // Ambush chance: starts at 10%, grows +10% per consecutive rest, caps at 60%.
+  // Resets when the player explores or opens a door.
+  var newConsecutiveRests = (state.consecutiveRests || 0) + 1;
+  var ambushChance = Math.min(0.60, newConsecutiveRests * 0.10);
+
+  if (Math.random() < ambushChance) {
     var enemy = spawnEnemy(state.depth, false);
     return Object.assign({}, state, {
       player: newPlayer,
@@ -139,10 +145,15 @@ function resolveRest(state) {
       playerDebuffs: [],
       enemyDebuffs: [],
       isAmbush: true,
+      consecutiveRests: newConsecutiveRests,
     });
   }
 
-  return Object.assign({}, state, { player: newPlayer, combatLog: [restLog] });
+  return Object.assign({}, state, {
+    player: newPlayer,
+    combatLog: [restLog],
+    consecutiveRests: newConsecutiveRests,
+  });
 }
 
 function resolveChestLeave(state) {

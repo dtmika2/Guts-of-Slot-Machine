@@ -1,0 +1,20 @@
+New systems:
+  - All 5 enemies now spawn randomly (Metalhead, Demon, Imp, Moose, Thing — each with their stats and debuffs)
+  - Explore now has a 30% loot chance (+ light source bonus) — you'll actually find chests
+  - Rest has the 20% ambush check — enemy gets a free first hit
+  - Depth increments when you beat a boss (OPEN_DOOR → boss combat → depth+1 on win)
+  - Full item system — all 7 slots, all 4 tiers, GDD loot table by depth
+
+  New UI flow:
+  1. Explore → chest found → full-screen DecisionOverlay (Open compartment / Leave it)
+  2. Open compartment: 50% auto-equips original + bonus item to decide, 50% destroys original
+  3. Leave it: auto-equips if slot empty, otherwise shows EquipPanel (Equip / Discard)
+
+  Phase 3 remaining: boss decision overlays, fountain after boss fights, Invisibility combat bonus.
+
+
+
+Before phase 3:
+
+focus on inventory (open inventory button)
+when looting hidden chest compartment and succeed, reveal what items were found

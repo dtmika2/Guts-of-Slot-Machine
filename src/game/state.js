@@ -28,6 +28,7 @@ var initialState = {
   exploreScenes: [],
   exploreOutcome: null,
   exploreRevealText: '',
+  consecutiveRests: 0,
 };
 
 function gameReducer(state, action) {
@@ -47,6 +48,7 @@ function gameReducer(state, action) {
         playerDebuffs: [],
         enemyDebuffs: [],
         isAmbush: false,
+        consecutiveRests: 0, // opening a door resets the rest ambush growth
       });
     }
 

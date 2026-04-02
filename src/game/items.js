@@ -94,7 +94,7 @@ function applyItem(player, item) {
 function getLootChance(player) {
   var bonus = (player.equipment && player.equipment.lightSource)
     ? player.equipment.lightSource.lootBonus : 0;
-  return 0.30 + bonus;
+  return Math.min(1, 0.70 + bonus); // base 70% loot / 30% combat
 }
 
 // One-line stat description used in UI

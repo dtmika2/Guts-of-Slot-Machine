@@ -158,8 +158,9 @@ function App() {
   var exploreStep      = state.exploreStep;
   var exploreSteps     = state.exploreSteps;
   var exploreScenes    = state.exploreScenes;
-  var exploreOutcome   = state.exploreOutcome;
+  var exploreOutcome    = state.exploreOutcome;
   var exploreRevealText = state.exploreRevealText;
+  var consecutiveRests  = state.consecutiveRests;
 
   var appShell = {
     height: '100vh',
@@ -309,7 +310,7 @@ function App() {
           <CombatLog combatLog={combatLog} />
         </div>
       )}
-      <ActionButtons player={player} onAction={function(type) { dispatch({ type: type }); }} />
+      <ActionButtons player={player} consecutiveRests={consecutiveRests} onAction={function(type) { dispatch({ type: type }); }} />
     </div>
   );
 }

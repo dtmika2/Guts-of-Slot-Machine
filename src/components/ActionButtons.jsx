@@ -8,7 +8,8 @@ const ACTIONS_DEF = [
   { key: 'USE_INVISIBILITY', label: 'Invisibility', cost: '3 Mana', manaCost: 3, desc: 'Free surprise turn in next combat.',               buffKey: 'invisibilityActive' },
 ];
 
-function ActionButtons({ player, onAction }) {
+function ActionButtons({ player, consecutiveRests, onAction }) {
+  consecutiveRests = consecutiveRests || 0;
   return (
     <div style={{
       display: 'flex',
@@ -23,6 +24,12 @@ function ActionButtons({ player, onAction }) {
         const alreadyActive = action.buffKey && player.buffs[action.buffKey];
         const notEnoughMana = action.manaCost > player.mana;
         const disabled = !!(notEnoughMana || alreadyActive);
+
+        // Show live ambush % for Rest button
+        var nextRestChance = Math.min(60, (consecutiveRests + 1) * 10);
+        var desc = action.key === 'REST'
+          ? 'Heal 10% HP + 2 mana. ' + nextRestChance + '% ambush risk.'
+          : action.desc;
 
         return (
           <button
@@ -46,7 +53,7 @@ function ActionButtons({ player, onAction }) {
               {alreadyActive && <span style={{ color: '#4a9adf', fontSize: 9 }}>●</span>}
             </div>
             <div style={{ fontSize: 10, color: disabled ? '#252525' : '#555', marginBottom: 1 }}>{action.cost}</div>
-            <div style={{ fontSize: 10, color: disabled ? '#1e1e1e' : '#484848', lineHeight: 1.3 }}>{action.desc}</div>
+            <div style={{ fontSize: 10, color: disabled ? '#1e1e1e' : '#484848', lineHeight: 1.3 }}>{desc}</div>
           </button>
         );
       })}
