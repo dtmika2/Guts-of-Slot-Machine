@@ -1,30 +1,26 @@
-/*
-  ENEMY DEFINITIONS — src/game/enemies.js
+const ENEMIES = [
+  { id: 'metalhead', name: 'Dead Metalhead Skeleton', baseHp: 20, baseDamage: 7, dodgeChance: 0,   debuffOnHit: null,        emoji: '💀' },
+  { id: 'demon',     name: 'Demon with Paperwork',     baseHp: 18, baseDamage: 5, dodgeChance: 0,   debuffOnHit: 'darkMagic', emoji: '📄' },
+  { id: 'imp',       name: 'Imp Casino Owner',          baseHp: 12, baseDamage: 4, dodgeChance: 0.2, debuffOnHit: null,        emoji: '🎲' },
+  { id: 'moose',     name: 'The Wailing Moose',         baseHp: 30, baseDamage: 4, dodgeChance: 0,   debuffOnHit: 'poison',    emoji: '🦌' },
+  { id: 'thing',     name: 'The Thing Behind The Wall', baseHp: 16, baseDamage: 3, dodgeChance: 0,   debuffOnHit: 'fear',      emoji: '👁' },
+];
 
-  Data and scaling logic for all regular and boss enemy variants.
+function scaleEnemy(base, depth, isBoss) {
+  const mult = isBoss ? 0.7 : 1;
+  const hp  = Math.round(base.baseHp * (1 + 0.15 * depth) * mult);
+  const dmg = Math.round((base.baseDamage + Math.floor(depth * 0.8)) * mult);
+  return {
+    id: base.id, name: base.name, emoji: base.emoji,
+    hp, maxHp: hp, shield: 0,
+    damage: dmg, currentDamage: dmg,
+    dodgeChance: base.dodgeChance,
+    debuffOnHit: base.debuffOnHit,
+    isBossVariant: !!isBoss,
+  };
+}
 
-  Role:
-  - Exports ENEMIES: an array of 5 base enemy definitions.
-    Each entry contains:
-    {
-      id: string,           // e.g., 'metalhead', 'demon', 'imp', 'moose', 'thing'
-      name: string,
-      baseHp: number,
-      baseDamage: number,
-      dodgeChance: number,  // 0 for most; 0.2 for Imp
-      debuffOnHit: string | null,  // 'poison', 'darkMagic', 'fire', 'fear', or null
-      passiveNote: string   // description of passive behavior (e.g., damage ramp for Thing)
-    }
-  - Exports scaleEnemy(enemy, depth, isBoss): returns a full combat-ready enemy object
-    with stats scaled for the given depth.
-    Regular:  hp = base_hp * (1 + 0.15 * depth), damage = base_damage + floor(depth * 0.8)
-    Boss:     uses ~70% of the regular scaled stats
-  - Exports spawnEnemy(depth, isBoss): picks a random enemy, scales it, and returns
-    the combat-ready object. Used by exploration.js and the door/boss logic.
-  - Boss variants have an additional `mechanic` field referencing the boss logic
-    in bosses.js, but enemy stats themselves live here.
-  - The base stats at depth 0 match the GDD table exactly:
-    Metalhead: 20 HP / 7 dmg, Demon: 18 HP / 5 dmg (Dark Magic),
-    Imp: 12 HP / 4 dmg (20% dodge), Moose: 30 HP / 4 dmg (Poison),
-    Thing: 16 HP / 3 dmg +1/round (Fear).
-*/
+// Phase 1: always Metalhead. Phase 2 randomises across all 5.
+function spawnEnemy(depth, isBoss) {
+  return scaleEnemy(ENEMIES[0], depth, !!isBoss);
+}

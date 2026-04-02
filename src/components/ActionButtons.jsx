@@ -1,25 +1,55 @@
-/*
-  COMPONENT — src/components/ActionButtons.jsx
+// Depends on: React (global UMD)
 
-  The main action selection panel displayed at the bottom of the screen
-  during the 'action_select' phase.
+const ACTIONS_DEF = [
+  { key: 'EXPLORE',         label: 'Explore',      cost: 'Free',   manaCost: 0, desc: 'Venture into the dark. Combat or loot awaits.',     buffKey: null },
+  { key: 'OPEN_DOOR',       label: 'Open Door',    cost: 'Free',   manaCost: 0, desc: 'Face a boss. Advance depth by 1.',                  buffKey: null },
+  { key: 'CAST_SPELL',      label: 'Cast Spell',   cost: '1 Mana', manaCost: 1, desc: 'Next attack deals 150% damage.',                    buffKey: 'spellActive' },
+  { key: 'REST',             label: 'Rest',         cost: 'Free',   manaCost: 0, desc: 'Heal 10% HP + 2 mana. 20% ambush risk.',            buffKey: null },
+  { key: 'USE_INVISIBILITY', label: 'Invisibility', cost: '3 Mana', manaCost: 3, desc: 'Free surprise turn in next combat.',               buffKey: 'invisibilityActive' },
+];
 
-  Role:
-  - Renders the five player actions as large, clickable buttons:
-      1. Explore   — free, always available
-      2. Open Door — free, always available
-      3. Cast Spell — costs 1 mana; disabled (grayed out) if mana < 1
-      4. Rest       — free, always available
-      5. Invisibility — costs 3 mana; disabled if mana < 3
-  - Each button shows:
-      - Action name
-      - Cost (or "Free")
-      - A one-line description of the effect
-  - Spell and Invisibility buttons show a visual "active" state if their buff
-    is currently queued (e.g., spell was cast, next combat will use it).
-  - Clicking a button dispatches the corresponding action back to App.jsx.
-  - Not shown during combat, loot, fountain, or game_over phases.
+function ActionButtons({ player, onAction }) {
+  return (
+    <div style={{
+      display: 'flex',
+      gap: 8,
+      padding: '10px 12px',
+      background: '#0a0a0a',
+      borderTop: '1px solid #1e1e1e',
+      flexShrink: 0,
+      flexWrap: 'wrap',
+    }}>
+      {ACTIONS_DEF.map(function(action) {
+        const alreadyActive = action.buffKey && player.buffs[action.buffKey];
+        const notEnoughMana = action.manaCost > player.mana;
+        const disabled = !!(notEnoughMana || alreadyActive);
 
-  Props: { player, onAction }
-  Where onAction(actionType) triggers the phase transition in App.jsx.
-*/
+        return (
+          <button
+            key={action.key}
+            disabled={disabled}
+            onClick={function() { onAction(action.key); }}
+            style={{
+              flex: '1 1 110px',
+              padding: '8px 7px',
+              background: alreadyActive ? '#0e2030' : disabled ? '#0e0e0e' : '#161616',
+              color: disabled ? '#333' : '#c0c0c0',
+              border: '1px solid ' + (alreadyActive ? '#1a4a7a' : disabled ? '#1a1a1a' : '#282828'),
+              borderRadius: 6,
+              cursor: disabled ? 'not-allowed' : 'pointer',
+              textAlign: 'left',
+              fontFamily: 'inherit',
+            }}
+          >
+            <div style={{ fontWeight: 'bold', fontSize: 12, marginBottom: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
+              {action.label}
+              {alreadyActive && <span style={{ color: '#4a9adf', fontSize: 9 }}>●</span>}
+            </div>
+            <div style={{ fontSize: 10, color: disabled ? '#252525' : '#555', marginBottom: 1 }}>{action.cost}</div>
+            <div style={{ fontSize: 10, color: disabled ? '#1e1e1e' : '#484848', lineHeight: 1.3 }}>{action.desc}</div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

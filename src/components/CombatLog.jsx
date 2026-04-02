@@ -1,23 +1,66 @@
-/*
-  COMPONENT — src/components/CombatLog.jsx
+// Depends on: React (global UMD)
 
-  A scrolling text box that narrates each round of combat.
+const LOG_TYPE_COLOR = {
+  player_hit:             '#ccc',
+  player_spell_hit:       '#6aadff',
+  enemy_hit:              '#cc4444',
+  player_dodge:           '#77bb77',
+  enemy_dodge:            '#666',
+  shield_absorb_player:   '#6688cc',
+  shield_absorb_enemy:    '#6688cc',
+  combat_start:           '#c9921a',
+  combat_end:             '#c9921a',
+  poison_tick_player:     '#7bc47f',
+  poison_tick_enemy:      '#7bc47f',
+  fear_active:            '#888',
+  dark_magic_skip_player: '#a07adc',
+  dark_magic_skip_enemy:  '#a07adc',
+  double_attack:          '#ffcc44',
+  rest:                   '#77bb77',
+  death:                  '#ff3333',
+  system:                 '#444',
+};
 
-  Role:
-  - Renders the `combatLog` array as a list of lines, newest at the bottom.
-  - Auto-scrolls to the latest entry after each update.
-  - Each log entry has a type (e.g., 'damage', 'debuff', 'miss', 'boss_event',
-    'system') that determines text color or prefix icon:
-      - 'damage' dealt: white or light gray
-      - 'damage' taken: red/dark red
-      - 'debuff': purple or poison green depending on type
-      - 'boss_event': yellow or gold
-      - 'system': muted/italic (e.g., "Combat begins.", "The enemy is defeated.")
-  - Text comes from the flavor text bank in docs/flavor-text.md,
-    randomized from a pool per event type. Logic for picking the right line
-    lives in src/game/combatLog.js (not this file).
-  - This component is purely presentational: receives `combatLog` array as a prop.
+function CombatLog({ combatLog }) {
+  const { useEffect, useRef } = React;
+  const bottomRef = useRef(null);
 
-  Props: { combatLog }
-  Where each entry is: { text: string, type: string }
-*/
+  useEffect(function() {
+    if (bottomRef.current) {
+      bottomRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [combatLog]);
+
+  return (
+    <div style={{
+      overflowY: 'auto',
+      padding: '7px 10px',
+      background: '#080808',
+      borderRadius: 4,
+      border: '1px solid #1a1a1a',
+      minHeight: 80,
+      maxHeight: 150,
+      flexShrink: 0,
+    }}>
+      {(!combatLog || combatLog.length === 0) ? (
+        <div style={{ color: '#2a2a2a', fontSize: 12, fontStyle: 'italic' }}>
+          The dungeon is quiet. For now.
+        </div>
+      ) : (
+        combatLog.map(function(entry, i) {
+          return (
+            <div key={i} style={{
+              color: LOG_TYPE_COLOR[entry.type] || '#bbb',
+              fontSize: 12,
+              lineHeight: '1.5',
+              padding: '1px 0',
+            }}>
+              {entry.text}
+            </div>
+          );
+        })
+      )}
+      <div ref={bottomRef} />
+    </div>
+  );
+}

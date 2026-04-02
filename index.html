@@ -1,17 +1,43 @@
-{/*
-  ENTRY POINT — index.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crypt of Greed</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body, #root { height: 100%; }
+    body { background: #080808; }
+    button { font-family: inherit; }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: #0a0a0a; }
+    ::-webkit-scrollbar-thumb { background: #282828; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
 
-  This is the single HTML file that loads the game in the browser.
+  <!-- 1. React 18 UMD (sets window.React) -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <!-- 2. ReactDOM 18 UMD (sets window.ReactDOM) -->
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <!-- 3. Babel standalone (transforms JSX in type="text/babel" scripts) -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
-  Role:
-  - Provides the root <div id="root"> mount point for the React app.
-  - Loads React and ReactDOM via CDN (no build tooling required).
-  - Loads Babel standalone so .jsx syntax works directly in the browser, OR
-    links to a pre-bundled game.js if a build step is added later.
-  - Links to assets/theme.css for global styles and palette.
-  - Contains the <title> and any <meta> tags for the page.
+  <!-- 4. Game logic — plain JS, no JSX, load in dependency order -->
+  <script src="src/game/enemies.js"></script>
+  <script src="src/game/combatLog.js"></script>
+  <script src="src/game/combat.js"></script>
+  <script src="src/game/state.js"></script>
 
-  No game logic lives here. This file should stay minimal.
-  If the project ever moves to a bundled build (Vite, etc.),
-  this file becomes a standard Vite index.html referencing src/App.jsx.
-*/}
+  <!-- 5. React components — JSX processed by Babel, load in dependency order -->
+  <script type="text/babel" src="src/components/StatBar.jsx"></script>
+  <script type="text/babel" src="src/components/CombatLog.jsx"></script>
+  <script type="text/babel" src="src/components/ActionButtons.jsx"></script>
+  <script type="text/babel" src="src/components/CombatView.jsx"></script>
+  <script type="text/babel" src="src/components/DeathScreen.jsx"></script>
+
+  <!-- 6. Root app + mount (App.jsx ends with ReactDOM.createRoot(...).render(<App />) -->
+  <script type="text/babel" src="src/App.jsx"></script>
+</body>
+</html>

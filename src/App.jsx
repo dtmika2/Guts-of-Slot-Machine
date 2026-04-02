@@ -1,23 +1,79 @@
-/*
-  ROOT COMPONENT — src/App.jsx
+// Depends on: React (global UMD), ReactDOM (global UMD),
+//             initialState + gameReducer (state.js),
+//             StatBar, CombatLog, CombatView, ActionButtons, DeathScreen (components)
 
-  This is the single top-level React component and the main hub of the game.
+function DungeonScene() {
+  return (
+    <div style={{
+      flex: 1,
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 10,
+    }}>
+      <div style={{ fontSize: 52, filter: 'brightness(0.6)' }}>🕯</div>
+      <div style={{ color: '#333', fontStyle: 'italic', fontSize: 13, textAlign: 'center', maxWidth: 280 }}>
+        The dungeon stretches before you, damp and indifferent.
+      </div>
+    </div>
+  );
+}
 
-  Role:
-  - Owns ALL global game state via useReducer (or useState for simpler cases).
-    State shape is defined in src/game/state.js and imported here.
-  - Renders the correct sub-view based on `phase`:
-      'action_select' → <StatBar> + <CenterPanel> + <ActionButtons>
-      'combat'        → <StatBar> + <CombatView>
-      'loot'          → <StatBar> + <CenterPanel (chest)> + <DecisionOverlay (chest gamble)>
-      'fountain'      → <StatBar> + <CenterPanel (fountain)> + <DecisionOverlay (drink?)>
-      'game_over'     → <DeathScreen>
-  - Dispatches all game actions (explore, attack, open door, rest, etc.)
-    down to child components as callbacks or via context.
-  - Phase transitions happen here: after combat ends, after loot is resolved, etc.
-  - No raw game math here — that lives in src/game/combat.js and siblings.
-    App.jsx calls those helpers and updates state with the results.
+function App() {
+  const { useReducer } = React;
+  const [state, dispatch] = useReducer(gameReducer, initialState);
+  const { player, depth, phase, combatLog, currentEnemy, isBoss, playerDebuffs, enemyDebuffs } = state;
 
-  Build Phase 1 target:
-  - Layout skeleton, StatBar, one enemy combat loop, death screen.
-*/
+  if (phase === 'game_over') {
+    return (
+      <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: '#070707' }}>
+        <DeathScreen depth={depth} onRestart={function() { dispatch({ type: 'RESTART' }); }} />
+      </div>
+    );
+  }
+
+  return (
+    <div style={{
+      height: '100vh',
+      display: 'flex',
+      flexDirection: 'column',
+      background: '#111',
+      color: '#ddd',
+      fontFamily: 'Georgia, serif',
+      overflow: 'hidden',
+    }}>
+      <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
+
+      {phase === 'combat'
+        ? (
+          <CombatView
+            enemy={currentEnemy}
+            isBoss={isBoss}
+            combatLog={combatLog}
+            enemyDebuffs={enemyDebuffs}
+            onAttack={function() { dispatch({ type: 'ATTACK' }); }}
+          />
+        )
+        : (
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <DungeonScene />
+            {combatLog.length > 0 && (
+              <div style={{ padding: '0 16px 10px', flexShrink: 0 }}>
+                <CombatLog combatLog={combatLog} />
+              </div>
+            )}
+          </div>
+        )
+      }
+
+      {phase === 'action_select' && (
+        <ActionButtons player={player} onAction={function(type) { dispatch({ type: type }); }} />
+      )}
+    </div>
+  );
+}
+
+// Mount
+const _root = ReactDOM.createRoot(document.getElementById('root'));
+_root.render(React.createElement(App));

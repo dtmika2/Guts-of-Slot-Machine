@@ -1,18 +1,67 @@
-/*
-  COMPONENT — src/components/StatBar.jsx
+// Depends on: React (global UMD)
 
-  The persistent player stats bar displayed at the top of the screen at all times.
+const DEBUFF_STYLE = {
+  poison:    { bg: '#1a2e1a', color: '#7bc47f', label: 'Poison' },
+  fire:      { bg: '#2e1a0a', color: '#e8733a', label: 'Fire' },
+  darkMagic: { bg: '#1a0a2e', color: '#a07adc', label: 'Dark Magic' },
+  fear:      { bg: '#1e1e1e', color: '#888',    label: 'Fear' },
+};
 
-  Role:
-  - Displays the four core player stats: HP / MaxHP, Mana / MaxMana, Shield, Depth.
-  - Visually shows HP and Mana as colored bar fills (not just numbers).
-    HP bar: red or dark red. Mana bar: deep blue. Shield: gray overlay or separate bar.
-  - Depth shown as a number (e.g., "Depth: 3") — this is also the player's score.
-  - Shows active player buffs as small icons or text badges:
-      - Spell Active (⚡ or glowing sword icon)
-      - Invisibility Active (👁 dimmed or ghost icon)
-  - Shows active player debuffs (Poison, Dark Magic, Fire, Fear) as small colored dots
-    or icons beneath or beside the HP bar.
-  - Read-only — displays state, dispatches nothing.
-  - Props: { player, depth, playerDebuffs }
-*/
+function StatBar({ player, depth, playerDebuffs }) {
+  function Bar({ value, max, color, label }) {
+    const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+        <span style={{ color: '#555', fontSize: 11, width: 44, flexShrink: 0 }}>{label}</span>
+        <div style={{ flex: 1, background: '#1a1a1a', borderRadius: 3, height: 12, border: '1px solid #242424' }}>
+          <div style={{ width: pct + '%', height: '100%', background: color, borderRadius: 3, transition: 'width 0.2s ease' }} />
+        </div>
+        <span style={{ color: '#999', fontSize: 11, width: 52, textAlign: 'right', flexShrink: 0 }}>
+          {value} / {max}
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{
+      background: '#0c0c0c',
+      borderBottom: '1px solid #222',
+      padding: '8px 16px',
+      display: 'flex',
+      gap: 20,
+      alignItems: 'flex-start',
+      flexShrink: 0,
+    }}>
+      <div style={{ flex: 1 }}>
+        <Bar value={player.hp}   max={player.maxHp}   color="#7a1a1a" label="HP" />
+        <Bar value={player.mana} max={player.maxMana} color="#1a4a7a" label="Mana" />
+        {player.shield > 0 && <Bar value={player.shield} max={player.shield} color="#444" label="Shield" />}
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 5, minWidth: 110 }}>
+        <div style={{ color: '#c9921a', fontSize: 15, fontWeight: 'bold' }}>Depth {depth}</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, justifyContent: 'flex-end' }}>
+          {player.buffs.spellActive && (
+            <span style={{ background: '#0e2540', color: '#5aadff', fontSize: 10, padding: '2px 6px', borderRadius: 3, border: '1px solid #1a5a9a' }}>
+              ⚡ Spell
+            </span>
+          )}
+          {player.buffs.invisibilityActive && (
+            <span style={{ background: '#1a0d30', color: '#8a6acc', fontSize: 10, padding: '2px 6px', borderRadius: 3, border: '1px solid #3a1a7a' }}>
+              👁 Invisible
+            </span>
+          )}
+          {(playerDebuffs || []).map(function(d) {
+            const s = DEBUFF_STYLE[d] || { bg: '#222', color: '#888', label: d };
+            return (
+              <span key={d} style={{ background: s.bg, color: s.color, fontSize: 10, padding: '2px 6px', borderRadius: 3 }}>
+                {s.label}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

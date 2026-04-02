@@ -1,26 +1,81 @@
-/*
-  COMBAT LOG FLAVOR TEXT — src/game/combatLog.js
+const LOG_POOLS = {
+  combat_start: [
+    ({ enemy }) => `The ${enemy} notices you. This is unfortunate.`,
+    ({ enemy }) => `A ${enemy} bars your path. It looks unfriendly.`,
+    ({ enemy }) => `You encounter a ${enemy}. It does not seem pleased.`,
+  ],
+  player_hit: [
+    ({ enemy, damage }) => `You hit the ${enemy} for ${damage} damage. It's unimpressed.`,
+    ({ enemy, damage }) => `You strike the ${enemy}. ${damage} damage. Progress, technically.`,
+    ({ enemy, damage }) => `Your attack lands. ${damage} to the ${enemy}.`,
+  ],
+  player_spell_hit: [
+    ({ enemy, damage }) => `Spell-enhanced blow! ${damage} damage to the ${enemy}.`,
+    ({ enemy, damage }) => `The ${enemy} takes ${damage} damage. The spell crackles impressively.`,
+  ],
+  enemy_hit: [
+    ({ enemy, damage }) => `The ${enemy} hits you for ${damage} damage.`,
+    ({ enemy, damage }) => `${damage} damage from the ${enemy}. That'll leave a mark.`,
+    ({ enemy, damage }) => `Ouch. The ${enemy} deals ${damage} damage. Unpleasant.`,
+  ],
+  player_dodge: [
+    ({ enemy }) => `You dodge the ${enemy}'s attack. Mostly by falling over.`,
+    ({ enemy }) => `The ${enemy} misses. You pretend this was intentional.`,
+  ],
+  enemy_dodge: [
+    ({ enemy }) => `The ${enemy} sidesteps your attack. Smug about it.`,
+    ({ enemy }) => `Your attack misses the ${enemy}. Embarrassing.`,
+  ],
+  shield_absorb_player: [
+    ({ damage }) => `Your shield absorbs ${damage} damage.`,
+    ({ damage }) => `The blow glances off your shield. ${damage} blocked.`,
+  ],
+  shield_absorb_enemy: [
+    ({ damage }) => `${damage} damage absorbed by the enemy's shield.`,
+  ],
+  combat_end: [
+    ({ enemy }) => `The ${enemy} collapses. You feel briefly victorious.`,
+    ({ enemy }) => `The ${enemy} is defeated. The dungeon is quiet for a moment.`,
+    ({ enemy }) => `You stand over the fallen ${enemy}. The dungeon doesn't care.`,
+  ],
+  poison_tick_player: [
+    ({ damage }) => `Poison. -${damage} HP. Hurts less than your pride.`,
+    ({ damage }) => `The poison reminds you it exists. -${damage} HP.`,
+  ],
+  poison_tick_enemy: [
+    ({ enemy }) => `Poison eats at the ${enemy}. -1 HP.`,
+    ({ enemy }) => `The ${enemy} looks poorly. The poison is working.`,
+  ],
+  fear_active: [
+    () => `Fear grips you. Your attacks feel hollow and weak.`,
+    () => `You're too scared to hit hard. (Fear debuff active)`,
+  ],
+  dark_magic_skip_player: [
+    () => `Dark magic clouds your mind. You lose your turn.`,
+    () => `You try to act. You can't. Dark magic. Rude.`,
+  ],
+  dark_magic_skip_enemy: [
+    ({ enemy }) => `Dark magic scrambles the ${enemy}'s mind. It loses its turn.`,
+    ({ enemy }) => `The ${enemy} stares blankly. Dark magic claimed its turn.`,
+  ],
+  double_attack: [
+    () => `Your gloves crackle — double attack!`,
+    () => `You swing twice. The gauntlets provide.`,
+  ],
+  rest: [
+    ({ hp, mana }) => `You rest against cold stone. +${hp} HP, +${mana} mana.`,
+    ({ hp, mana }) => `You sit in a dungeon and rest. Bold strategy. +${hp} HP, +${mana} mana.`,
+  ],
+  death: [
+    () => `You have died. The dungeon takes notes.`,
+    () => `And that's that. The crypt claims another greedy soul.`,
+    () => `You died. The Metalhead doesn't even notice.`,
+  ],
+};
 
-  Generates combat log messages with dark humor flavor text.
-
-  Role:
-  - Exports logEntry(type, context): returns a { text, type } object for the
-    combat log. Picks randomly from a pool of pre-written lines per event type.
-    Context object carries variables like enemyName, damage, debuffName, etc.
-
-  Event types and example lines (full bank lives in docs/flavor-text.md):
-  - 'player_hit':    "You hit the {enemy} for {damage}. It's unimpressed."
-  - 'enemy_hit':     "The {enemy} strikes you for {damage}. That'll leave a mark."
-  - 'player_dodge':  "You dodge. Barely. Mostly by falling over."
-  - 'enemy_dodge':   "The {enemy} sidesteps. Smug about it."
-  - 'poison_tick':   "Poison reminds you it exists. -{damage} HP."
-  - 'fear_active':   "Fear grips you. Your attacks feel weak and sad."
-  - 'boss_event':    Boss-specific lines defined per boss ID (see bosses.js entries).
-  - 'death':         "You have died. The dungeon takes notes."
-  - 'combat_start':  "The {enemy} notices you. This is unfortunate."
-  - 'combat_end':    "The {enemy} collapses. You feel briefly victorious."
-
-  - All string interpolation is simple template literal substitution.
-  - This file is the only place that references docs/flavor-text.md content.
-    When adding new lines during Phase 4, edit the arrays in this file.
-*/
+function logEntry(type, context) {
+  const ctx = context || {};
+  const pool = LOG_POOLS[type];
+  if (!pool) return { text: '[' + type + ']', type: 'system' };
+  return { text: pool[Math.floor(Math.random() * pool.length)](ctx), type };
+}
