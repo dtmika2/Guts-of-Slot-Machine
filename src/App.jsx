@@ -155,9 +155,11 @@ function App() {
   var enemyDebuffs  = state.enemyDebuffs;
   var lootItem      = state.lootItem;
   var lootStep      = state.lootStep;
-  var exploreStep   = state.exploreStep;
-  var exploreSteps  = state.exploreSteps;
-  var exploreScenes = state.exploreScenes;
+  var exploreStep      = state.exploreStep;
+  var exploreSteps     = state.exploreSteps;
+  var exploreScenes    = state.exploreScenes;
+  var exploreOutcome   = state.exploreOutcome;
+  var exploreRevealText = state.exploreRevealText;
 
   var appShell = {
     height: '100vh',
@@ -190,6 +192,58 @@ function App() {
           steps={exploreSteps}
           onContinue={function() { dispatch({ type: 'EXPLORE_STEP' }); }}
         />
+      </div>
+    );
+  }
+
+  // --- EXPLORE REVEAL: gotcha screen between corridor and outcome ---
+  if (phase === 'explore_reveal') {
+    var isLoot = exploreOutcome && exploreOutcome.type === 'loot';
+    return (
+      <div style={appShell}>
+        <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
+        <div style={{
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 24,
+          padding: 40,
+        }}>
+          <div style={{ fontSize: 64 }}>{isLoot ? '📦' : '⚠️'}</div>
+          <div style={{
+            color: '#aaa',
+            fontSize: 15,
+            textAlign: 'center',
+            maxWidth: 380,
+            lineHeight: 2,
+            fontStyle: 'italic',
+            fontFamily: 'Georgia, serif',
+          }}>
+            {exploreRevealText}
+          </div>
+          <button
+            onClick={function() { dispatch({ type: 'EXPLORE_COMMIT' }); }}
+            style={{
+              marginTop: 8,
+              padding: '12px 36px',
+              background: isLoot ? '#0e2010' : '#1a0a0a',
+              color: isLoot ? '#6aaa6a' : '#cc4444',
+              border: '1px solid ' + (isLoot ? '#1a4a1a' : '#4a1a1a'),
+              borderRadius: 6,
+              fontSize: 14,
+              cursor: 'pointer',
+              letterSpacing: 1,
+              fontFamily: 'inherit',
+              transition: 'background 0.12s',
+            }}
+            onMouseEnter={function(e) { e.currentTarget.style.background = isLoot ? '#142814' : '#240e0e'; }}
+            onMouseLeave={function(e) { e.currentTarget.style.background = isLoot ? '#0e2010' : '#1a0a0a'; }}
+          >
+            {isLoot ? 'Approach the chest.' : 'Face it.'}
+          </button>
+        </div>
       </div>
     );
   }

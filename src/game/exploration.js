@@ -1,6 +1,25 @@
 // Depends on: enemies.js (spawnEnemy), combatLog.js (logEntry),
 //             items.js (rollLoot, applyItem, getLootChance)
 
+var REVEAL_LOOT = [
+  'Your wandering pays off. A chest sits against the wall, untouched. Who left it here?',
+  'Something glints in the torchlight. A chest. Dusty. Suspicious. Yours.',
+  'The corridor ends in a small alcove. A chest, alone and waiting. For you, apparently.',
+  'You almost trip over it — a chest, half-buried in debris. Today, luck. Tomorrow, probably not.',
+  'There it is. A chest. The dungeon offers no explanation. You offer no complaints.',
+  'A chest, wedged between two crumbling pillars. You didn\'t expect this. It did.',
+];
+
+var REVEAL_COMBAT = [
+  'Your wandering was heard. By something hungry. It\'s here now.',
+  'The shadows shift. Deliberately. It noticed you first.',
+  'You round the corner. Something is already there. It is not pleased to see you.',
+  'A sound behind you. Then in front of you. Then all around you. You have company.',
+  'The dungeon had other plans for this corridor. So did the thing that lives in it.',
+  'You find nothing. Nothing finds you back. It has teeth.',
+  'The torchlight reveals a shape. The shape reveals a problem.',
+];
+
 var CORRIDOR_SCENES = [
   { emoji: '🕯',  text: 'The corridor stretches ahead. Something drips in the dark.' },
   { emoji: '🦇',  text: 'A bat skitters overhead. You duck. It doesn\'t help.' },
@@ -57,13 +76,27 @@ function resolveExploreStep(state) {
     return Object.assign({}, state, { exploreStep: nextStep });
   }
 
-  // Last step done — reveal the pre-rolled outcome
+  // Last step done — show the reveal screen before the actual outcome
+  var outcome = state.exploreOutcome;
+  var pool = outcome.type === 'loot' ? REVEAL_LOOT : REVEAL_COMBAT;
+  var revealText = pool[Math.floor(Math.random() * pool.length)];
+
+  return Object.assign({}, state, {
+    exploreStep: nextStep,
+    phase: 'explore_reveal',
+    exploreRevealText: revealText,
+  });
+}
+
+// Called when the player clicks the confirm button on the reveal screen.
+function resolveExploreCommit(state) {
   var outcome = state.exploreOutcome;
   var clean = {
     exploreSteps: 0,
     exploreStep: 0,
     exploreScenes: [],
     exploreOutcome: null,
+    exploreRevealText: '',
   };
 
   if (outcome.type === 'loot') {

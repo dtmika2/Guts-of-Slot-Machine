@@ -27,6 +27,7 @@ var initialState = {
   exploreStep: 0,
   exploreScenes: [],
   exploreOutcome: null,
+  exploreRevealText: '',
 };
 
 function gameReducer(state, action) {
@@ -73,6 +74,10 @@ function gameReducer(state, action) {
     case 'EXPLORE_STEP':
       if (state.phase !== 'exploring') return state;
       return resolveExploreStep(state);
+
+    case 'EXPLORE_COMMIT':
+      if (state.phase !== 'explore_reveal') return state;
+      return resolveExploreCommit(state);
 
     case 'ATTACK':
       if (state.phase !== 'combat') return state;
