@@ -23,6 +23,10 @@ var initialState = {
   isAmbush: false,
   lootItem: null,
   lootStep: 'chest',
+  exploreSteps: 0,
+  exploreStep: 0,
+  exploreScenes: [],
+  exploreOutcome: null,
 };
 
 function gameReducer(state, action) {
@@ -65,6 +69,10 @@ function gameReducer(state, action) {
 
     case 'REST':
       return resolveRest(state);
+
+    case 'EXPLORE_STEP':
+      if (state.phase !== 'exploring') return state;
+      return resolveExploreStep(state);
 
     case 'ATTACK':
       if (state.phase !== 'combat') return state;

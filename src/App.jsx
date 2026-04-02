@@ -4,6 +4,62 @@
 //             StatBar, CombatLog, CombatView, ActionButtons,
 //             DeathScreen, DecisionOverlay, CenterPanel
 
+function ExploreScene({ scene, step, steps, onContinue }) {
+  // Dot progress: filled dots for visited steps, empty for remaining
+  var dots = '';
+  for (var i = 0; i < steps; i++) {
+    dots += i <= step ? '◆ ' : '◇ ';
+  }
+
+  return (
+    <div style={{
+      flex: 1,
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 20,
+      padding: 32,
+      overflow: 'hidden',
+    }}>
+      <div style={{ fontSize: 80, lineHeight: 1 }}>{scene.emoji}</div>
+      <div style={{
+        color: '#484848',
+        fontStyle: 'italic',
+        fontSize: 14,
+        textAlign: 'center',
+        maxWidth: 320,
+        lineHeight: 1.8,
+      }}>
+        {scene.text}
+      </div>
+      <div style={{ color: '#2a2a2a', fontSize: 13, letterSpacing: 4, marginTop: 4 }}>
+        {dots.trim()}
+      </div>
+      <button
+        onClick={onContinue}
+        style={{
+          marginTop: 12,
+          padding: '12px 32px',
+          background: '#141414',
+          color: '#777',
+          border: '1px solid #2a2a2a',
+          borderRadius: 6,
+          fontSize: 13,
+          cursor: 'pointer',
+          letterSpacing: 1,
+          fontFamily: 'inherit',
+          transition: 'background 0.12s, color 0.12s',
+        }}
+        onMouseEnter={function(e) { e.currentTarget.style.background = '#1e1e1e'; e.currentTarget.style.color = '#bbb'; }}
+        onMouseLeave={function(e) { e.currentTarget.style.background = '#141414'; e.currentTarget.style.color = '#777'; }}
+      >
+        Keep Exploring Further →
+      </button>
+    </div>
+  );
+}
+
 var CHEST_OPTIONS = [
   {
     key: 'open',
@@ -99,6 +155,9 @@ function App() {
   var enemyDebuffs  = state.enemyDebuffs;
   var lootItem      = state.lootItem;
   var lootStep      = state.lootStep;
+  var exploreStep   = state.exploreStep;
+  var exploreSteps  = state.exploreSteps;
+  var exploreScenes = state.exploreScenes;
 
   var appShell = {
     height: '100vh',
@@ -115,6 +174,22 @@ function App() {
     return (
       <div style={Object.assign({}, appShell, { background: '#070707' })}>
         <DeathScreen depth={depth} onRestart={function() { dispatch({ type: 'RESTART' }); }} />
+      </div>
+    );
+  }
+
+  // --- EXPLORING: corridor walk-through ---
+  if (phase === 'exploring') {
+    var scene = exploreScenes[exploreStep];
+    return (
+      <div style={appShell}>
+        <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
+        <ExploreScene
+          scene={scene}
+          step={exploreStep}
+          steps={exploreSteps}
+          onContinue={function() { dispatch({ type: 'EXPLORE_STEP' }); }}
+        />
       </div>
     );
   }
