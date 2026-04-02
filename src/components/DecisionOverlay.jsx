@@ -1,28 +1,70 @@
-/*
-  COMPONENT — src/components/DecisionOverlay.jsx
+// Depends on: React (global UMD)
+// Reusable full-screen gamble overlay. Used for chest, fountain, boss mechanics.
+// Splits the screen into equal vertical panels, one per option.
 
-  A full-screen semi-transparent overlay presenting a gamble decision to the player.
-  Used for: boss mechanics, chest hidden compartment, and fountain drink choice.
+function DecisionOverlay({ title, subtitle, options, onDecide }) {
+  if (!options || options.length === 0) return null;
 
-  Role:
-  - Covers the entire screen with a dark semi-transparent backdrop.
-  - Splits the remaining space into equal halves (or thirds, etc.) for each option.
-  - Each option panel shows:
-      - Option title (e.g., "Let him play", "Sign", "Drink")
-      - Short description of the risk/reward outcome (including percentages)
-      - A large clickable area — the entire half of the screen is the button.
-  - Supports 2 or 3 options (the layout adapts: left/right split, or three columns).
-  - On click, calls onDecide(choiceKey) which App.jsx uses to resolve the outcome.
-  - Does NOT resolve the outcome itself — it only captures the player's choice.
-  - Receives a config object describing the choices; is fully reusable across all
-    decision types (boss 1 solo, boss 2 sign, chest compartment, fountain, etc.).
+  return (
+    <div style={{
+      position: 'fixed',
+      top: 0, left: 0, right: 0, bottom: 0,
+      background: 'rgba(0,0,0,0.88)',
+      display: 'flex',
+      flexDirection: 'column',
+      zIndex: 100,
+    }}>
+      {(title || subtitle) && (
+        <div style={{ padding: '18px 24px 0', textAlign: 'center', flexShrink: 0 }}>
+          {title && (
+            <div style={{ color: '#c9921a', fontSize: 20, fontFamily: 'Georgia, serif', letterSpacing: 2 }}>
+              {title}
+            </div>
+          )}
+          {subtitle && (
+            <div style={{ color: '#484848', fontSize: 12, fontStyle: 'italic', marginTop: 6 }}>
+              {subtitle}
+            </div>
+          )}
+        </div>
+      )}
 
-  Props: {
-    title: string,               // e.g., "The Solo"
-    subtitle: string,            // flavor text prompt
-    options: [
-      { key: string, label: string, description: string }
-    ],
-    onDecide: (key: string) => void
-  }
-*/
+      <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
+        {options.map(function(opt, i) {
+          return (
+            <button
+              key={opt.key}
+              onClick={function() { onDecide(opt.key); }}
+              style={{
+                flex: 1,
+                background: 'transparent',
+                border: 'none',
+                borderLeft: i > 0 ? '1px solid #1e1e1e' : 'none',
+                color: '#ccc',
+                cursor: 'pointer',
+                padding: '0 28px',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 16,
+                fontFamily: 'inherit',
+                transition: 'background 0.15s',
+              }}
+              onMouseEnter={function(e) { e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; }}
+              onMouseLeave={function(e) { e.currentTarget.style.background = 'transparent'; }}
+            >
+              {opt.icon && <div style={{ fontSize: 44 }}>{opt.icon}</div>}
+              <div style={{ fontSize: 18, fontWeight: 'bold', fontFamily: 'Georgia, serif', color: '#eee' }}>
+                {opt.label}
+              </div>
+              <div style={{ fontSize: 12, color: '#555', maxWidth: 260, lineHeight: 1.7, textAlign: 'center' }}>
+                {opt.description}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

@@ -4,8 +4,6 @@ function _hasDebuff(debuffs, type) {
   return Array.isArray(debuffs) && debuffs.indexOf(type) !== -1;
 }
 
-// Apply rawDamage to a target ({hp, shield}). Fire debuff multiplies incoming damage.
-// Shield fully absorbing the hit blocks debuffs from applying.
 function _applyDamage(target, rawDamage, targetDebuffs) {
   var dmg = _hasDebuff(targetDebuffs, 'fire') ? Math.round(rawDamage * 1.2) : rawDamage;
   var shield = target.shield || 0;
@@ -22,7 +20,7 @@ function _applyDamage(target, rawDamage, targetDebuffs) {
     shield = 0;
     hp = Math.max(0, hp - hpDamageDealt);
   }
-  return { target: Object.assign({}, target, { hp, shield }), hpDamageDealt, shieldAbsorbed };
+  return { target: Object.assign({}, target, { hp: hp, shield: shield }), hpDamageDealt: hpDamageDealt, shieldAbsorbed: shieldAbsorbed };
 }
 
 function _resolvePlayerTurn(state) {
@@ -32,7 +30,6 @@ function _resolvePlayerTurn(state) {
   var enemyDebuffs = state.enemyDebuffs;
   var log = [];
 
-  // Dark Magic: 1% skip
   if (_hasDebuff(playerDebuffs, 'darkMagic') && Math.random() < 0.01) {
     log.push(logEntry('dark_magic_skip_player', {}));
     return { state: state, log: log };
@@ -41,33 +38,27 @@ function _resolvePlayerTurn(state) {
   var weaponBonus = (player.equipment && player.equipment.weapon) ? player.equipment.weapon.bonusDamage : 0;
   var dmg = player.baseDamage + weaponBonus;
 
-  // Fear: -33% damage
   if (_hasDebuff(playerDebuffs, 'fear')) {
     dmg = Math.floor(dmg * 0.67);
     log.push(logEntry('fear_active', {}));
   }
 
-  // Spell buff
   var spellFired = false;
   if (player.buffs.spellActive) {
     dmg = Math.round(dmg * 1.5);
     spellFired = true;
   }
 
-  // Gloves double attack
   var gloveChance = (player.equipment && player.equipment.gloves) ? player.equipment.gloves.doubleAttackChance : 0;
   if (gloveChance > 0 && Math.random() < gloveChance) {
     dmg = dmg * 2;
     log.push(logEntry('double_attack', {}));
   }
 
-  // Enemy dodge
   if (Math.random() < currentEnemy.dodgeChance) {
     log.push(logEntry('enemy_dodge', { enemy: currentEnemy.name }));
-    var newPlayer1 = spellFired
-      ? Object.assign({}, player, { buffs: Object.assign({}, player.buffs, { spellActive: false }) })
-      : player;
-    return { state: Object.assign({}, state, { player: newPlayer1 }), log: log };
+    var p1 = spellFired ? Object.assign({}, player, { buffs: Object.assign({}, player.buffs, { spellActive: false }) }) : player;
+    return { state: Object.assign({}, state, { player: p1 }), log: log };
   }
 
   var res = _applyDamage(currentEnemy, dmg, enemyDebuffs);
@@ -75,24 +66,18 @@ function _resolvePlayerTurn(state) {
   var hpDamageDealt = res.hpDamageDealt;
   var shieldAbsorbed = res.shieldAbsorbed;
 
-  if (shieldAbsorbed > 0 && hpDamageDealt === 0) {
-    log.push(logEntry('shield_absorb_enemy', { damage: shieldAbsorbed }));
-  }
+  if (shieldAbsorbed > 0 && hpDamageDealt === 0) log.push(logEntry('shield_absorb_enemy', { damage: shieldAbsorbed }));
   log.push(logEntry(spellFired ? 'player_spell_hit' : 'player_hit', { enemy: currentEnemy.name, damage: dmg }));
 
-  // Weapon buff debuff applied only if HP was reached
   var newEnemyDebuffs = enemyDebuffs.slice();
   var weaponBuff = player.equipment && player.equipment.weaponBuff;
   if (hpDamageDealt > 0 && weaponBuff && newEnemyDebuffs.indexOf(weaponBuff.debuffType) === -1) {
     newEnemyDebuffs.push(weaponBuff.debuffType);
   }
 
-  var newPlayer2 = spellFired
-    ? Object.assign({}, player, { buffs: Object.assign({}, player.buffs, { spellActive: false }) })
-    : player;
-
+  var p2 = spellFired ? Object.assign({}, player, { buffs: Object.assign({}, player.buffs, { spellActive: false }) }) : player;
   return {
-    state: Object.assign({}, state, { player: newPlayer2, currentEnemy: updatedEnemy, enemyDebuffs: newEnemyDebuffs }),
+    state: Object.assign({}, state, { player: p2, currentEnemy: updatedEnemy, enemyDebuffs: newEnemyDebuffs }),
     log: log,
   };
 }
@@ -103,16 +88,14 @@ function _resolveEnemyTurn(state) {
   var playerDebuffs = state.playerDebuffs;
   var log = [];
 
-  // Dark Magic on enemy: 1% skip
   if (_hasDebuff(state.enemyDebuffs, 'darkMagic') && Math.random() < 0.01) {
     log.push(logEntry('dark_magic_skip_enemy', { enemy: currentEnemy.name }));
     return { state: state, log: log };
   }
 
-  var dmg = currentEnemy.currentDamage !== undefined ? currentEnemy.currentDamage : currentEnemy.damage;
-
-  // Player dodge (shoes)
+  var dmg = (currentEnemy.currentDamage !== undefined) ? currentEnemy.currentDamage : currentEnemy.damage;
   var dodgeChance = (player.equipment && player.equipment.shoes) ? player.equipment.shoes.dodgeChance : 0;
+
   if (Math.random() < dodgeChance) {
     log.push(logEntry('player_dodge', { enemy: currentEnemy.name }));
     return { state: state, log: log };
@@ -123,12 +106,9 @@ function _resolveEnemyTurn(state) {
   var hpDamageDealt = res.hpDamageDealt;
   var shieldAbsorbed = res.shieldAbsorbed;
 
-  if (shieldAbsorbed > 0 && hpDamageDealt === 0) {
-    log.push(logEntry('shield_absorb_player', { damage: shieldAbsorbed }));
-  }
+  if (shieldAbsorbed > 0 && hpDamageDealt === 0) log.push(logEntry('shield_absorb_player', { damage: shieldAbsorbed }));
   log.push(logEntry('enemy_hit', { enemy: currentEnemy.name, damage: dmg }));
 
-  // Enemy's debuff applied only if HP was reached
   var newPlayerDebuffs = playerDebuffs.slice();
   if (hpDamageDealt > 0 && currentEnemy.debuffOnHit && newPlayerDebuffs.indexOf(currentEnemy.debuffOnHit) === -1) {
     newPlayerDebuffs.push(currentEnemy.debuffOnHit);
@@ -141,10 +121,17 @@ function _resolveEnemyTurn(state) {
 }
 
 function _combatVictory(s, log) {
-  log.push(logEntry('combat_end', { enemy: s.currentEnemy.name }));
+  var newDepth = s.isBoss ? s.depth + 1 : s.depth;
+  if (s.isBoss) {
+    log.push(logEntry('boss_defeated', { enemy: s.currentEnemy.name, depth: newDepth }));
+  } else {
+    log.push(logEntry('combat_end', { enemy: s.currentEnemy.name }));
+  }
+  // Phase 3: boss victory will transition to 'fountain'. For now → action_select.
   return clearCombatDebuffs(Object.assign({}, s, {
     combatLog: s.combatLog.concat(log),
     phase: 'action_select',
+    depth: newDepth,
     currentEnemy: null,
     isBoss: false,
     bossState: {},
@@ -152,6 +139,19 @@ function _combatVictory(s, log) {
 }
 
 function resolveRound(state) {
+  // Ambush: enemy gets one free attack before the player's first turn
+  if (state.isAmbush) {
+    var s0 = Object.assign({}, state, { isAmbush: false });
+    var et0 = _resolveEnemyTurn(s0);
+    s0 = et0.state;
+    var log0 = et0.log;
+    if (s0.player.hp <= 0) {
+      log0.push(logEntry('death', {}));
+      return Object.assign({}, s0, { combatLog: s0.combatLog.concat(log0), phase: 'game_over' });
+    }
+    return Object.assign({}, s0, { combatLog: s0.combatLog.concat(log0) });
+  }
+
   var s = Object.assign({}, state);
   var log = [];
 
@@ -189,11 +189,9 @@ function resolveRound(state) {
     return Object.assign({}, s, { combatLog: s.combatLog.concat(log), phase: 'game_over' });
   }
 
-  // Thing's damage ramp +1/round
+  // Thing's +1/round damage ramp
   if (s.currentEnemy && s.currentEnemy.id === 'thing') {
-    s = Object.assign({}, s, {
-      currentEnemy: Object.assign({}, s.currentEnemy, { currentDamage: s.currentEnemy.currentDamage + 1 }),
-    });
+    s = Object.assign({}, s, { currentEnemy: Object.assign({}, s.currentEnemy, { currentDamage: s.currentEnemy.currentDamage + 1 }) });
   }
 
   return Object.assign({}, s, { combatLog: s.combatLog.concat(log) });

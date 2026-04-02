@@ -1,29 +1,111 @@
-/*
-  EXPLORATION LOGIC — src/game/exploration.js
+// Depends on: enemies.js (spawnEnemy), combatLog.js (logEntry),
+//             items.js (rollLoot, applyItem, getLootChance)
 
-  Handles the Explore and Rest actions, including their random outcomes.
+function resolveExplore(state) {
+  var lootChance = getLootChance(state.player);
 
-  Role:
-  - resolveExplore(state): called when the player clicks "Explore".
-    1. Rolls loot chance = 30% + lightSource bonus.
-    2. On loot: transitions phase to 'loot', rolls a loot item via rollLoot(depth).
-    3. On combat: spawns a regular (non-boss) enemy via spawnEnemy(depth, false),
-       transitions phase to 'combat'.
-    Returns new state with phase and currentEnemy or lootItem set.
+  if (Math.random() < lootChance) {
+    var item = rollLoot(state.depth);
+    return Object.assign({}, state, {
+      phase: 'loot',
+      lootItem: item,
+      lootStep: 'chest',
+      combatLog: [],
+    });
+  }
 
-  - resolveRest(state): called when the player clicks "Rest".
-    1. Heals player for 10% of maxHp, restores 2 mana.
-    2. Rolls 20% ambush chance.
-    3. On ambush: spawns a regular enemy, transitions to 'combat'.
-       The player does NOT get a first turn — enemy acts first (ambush).
-    4. No ambush: returns to 'action_select' with healed stats.
+  var enemy = spawnEnemy(state.depth, false);
+  return Object.assign({}, state, {
+    phase: 'combat',
+    currentEnemy: enemy,
+    isBoss: false,
+    bossState: {},
+    combatLog: [logEntry('combat_start', { enemy: enemy.name })],
+    playerDebuffs: [],
+    enemyDebuffs: [],
+    isAmbush: false,
+  });
+}
 
-  - resolveChestCompartment(state, choice): called after loot is found.
-    'open': 50% chance of bonus item (another rollLoot call) OR
-            50% chance item is destroyed (reset lootItem to null, return to action_select).
-    'leave': equips found item, transitions to action_select.
-    Returns new state.
+function resolveRest(state) {
+  var healAmt = Math.max(1, Math.floor(state.player.maxHp * 0.1));
+  var newHp   = Math.min(state.player.maxHp,   state.player.hp   + healAmt);
+  var newMana = Math.min(state.player.maxMana, state.player.mana + 2);
+  var newPlayer = Object.assign({}, state.player, { hp: newHp, mana: newMana });
+  var restLog = logEntry('rest', { hp: newHp - state.player.hp, mana: newMana - state.player.mana });
 
-  - This file does NOT handle door combat (boss flow). That lives in state.js
-    reducer under the OPEN_DOOR action, which spawns a boss via spawnEnemy(depth, true).
-*/
+  // 20% ambush: enemy gets a free first hit
+  if (Math.random() < 0.20) {
+    var enemy = spawnEnemy(state.depth, false);
+    return Object.assign({}, state, {
+      player: newPlayer,
+      phase: 'combat',
+      currentEnemy: enemy,
+      isBoss: false,
+      bossState: {},
+      combatLog: [restLog, logEntry('rest_ambush', { enemy: enemy.name })],
+      playerDebuffs: [],
+      enemyDebuffs: [],
+      isAmbush: true,
+    });
+  }
+
+  return Object.assign({}, state, { player: newPlayer, combatLog: [restLog] });
+}
+
+// Player chooses "Leave it" — equip if slot empty, else prompt equip/discard.
+function resolveChestLeave(state) {
+  var item = state.lootItem;
+  var currentInSlot = state.player.equipment[item.slot];
+
+  if (!currentInSlot) {
+    var newPlayer = applyItem(state.player, item);
+    return Object.assign({}, state, {
+      player: newPlayer,
+      lootItem: null,
+      phase: 'action_select',
+      combatLog: [{ text: item.name + ' equipped. A fine addition to your grim collection.', type: 'system' }],
+    });
+  }
+
+  // Slot occupied — show equip/discard choice
+  return Object.assign({}, state, { lootStep: 'equip' });
+}
+
+// Player chooses "Open hidden compartment" — 50/50.
+function resolveChestOpenCompartment(state) {
+  var originalItem = state.lootItem;
+
+  if (Math.random() < 0.50) {
+    // Success: auto-equip original, then decide on bonus
+    var newPlayer = applyItem(state.player, originalItem);
+    var bonusItem = rollLoot(state.depth);
+    var bonusSlotOccupied = !!newPlayer.equipment[bonusItem.slot];
+
+    if (!bonusSlotOccupied) {
+      // Auto-equip bonus too — player got lucky twice
+      newPlayer = applyItem(newPlayer, bonusItem);
+      return Object.assign({}, state, {
+        player: newPlayer,
+        lootItem: null,
+        phase: 'action_select',
+        combatLog: [{ text: 'The compartment opens. Two items claimed. Greed rewarded, this time.', type: 'combat_end' }],
+      });
+    }
+
+    // Bonus slot occupied — decide on bonus item
+    return Object.assign({}, state, {
+      player: newPlayer,
+      lootItem: bonusItem,
+      lootStep: 'equip',
+      combatLog: [{ text: 'Compartment yields a bonus item. Original equipped. Choose the bonus.', type: 'combat_end' }],
+    });
+  }
+
+  // Trap — original destroyed
+  return Object.assign({}, state, {
+    lootItem: null,
+    phase: 'action_select',
+    combatLog: [{ text: 'The trap springs. Your item crumbles to dust. Greed claimed it.', type: 'death' }],
+  });
+}

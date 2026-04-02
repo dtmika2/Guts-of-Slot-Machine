@@ -20,7 +20,7 @@ function scaleEnemy(base, depth, isBoss) {
   };
 }
 
-// Phase 1: always Metalhead. Phase 2 randomises across all 5.
 function spawnEnemy(depth, isBoss) {
-  return scaleEnemy(ENEMIES[0], depth, !!isBoss);
+  var base = ENEMIES[Math.floor(Math.random() * ENEMIES.length)];
+  return scaleEnemy(base, depth, !!isBoss);
 }

@@ -38,6 +38,10 @@ const LOG_POOLS = {
     ({ enemy }) => `The ${enemy} is defeated. The dungeon is quiet for a moment.`,
     ({ enemy }) => `You stand over the fallen ${enemy}. The dungeon doesn't care.`,
   ],
+  boss_defeated: [
+    ({ enemy, depth }) => `The ${enemy} falls. The door ahead creaks open. Depth: ${depth}.`,
+    ({ enemy, depth }) => `${enemy} is done. You descend. Depth ${depth}.`,
+  ],
   poison_tick_player: [
     ({ damage }) => `Poison. -${damage} HP. Hurts less than your pride.`,
     ({ damage }) => `The poison reminds you it exists. -${damage} HP.`,
@@ -65,6 +69,10 @@ const LOG_POOLS = {
   rest: [
     ({ hp, mana }) => `You rest against cold stone. +${hp} HP, +${mana} mana.`,
     ({ hp, mana }) => `You sit in a dungeon and rest. Bold strategy. +${hp} HP, +${mana} mana.`,
+  ],
+  rest_ambush: [
+    ({ enemy }) => `Something stirs in the dark. A ${enemy} attacks while you rest!`,
+    ({ enemy }) => `Your nap is rudely interrupted by a ${enemy}. It goes first.`,
   ],
   death: [
     () => `You have died. The dungeon takes notes.`,

@@ -39,8 +39,8 @@ If HP reaches 0, game over. Display final depth as score.
 
 ### General Rules
 
-- Combat is **click-to-attack**. The player clicks an "Attack" button each round. There are no other combat options for regular enemies — the player is an active participant but has no choices beyond attacking.
-- Exploration is also **click-to-explore**. The player clicks 2-5 times, each time revealing a new corridor scene. This is to create anticipation. The last click leads to the reward loot screen.
+- Combat is **A-to-attack**. The player As an "Attack" button each round. There are no other combat options for regular enemies — the player is an active participant but has no choices beyond attacking.
+- Exploration is also **A-to-explore**. The player As 2-5 times, each time revealing a new corridor scene. This is to create anticipation. The last A leads to the reward loot screen.
 - Player and enemy alternate turns. Player always goes first (unless ambushed via failed Rest).
 - If the player used **Invisibility**, they get one bonus turn at the start before the enemy acts.
 - If the player used **Cast Spell**, their first attack in combat deals 150% damage. The buff is consumed after one attack.
@@ -95,7 +95,7 @@ At the start of combat, the Metalhead begins playing a guitar solo. The player i
 | **"Let him play"** | 80% chance: epic riff boosts morale → **all mana is fully restored**. 20% chance: ears bleed → player gains **Fear** debuff (attacks 33% weaker) for this combat. |
 | **"Shut him up"** | Normal combat. No bonus, no risk. |
 
-After the choice resolves, combat proceeds as standard click-to-attack.
+After the choice resolves, combat proceeds as standard A-to-attack.
 
 ### Boss 2: Demon with Paperwork
 
@@ -141,7 +141,7 @@ The Moose has 4 targetable limbs (front-left, front-right, back-left, back-right
 | **"Attack a limb"** | Target one specific limb. Each limb has only **1 HP** but a **50% dodge chance**. If hit, the limb is destroyed. |
 | **"Attack body"** | Normal combat round — deal damage to the Moose's main HP pool, and the Moose attacks back. |
 
-**If all 4 limbs are destroyed:** The Moose collapses and can no longer attack. The player can finish it off safely by clicking attack repeatedly with no retaliation. However, the Moose still has its full body HP remaining.
+**If all 4 limbs are destroyed:** The Moose collapses and can no longer attack. The player can finish it off safely by Aing attack repeatedly with no retaliation. However, the Moose still has its full body HP remaining.
 
 The gamble: Go for limbs (potentially fast and safe if lucky, agonizingly slow if dodges keep happening) or brute-force the body (guaranteed progress but you're taking hits the whole time).
 
@@ -165,7 +165,7 @@ The gamble: Keep swinging blind and hope it dies before the ramp overwhelms you,
 
 ## Regular Enemies (Exploration Combat)
 
-The same 5 base enemies appear in exploration combat but as **regular variants**: no unique mechanics, just click-to-attack. They have **higher stats** than their boss counterparts at the same depth to make exploration combat more dangerous.
+The same 5 base enemies appear in exploration combat but as **regular variants**: no unique mechanics, just A-to-attack. They have **higher stats** than their boss counterparts at the same depth to make exploration combat more dangerous.
 
 ### Base Stats (Depth 0)
 
@@ -373,7 +373,7 @@ During combat:
 - Enemy HP bar visible (except for The Thing Behind The Wall boss)
 - Player stats visible at top
 - A combat log (scrolling text) shows what happened each round
-- A single large **"Attack"** button for the player to click each round
+- A single large **"Attack"** button for the player to A each round
 - For boss encounters, the Attack button is replaced by the decision overlay when applicable
 
 ### Visual Style Notes
@@ -454,7 +454,7 @@ Each of the 5 enemies needs a simple pixel-art SVG portrait. Style:
 **Phase 1 — Core skeleton**
 - Single screen layout with stat bars
 - Action selection buttons (Explore, Open Door, Cast Spell, Rest, Invisibility)
-- Basic combat loop (click-to-attack, alternating turns, damage calc)
+- Basic combat loop (A-to-attack, alternating turns, damage calc)
 - One regular enemy (Metalhead Skeleton)
 - Death screen with depth score
 

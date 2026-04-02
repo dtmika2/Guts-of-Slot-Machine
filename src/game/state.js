@@ -1,4 +1,4 @@
-// Depends on: enemies.js (spawnEnemy), combat.js (resolveRound), combatLog.js (logEntry)
+// Depends on: enemies.js, combat.js, combatLog.js, items.js, exploration.js
 
 var initialState = {
   player: {
@@ -20,24 +20,16 @@ var initialState = {
   bossState: {},
   playerDebuffs: [],
   enemyDebuffs: [],
+  isAmbush: false,
+  lootItem: null,
+  lootStep: 'chest',
 };
 
 function gameReducer(state, action) {
   switch (action.type) {
 
-    case 'EXPLORE': {
-      // Phase 1: always combat. Phase 2 adds loot chance.
-      var enemy = spawnEnemy(state.depth, false);
-      return Object.assign({}, state, {
-        phase: 'combat',
-        currentEnemy: enemy,
-        isBoss: false,
-        bossState: {},
-        combatLog: [logEntry('combat_start', { enemy: enemy.name })],
-        playerDebuffs: [],
-        enemyDebuffs: [],
-      });
-    }
+    case 'EXPLORE':
+      return resolveExplore(state);
 
     case 'OPEN_DOOR': {
       var bossEnemy = spawnEnemy(state.depth, true);
@@ -49,10 +41,11 @@ function gameReducer(state, action) {
         combatLog: [logEntry('combat_start', { enemy: bossEnemy.name })],
         playerDebuffs: [],
         enemyDebuffs: [],
+        isAmbush: false,
       });
     }
 
-    case 'CAST_SPELL': {
+    case 'CAST_SPELL':
       if (state.player.mana < 1 || state.player.buffs.spellActive) return state;
       return Object.assign({}, state, {
         player: Object.assign({}, state.player, {
@@ -60,9 +53,8 @@ function gameReducer(state, action) {
           buffs: Object.assign({}, state.player.buffs, { spellActive: true }),
         }),
       });
-    }
 
-    case 'USE_INVISIBILITY': {
+    case 'USE_INVISIBILITY':
       if (state.player.mana < 3 || state.player.buffs.invisibilityActive) return state;
       return Object.assign({}, state, {
         player: Object.assign({}, state.player, {
@@ -70,36 +62,52 @@ function gameReducer(state, action) {
           buffs: Object.assign({}, state.player.buffs, { invisibilityActive: true }),
         }),
       });
-    }
 
-    case 'REST': {
-      var healAmt = Math.max(1, Math.floor(state.player.maxHp * 0.1));
-      var newHp   = Math.min(state.player.maxHp, state.player.hp + healAmt);
-      var newMana = Math.min(state.player.maxMana, state.player.mana + 2);
-      var entry = logEntry('rest', { hp: newHp - state.player.hp, mana: newMana - state.player.mana });
-      // Phase 2: add 20% ambush check here.
+    case 'REST':
+      return resolveRest(state);
+
+    case 'ATTACK':
+      if (state.phase !== 'combat') return state;
+      return resolveRound(state);
+
+    case 'CHEST_LEAVE':
+      return resolveChestLeave(state);
+
+    case 'CHEST_OPEN_COMPARTMENT':
+      return resolveChestOpenCompartment(state);
+
+    case 'EQUIP_ITEM': {
+      var item = state.lootItem;
+      if (!item) return state;
+      var newPlayer = applyItem(state.player, item);
       return Object.assign({}, state, {
-        player: Object.assign({}, state.player, { hp: newHp, mana: newMana }),
-        combatLog: [entry],
+        player: newPlayer,
+        lootItem: null,
+        lootStep: 'chest',
+        phase: 'action_select',
+        combatLog: [{ text: item.name + ' equipped.', type: 'system' }],
       });
     }
 
-    case 'ATTACK': {
-      if (state.phase !== 'combat') return state;
-      return resolveRound(state);
+    case 'DISCARD_ITEM': {
+      var discarded = state.lootItem;
+      return Object.assign({}, state, {
+        lootItem: null,
+        lootStep: 'chest',
+        phase: 'action_select',
+        combatLog: discarded
+          ? [{ text: discarded.name + ' discarded. The dungeon doesn\'t care.', type: 'system' }]
+          : [],
+      });
     }
 
     case 'RESTART':
       return Object.assign({}, initialState);
 
-    // Phase 2-3 stubs
+    // Phase 3 stubs
     case 'BOSS_DECISION':
-    case 'EQUIP_ITEM':
-    case 'DISCARD_ITEM':
     case 'FOUNTAIN_DRINK':
     case 'FOUNTAIN_SKIP':
-    case 'CHEST_OPEN_COMPARTMENT':
-    case 'CHEST_LEAVE':
     case 'DEPTH_ADVANCE':
       return state;
 
