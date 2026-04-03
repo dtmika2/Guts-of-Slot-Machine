@@ -145,6 +145,10 @@ function App() {
   var state = _ref[0];
   var dispatch = _ref[1];
 
+  var _inv = React.useState(false);
+  var inventoryOpen    = _inv[0];
+  var setInventoryOpen = _inv[1];
+
   var player       = state.player;
   var depth        = state.depth;
   var phase        = state.phase;
@@ -268,6 +272,61 @@ function App() {
     );
   }
 
+  // --- LOOT: chest compartment success reveal ---
+  if (phase === 'loot' && lootStep === 'reveal' && lootItem) {
+    return (
+      <div style={appShell}>
+        <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
+        <div style={{
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 24,
+          padding: 40,
+        }}>
+          <div style={{ fontSize: 64 }}>💰</div>
+          <div style={{
+            color: '#aaa',
+            fontSize: 15,
+            textAlign: 'center',
+            maxWidth: 380,
+            lineHeight: 2,
+            fontStyle: 'italic',
+            fontFamily: 'Georgia, serif',
+          }}>
+            The compartment springs open. Inside, glinting in the dark:
+          </div>
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ color: '#c9921a', fontSize: 20, fontFamily: 'Georgia, serif', fontWeight: 'bold' }}>{lootItem.name}</div>
+            <div style={{ color: '#555', fontSize: 13, marginTop: 6 }}>Tier {lootItem.tier} · {itemStatLine(lootItem)}</div>
+          </div>
+          <button
+            onClick={function() { dispatch({ type: 'CHEST_REVEAL_CONTINUE' }); }}
+            style={{
+              marginTop: 8,
+              padding: '12px 36px',
+              background: '#0e2010',
+              color: '#6aaa6a',
+              border: '1px solid #1a4a1a',
+              borderRadius: 6,
+              fontSize: 14,
+              cursor: 'pointer',
+              letterSpacing: 1,
+              fontFamily: 'inherit',
+              transition: 'background 0.12s',
+            }}
+            onMouseEnter={function(e) { e.currentTarget.style.background = '#142814'; }}
+            onMouseLeave={function(e) { e.currentTarget.style.background = '#0e2010'; }}
+          >
+            Claim them.
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   // --- LOOT: equip / discard decision ---
   if (phase === 'loot' && lootStep === 'equip' && lootItem) {
     var equipCurrentItem = player.equipment[lootItem.slot];
@@ -310,7 +369,13 @@ function App() {
           <CombatLog combatLog={combatLog} />
         </div>
       )}
-      <ActionButtons player={player} consecutiveRests={consecutiveRests} onAction={function(type) { dispatch({ type: type }); }} />
+      <ActionButtons player={player} consecutiveRests={consecutiveRests} onAction={function(type) { dispatch({ type: type }); }} onOpenInventory={function() { setInventoryOpen(true); }} />
+      {inventoryOpen && (
+        <InventoryOverlay
+          equipment={player.equipment}
+          onClose={function() { setInventoryOpen(false); }}
+        />
+      )}
     </div>
   );
 }

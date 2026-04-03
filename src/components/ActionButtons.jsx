@@ -8,7 +8,7 @@ const ACTIONS_DEF = [
   { key: 'USE_INVISIBILITY', label: 'Invisibility', cost: '3 Mana', manaCost: 3, desc: 'Free surprise turn in next combat.',               buffKey: 'invisibilityActive' },
 ];
 
-function ActionButtons({ player, consecutiveRests, onAction }) {
+function ActionButtons({ player, consecutiveRests, onAction, onOpenInventory }) {
   consecutiveRests = consecutiveRests || 0;
   return (
     <div style={{
@@ -57,6 +57,26 @@ function ActionButtons({ player, consecutiveRests, onAction }) {
           </button>
         );
       })}
+      <button
+        onClick={onOpenInventory}
+        style={{
+          flex: '1 1 110px',
+          padding: '8px 7px',
+          background: '#161616',
+          color: '#c0c0c0',
+          border: '1px solid #282828',
+          borderRadius: 6,
+          cursor: 'pointer',
+          textAlign: 'left',
+          fontFamily: 'inherit',
+        }}
+        onMouseEnter={function(e) { e.currentTarget.style.background = '#1e1e1e'; }}
+        onMouseLeave={function(e) { e.currentTarget.style.background = '#161616'; }}
+      >
+        <div style={{ fontWeight: 'bold', fontSize: 12, marginBottom: 2 }}>Open Backpack</div>
+        <div style={{ fontSize: 10, color: '#555', marginBottom: 1 }}>Free</div>
+        <div style={{ fontSize: 10, color: '#484848', lineHeight: 1.3 }}>View equipped items.</div>
+      </button>
     </div>
   );
 }

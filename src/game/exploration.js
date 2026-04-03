@@ -185,9 +185,9 @@ function resolveChestOpenCompartment(state) {
       newPlayer = applyItem(newPlayer, bonusItem);
       return Object.assign({}, state, {
         player: newPlayer,
-        lootItem: null,
-        phase: 'action_select',
-        combatLog: [{ text: 'The compartment opens. Two items claimed. Greed rewarded, this time.', type: 'combat_end' }],
+        lootItem: bonusItem,
+        lootStep: 'reveal',
+        combatLog: [],
       });
     }
 

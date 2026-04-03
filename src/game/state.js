@@ -91,6 +91,18 @@ function gameReducer(state, action) {
     case 'CHEST_OPEN_COMPARTMENT':
       return resolveChestOpenCompartment(state);
 
+    case 'CHEST_REVEAL_CONTINUE': {
+      var revealed = state.lootItem;
+      return Object.assign({}, state, {
+        lootItem: null,
+        lootStep: 'chest',
+        phase: 'action_select',
+        combatLog: revealed
+          ? [{ text: 'The compartment opens. Two items claimed. Greed rewarded, this time.', type: 'combat_end' }]
+          : [],
+      });
+    }
+
     case 'EQUIP_ITEM': {
       var item = state.lootItem;
       if (!item) return state;
