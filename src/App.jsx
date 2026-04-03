@@ -64,14 +64,14 @@ var CHEST_OPTIONS = [
   {
     key: 'open',
     icon: '🎲',
-    label: 'Open hidden compartment',
-    description: '50% chance: bonus loot. 50% chance: the item you found is destroyed.',
+    label: 'Open the compartment',
+    description: '50%: keep your item and find a bonus. 50%: your item crumbles to dust.',
   },
   {
     key: 'leave',
     icon: '🛡',
-    label: 'Leave it',
-    description: 'Keep what you found. No risk. No reward.',
+    label: 'Pocket the item and leave',
+    description: 'Take what you found. No gamble, no glory.',
   },
 ];
 
@@ -262,7 +262,7 @@ function App() {
         <CenterPanel phase="loot" lootItem={lootItem} currentItemInSlot={currentInSlot} />
         <DecisionOverlay
           title="A chest."
-          subtitle="Every chest hides a secret. Most secrets are traps."
+          subtitle="This chest holds a secret in a hidden compartment. Most secrets are traps. Some, however, are not."
           options={CHEST_OPTIONS}
           onDecide={function(key) {
             dispatch({ type: key === 'open' ? 'CHEST_OPEN_COMPARTMENT' : 'CHEST_LEAVE' });
