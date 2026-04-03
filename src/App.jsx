@@ -105,15 +105,14 @@ function getBossDecisionOverlayProps(enemy, bossState) {
   }
 
   if (id === 'imp') {
-    if (bossState.fightOnly) return null;
     var streak = bossState.streak || 0;
     var streakLabel = streak > 0 ? streak + ' win streak' : streak < 0 ? Math.abs(streak) + ' loss streak' : 'No streak';
     return {
       title: 'The Imp produces a coin.',
       subtitle: streakLabel + '. 3 wins: Imp surrenders. 3 losses: Imp fully heals.',
       options: [
-        { key: 'BOSS_IMP_FLIP', icon: '🪙', label: 'Flip the coin', description: '50%: you deal double damage. 50%: Imp deals double damage.' },
-        { key: 'ATTACK',        icon: '⚔', label: 'Walk away',      description: 'Normal combat round. Your streak resets.' },
+        { key: 'BOSS_IMP_FLIP', icon: '🪙', label: 'Flip the coin',       description: '50%: you deal double damage. 50%: Imp deals double damage.' },
+        { key: 'ATTACK',        icon: '⚔', label: "Don't press your luck", description: 'Normal attack, no multiplier. Your streak resets.' },
       ],
     };
   }

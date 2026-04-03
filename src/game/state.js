@@ -87,11 +87,11 @@ function gameReducer(state, action) {
     case 'ATTACK': {
       if (state.phase !== 'combat') return state;
       var attackResult = resolveRound(state);
-      // Imp: reset win/loss streak and lock out overlay when player walks away
+      // Imp: reset win/loss streak when player opts for a normal attack instead of flipping
       if (state.isBoss && state.currentEnemy && state.currentEnemy.id === 'imp'
           && attackResult.phase === 'combat' && attackResult.currentEnemy) {
         attackResult = Object.assign({}, attackResult, {
-          bossState: Object.assign({}, attackResult.bossState, { streak: 0, fightOnly: true }),
+          bossState: Object.assign({}, attackResult.bossState, { streak: 0 }),
         });
       }
       // Demon: once the player refuses to sign and attacks, suppress the overlay for
