@@ -8,6 +8,22 @@ const DEBUFF_STYLE = {
 };
 
 function StatBar({ player, depth, playerDebuffs }) {
+  const { useRef, useEffect, useState } = React;
+  const prevHpRef = useRef(player.hp);
+  const _flash = useState(false);
+  const flashHp = _flash[0];
+  const setFlashHp = _flash[1];
+
+  useEffect(function() {
+    var t;
+    if (player.hp < prevHpRef.current) {
+      setFlashHp(true);
+      t = setTimeout(function() { setFlashHp(false); }, 420);
+    }
+    prevHpRef.current = player.hp;
+    return function() { clearTimeout(t); };
+  }, [player.hp]);
+
   function Bar({ value, max, color, label }) {
     const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
     return (
@@ -34,7 +50,9 @@ function StatBar({ player, depth, playerDebuffs }) {
       flexShrink: 0,
     }}>
       <div style={{ flex: 1 }}>
-        <Bar value={player.hp}   max={player.maxHp}   color="#7a1a1a" label="HP" />
+        <div style={{ animation: flashHp ? 'hpFlash 0.42s ease-out' : 'none', borderRadius: 3 }}>
+          <Bar value={player.hp} max={player.maxHp} color="#7a1a1a" label="HP" />
+        </div>
         <Bar value={player.mana} max={player.maxMana} color="#1a4a7a" label="Mana" />
         {player.shield > 0 && <Bar value={player.shield} max={player.shield} color="#444" label="Shield" />}
       </div>

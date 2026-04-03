@@ -13,6 +13,14 @@
     ::-webkit-scrollbar { width: 5px; }
     ::-webkit-scrollbar-track { background: #0a0a0a; }
     ::-webkit-scrollbar-thumb { background: #282828; border-radius: 3px; }
+    @keyframes hpFlash {
+      0%   { background: rgba(160, 20, 20, 0.42); }
+      100% { background: transparent; }
+    }
+    @keyframes logFadeIn {
+      0%   { opacity: 0; transform: translateY(3px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
   </style>
 </head>
 <body>
@@ -39,6 +47,7 @@
   <script type="text/babel" src="src/components/CombatLog.jsx"></script>
   <script type="text/babel" src="src/components/ActionButtons.jsx"></script>
   <script type="text/babel" src="src/components/InventoryOverlay.jsx"></script>
+  <script type="text/babel" src="src/components/EnemyPortraits.jsx"></script>
   <script type="text/babel" src="src/components/CombatView.jsx"></script>
   <script type="text/babel" src="src/components/DeathScreen.jsx"></script>
   <script type="text/babel" src="src/components/DecisionOverlay.jsx"></script>

@@ -242,6 +242,7 @@ function App() {
   var combatLog    = state.combatLog;
   var currentEnemy = state.currentEnemy;
   var isBoss       = state.isBoss;
+  var bossState    = state.bossState;
   var playerDebuffs = state.playerDebuffs;
   var enemyDebuffs  = state.enemyDebuffs;
   var lootItem      = state.lootItem;

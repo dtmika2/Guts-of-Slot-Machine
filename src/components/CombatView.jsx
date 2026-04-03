@@ -26,7 +26,7 @@ function CombatView({ enemy, isBoss, bossState, combatLog, enemyDebuffs, onAttac
       {/* Enemy portrait + stats row */}
       <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', flexShrink: 0 }}>
 
-        {/* Placeholder portrait — replaced by SVG in Phase 4 */}
+        {/* Enemy portrait */}
         <div style={{
           width: 104,
           height: 104,
@@ -36,11 +36,11 @@ function CombatView({ enemy, isBoss, bossState, combatLog, enemyDebuffs, onAttac
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          fontSize: 48,
           flexShrink: 0,
           boxShadow: isBoss ? '0 0 10px #c9921a33' : 'none',
+          overflow: 'hidden',
         }}>
-          {enemy.emoji || '👾'}
+          {getEnemyPortrait(enemy.id, isBoss)}
         </div>
 
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 7 }}>

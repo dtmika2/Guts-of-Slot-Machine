@@ -54,6 +54,7 @@ function CombatLog({ combatLog }) {
               fontSize: 12,
               lineHeight: '1.5',
               padding: '1px 0',
+              animation: i === combatLog.length - 1 ? 'logFadeIn 0.25s ease-out' : 'none',
             }}>
               {entry.text}
             </div>

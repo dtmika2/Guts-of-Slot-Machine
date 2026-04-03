@@ -44,7 +44,7 @@ function gameReducer(state, action) {
         currentEnemy: bossEnemy,
         isBoss: true,
         bossState: initBossState(bossEnemy.id),
-        combatLog: [logEntry('combat_start', { enemy: bossEnemy.name })],
+        combatLog: [logEntry('combat_start', { enemy: bossEnemy.name, enemyId: bossEnemy.id })],
         playerDebuffs: [],
         enemyDebuffs: [],
         isAmbush: false,

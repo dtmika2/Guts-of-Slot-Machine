@@ -70,7 +70,7 @@ function _resolvePlayerTurn(state, damageMult) {
   var shieldAbsorbed = res.shieldAbsorbed;
 
   if (shieldAbsorbed > 0 && hpDamageDealt === 0) log.push(logEntry('shield_absorb_enemy', { damage: shieldAbsorbed }));
-  log.push(logEntry(spellFired ? 'player_spell_hit' : 'player_hit', { enemy: currentEnemy.name, damage: dmg }));
+  log.push(logEntry(spellFired ? 'player_spell_hit' : 'player_hit', { enemy: currentEnemy.name, damage: dmg, enemyId: currentEnemy.id }));
 
   var newEnemyDebuffs = enemyDebuffs.slice();
   var weaponBuff = player.equipment && player.equipment.weaponBuff;
@@ -111,7 +111,7 @@ function _resolveEnemyTurn(state, damageMult) {
   var shieldAbsorbed = res.shieldAbsorbed;
 
   if (shieldAbsorbed > 0 && hpDamageDealt === 0) log.push(logEntry('shield_absorb_player', { damage: shieldAbsorbed }));
-  log.push(logEntry('enemy_hit', { enemy: currentEnemy.name, damage: dmg }));
+  log.push(logEntry('enemy_hit', { enemy: currentEnemy.name, damage: dmg, enemyId: currentEnemy.id }));
 
   var newPlayerDebuffs = playerDebuffs.slice();
   if (hpDamageDealt > 0 && currentEnemy.debuffOnHit && newPlayerDebuffs.indexOf(currentEnemy.debuffOnHit) === -1) {
@@ -129,7 +129,7 @@ function _combatVictory(s, log) {
   if (s.isBoss) {
     log.push(logEntry('boss_defeated', { enemy: s.currentEnemy.name, depth: newDepth }));
   } else {
-    log.push(logEntry('combat_end', { enemy: s.currentEnemy.name }));
+    log.push(logEntry('combat_end', { enemy: s.currentEnemy.name, enemyId: s.currentEnemy.id }));
   }
   return clearCombatDebuffs(Object.assign({}, s, {
     combatLog: s.combatLog.concat(log),
