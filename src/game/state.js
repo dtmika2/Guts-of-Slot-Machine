@@ -14,8 +14,10 @@ var initialState = {
   },
   depth: 0,
   phase: 'action_select',
+  pendingPhase: null,
   combatLog: [],
   currentEnemy: null,
+  defeatedEnemy: null,
   isBoss: false,
   bossState: {},
   playerDebuffs: [],
@@ -42,6 +44,7 @@ function gameReducer(state, action) {
       return Object.assign({}, state, {
         phase: 'combat',
         currentEnemy: bossEnemy,
+        defeatedEnemy: null,
         isBoss: true,
         bossState: initBossState(bossEnemy.id),
         combatLog: [logEntry('combat_start', { enemy: bossEnemy.name, enemyId: bossEnemy.id })],
@@ -84,16 +87,15 @@ function gameReducer(state, action) {
     case 'ATTACK': {
       if (state.phase !== 'combat') return state;
       var attackResult = resolveRound(state);
-      // Imp: reset win/loss streak when player walks away (normal ATTACK chosen over flip)
+      // Imp: reset win/loss streak and lock out overlay when player walks away
       if (state.isBoss && state.currentEnemy && state.currentEnemy.id === 'imp'
           && attackResult.phase === 'combat' && attackResult.currentEnemy) {
         attackResult = Object.assign({}, attackResult, {
-          bossState: Object.assign({}, attackResult.bossState, { streak: 0 }),
+          bossState: Object.assign({}, attackResult.bossState, { streak: 0, fightOnly: true }),
         });
       }
       // Demon: once the player refuses to sign and attacks, suppress the overlay for
-      // the rest of the fight so it becomes standard combat (GDD: "immediately begins
-      // standard combat at the Demon's current damage level").
+      // the rest of the fight so it becomes standard combat.
       if (state.isBoss && state.currentEnemy && state.currentEnemy.id === 'demon'
           && !state.bossState.mustFight
           && attackResult.phase === 'combat' && attackResult.currentEnemy) {
@@ -103,6 +105,14 @@ function gameReducer(state, action) {
       }
       return attackResult;
     }
+
+    case 'COMBAT_WIN_CONTINUE':
+      if (state.phase !== 'combat_win') return state;
+      return Object.assign({}, state, {
+        phase: state.pendingPhase || 'action_select',
+        pendingPhase: null,
+        defeatedEnemy: null,
+      });
 
     case 'CHEST_LEAVE':
       return resolveChestLeave(state);

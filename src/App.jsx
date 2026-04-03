@@ -105,6 +105,7 @@ function getBossDecisionOverlayProps(enemy, bossState) {
   }
 
   if (id === 'imp') {
+    if (bossState.fightOnly) return null;
     var streak = bossState.streak || 0;
     var streakLabel = streak > 0 ? streak + ' win streak' : streak < 0 ? Math.abs(streak) + ' loss streak' : 'No streak';
     return {
@@ -240,9 +241,11 @@ function App() {
   var depth        = state.depth;
   var phase        = state.phase;
   var combatLog    = state.combatLog;
-  var currentEnemy = state.currentEnemy;
-  var isBoss       = state.isBoss;
-  var bossState    = state.bossState;
+  var currentEnemy  = state.currentEnemy;
+  var defeatedEnemy = state.defeatedEnemy;
+  var isBoss        = state.isBoss;
+  var bossState     = state.bossState;
+  var pendingPhase  = state.pendingPhase;
   var playerDebuffs = state.playerDebuffs;
   var enemyDebuffs  = state.enemyDebuffs;
   var lootItem      = state.lootItem;
@@ -427,6 +430,64 @@ function App() {
           onEquip={function() { dispatch({ type: 'EQUIP_ITEM' }); }}
           onDiscard={function() { dispatch({ type: 'DISCARD_ITEM' }); }}
         />
+      </div>
+    );
+  }
+
+  // --- COMBAT WIN ---
+  if (phase === 'combat_win') {
+    var def = defeatedEnemy || {};
+    var wasBoss = pendingPhase === 'fountain';
+    return (
+      <div style={appShell}>
+        <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
+        <div style={{
+          flex: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 20,
+          padding: '28px 32px',
+        }}>
+          <div style={{ filter: 'grayscale(1) brightness(0.35)', lineHeight: 0 }}>
+            {def.id ? getEnemyPortrait(def.id, false) : <span style={{ fontSize: 56 }}>💀</span>}
+          </div>
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ color: '#6a1010', fontSize: 12, letterSpacing: 3, fontFamily: 'Georgia, serif', marginBottom: 6 }}>
+              DEFEATED
+            </div>
+            <div style={{ color: '#555', fontSize: 18, fontFamily: 'Georgia, serif' }}>
+              {def.name || 'Enemy'}
+            </div>
+            {wasBoss && (
+              <div style={{ color: '#c9921a', fontSize: 11, marginTop: 8, letterSpacing: 1 }}>
+                Depth {depth} reached.
+              </div>
+            )}
+          </div>
+          <div style={{ width: '100%', maxWidth: 400 }}>
+            <CombatLog combatLog={combatLog} />
+          </div>
+          <button
+            onClick={function() { dispatch({ type: 'COMBAT_WIN_CONTINUE' }); }}
+            style={{
+              padding: '11px 40px',
+              background: '#0e2010',
+              color: '#6aaa6a',
+              border: '1px solid #1a4a1a',
+              borderRadius: 6,
+              fontSize: 14,
+              cursor: 'pointer',
+              letterSpacing: 1,
+              fontFamily: 'inherit',
+            }}
+            onMouseEnter={function(e) { e.currentTarget.style.background = '#142814'; }}
+            onMouseLeave={function(e) { e.currentTarget.style.background = '#0e2010'; }}
+          >
+            {wasBoss ? 'To the fountain →' : 'Continue →'}
+          </button>
+        </div>
       </div>
     );
   }

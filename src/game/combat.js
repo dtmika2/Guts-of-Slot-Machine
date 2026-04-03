@@ -127,14 +127,17 @@ function _resolveEnemyTurn(state, damageMult) {
 function _combatVictory(s, log) {
   var newDepth = s.isBoss ? s.depth + 1 : s.depth;
   if (s.isBoss) {
-    log.push(logEntry('boss_defeated', { enemy: s.currentEnemy.name, depth: newDepth }));
+    log.push(logEntry('boss_defeated', { enemy: s.currentEnemy.name, enemyId: s.currentEnemy.id, depth: newDepth }));
   } else {
     log.push(logEntry('combat_end', { enemy: s.currentEnemy.name, enemyId: s.currentEnemy.id }));
   }
+  var pendingPhase = s.isBoss ? 'fountain' : 'action_select';
   return clearCombatDebuffs(Object.assign({}, s, {
     combatLog: s.combatLog.concat(log),
-    phase: s.isBoss ? 'fountain' : 'action_select',
+    phase: 'combat_win',
+    pendingPhase: pendingPhase,
     depth: newDepth,
+    defeatedEnemy: s.currentEnemy,
     currentEnemy: null,
     isBoss: false,
     bossState: {},

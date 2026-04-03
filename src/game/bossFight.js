@@ -7,7 +7,7 @@ function initBossState(enemyId) {
   switch (enemyId) {
     case 'metalhead': return { soloResolved: false };
     case 'demon':     return { papersSigned: 0, mustFight: false };
-    case 'imp':       return { streak: 0 };  // positive = player wins, negative = imp wins
+    case 'imp':       return { streak: 0, fightOnly: false };  // positive = player wins, negative = imp wins
     case 'moose':     return { limbsRemaining: 4, mooseCollapsed: false };
     case 'thing':     return { lookCount: 0, rampFrozenRounds: 0, hpRevealed: false };
     default:          return {};
