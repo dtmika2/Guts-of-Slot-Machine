@@ -91,6 +91,16 @@ function gameReducer(state, action) {
           bossState: Object.assign({}, attackResult.bossState, { streak: 0 }),
         });
       }
+      // Demon: once the player refuses to sign and attacks, suppress the overlay for
+      // the rest of the fight so it becomes standard combat (GDD: "immediately begins
+      // standard combat at the Demon's current damage level").
+      if (state.isBoss && state.currentEnemy && state.currentEnemy.id === 'demon'
+          && !state.bossState.mustFight
+          && attackResult.phase === 'combat' && attackResult.currentEnemy) {
+        attackResult = Object.assign({}, attackResult, {
+          bossState: Object.assign({}, attackResult.bossState, { mustFight: true }),
+        });
+      }
       return attackResult;
     }
 

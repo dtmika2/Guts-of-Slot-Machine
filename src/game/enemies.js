@@ -8,7 +8,14 @@ const ENEMIES = [
 
 function scaleEnemy(base, depth, isBoss) {
   const mult = isBoss ? 0.7 : 1;
-  const hp  = Math.round(base.baseHp * (1 + 0.15 * depth) * mult);
+  // Imp boss needs ~3x HP so the coin-flip streak mechanic can play out;
+  // otherwise double-damage flips one-shot it before the 3-win surrender fires.
+  // Demon boss needs ~2.5x HP so signing all 3 papers is a genuine temptation
+  // rather than just killing it in 1-2 normal hits.
+  const hpMult = (isBoss && base.id === 'imp')   ? 3.0
+               : (isBoss && base.id === 'demon') ? 2.5
+               : mult;
+  const hp  = Math.round(base.baseHp * (1 + 0.15 * depth) * hpMult);
   const dmg = Math.round((base.baseDamage + Math.floor(depth * 0.8)) * mult);
   return {
     id: base.id, name: base.name, emoji: base.emoji,
