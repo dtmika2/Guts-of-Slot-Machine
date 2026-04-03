@@ -1,4 +1,4 @@
-// Depends on: enemies.js, combat.js, combatLog.js, items.js, exploration.js
+// Depends on: enemies.js, combat.js, combatLog.js, items.js, exploration.js, bossFight.js
 
 var initialState = {
   player: {
@@ -43,12 +43,12 @@ function gameReducer(state, action) {
         phase: 'combat',
         currentEnemy: bossEnemy,
         isBoss: true,
-        bossState: {},
+        bossState: initBossState(bossEnemy.id),
         combatLog: [logEntry('combat_start', { enemy: bossEnemy.name })],
         playerDebuffs: [],
         enemyDebuffs: [],
         isAmbush: false,
-        consecutiveRests: 0, // opening a door resets the rest ambush growth
+        consecutiveRests: 0,
       });
     }
 
@@ -81,9 +81,18 @@ function gameReducer(state, action) {
       if (state.phase !== 'explore_reveal') return state;
       return resolveExploreCommit(state);
 
-    case 'ATTACK':
+    case 'ATTACK': {
       if (state.phase !== 'combat') return state;
-      return resolveRound(state);
+      var attackResult = resolveRound(state);
+      // Imp: reset win/loss streak when player walks away (normal ATTACK chosen over flip)
+      if (state.isBoss && state.currentEnemy && state.currentEnemy.id === 'imp'
+          && attackResult.phase === 'combat' && attackResult.currentEnemy) {
+        attackResult = Object.assign({}, attackResult, {
+          bossState: Object.assign({}, attackResult.bossState, { streak: 0 }),
+        });
+      }
+      return attackResult;
+    }
 
     case 'CHEST_LEAVE':
       return resolveChestLeave(state);
@@ -128,15 +137,62 @@ function gameReducer(state, action) {
       });
     }
 
+    // --- Boss mechanics ---
+
+    case 'BOSS_METALHEAD_PLAY':
+      if (state.phase !== 'combat') return state;
+      return resolveMetalheadPlay(state);
+
+    case 'BOSS_METALHEAD_REFUSE':
+      if (state.phase !== 'combat') return state;
+      return resolveMetalheadRefuse(state);
+
+    case 'BOSS_DEMON_SIGN':
+      if (state.phase !== 'combat') return state;
+      return resolveDemonSign(state);
+
+    case 'BOSS_IMP_FLIP':
+      if (state.phase !== 'combat') return state;
+      return resolveImpFlip(state);
+
+    case 'BOSS_MOOSE_LIMB':
+      if (state.phase !== 'combat') return state;
+      return resolveMooseLimb(state);
+
+    case 'BOSS_THING_LOOK':
+      if (state.phase !== 'combat') return state;
+      return resolveThingLook(state);
+
+    // --- Fountain ---
+
+    case 'FOUNTAIN_DRINK': {
+      if (state.phase !== 'fountain') return state;
+      var healAmt = Math.max(1, Math.floor(state.player.maxHp * 0.20));
+      if (Math.random() < 0.15) {
+        var drainedMana = Math.max(0, state.player.mana - 5);
+        return Object.assign({}, state, {
+          player: Object.assign({}, state.player, { mana: drainedMana }),
+          phase: 'action_select',
+          combatLog: [{ text: 'Something sour. The fountain siphons 5 mana instead of healing. It takes, not gives.', type: 'death' }],
+        });
+      }
+      var newHp = Math.min(state.player.maxHp, state.player.hp + healAmt);
+      return Object.assign({}, state, {
+        player: Object.assign({}, state.player, { hp: newHp }),
+        phase: 'action_select',
+        combatLog: [{ text: 'The water is cold and strange. +' + (newHp - state.player.hp) + ' HP. You feel almost hopeful.', type: 'system' }],
+      });
+    }
+
+    case 'FOUNTAIN_SKIP':
+      if (state.phase !== 'fountain') return state;
+      return Object.assign({}, state, {
+        phase: 'action_select',
+        combatLog: [{ text: 'You leave the fountain untouched. Discipline is its own reward. Probably.', type: 'system' }],
+      });
+
     case 'RESTART':
       return Object.assign({}, initialState);
-
-    // Phase 3 stubs
-    case 'BOSS_DECISION':
-    case 'FOUNTAIN_DRINK':
-    case 'FOUNTAIN_SKIP':
-    case 'DEPTH_ADVANCE':
-      return state;
 
     default:
       return state;

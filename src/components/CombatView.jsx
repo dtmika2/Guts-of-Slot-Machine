@@ -7,10 +7,10 @@ const DEBUFF_STYLE_CV = {
   fear:      { color: '#888',    label: '😨 Fear' },
 };
 
-function CombatView({ enemy, isBoss, combatLog, enemyDebuffs, onAttack }) {
+function CombatView({ enemy, isBoss, bossState, combatLog, enemyDebuffs, onAttack }) {
   if (!enemy) return null;
 
-  const hpHidden = enemy.id === 'thing' && isBoss && !enemy.hpBarRevealed;
+  const hpHidden = enemy.id === 'thing' && isBoss && !(bossState && bossState.hpRevealed);
   const pct = enemy.maxHp > 0 ? Math.max(0, Math.min(100, (enemy.hp / enemy.maxHp) * 100)) : 0;
 
   return (
@@ -59,6 +59,20 @@ function CombatView({ enemy, isBoss, combatLog, enemyDebuffs, onAttack }) {
               Damage: {enemy.currentDamage !== undefined ? enemy.currentDamage : enemy.damage}
               {enemy.id === 'thing' && <span style={{ color: '#7c5cbf', marginLeft: 6 }}>+1/round</span>}
             </div>
+            {isBoss && bossState && (
+              <div style={{ fontSize: 10, marginTop: 3, color: '#3a3a3a' }}>
+                {bossState.soloResolved === false && enemy.id === 'metalhead' && <span style={{ color: '#c9921a' }}>Awaiting performance decision...</span>}
+                {enemy.id === 'demon' && bossState.papersSigned > 0 && <span style={{ color: '#c9921a' }}>Signed: {bossState.papersSigned}/3</span>}
+                {enemy.id === 'imp' && bossState.streak !== 0 && (
+                  <span style={{ color: bossState.streak > 0 ? '#6aaa6a' : '#cc4444' }}>
+                    {bossState.streak > 0 ? 'Win streak: ' + bossState.streak + '/3' : 'Loss streak: ' + Math.abs(bossState.streak) + '/3'}
+                  </span>
+                )}
+                {enemy.id === 'moose' && !bossState.mooseCollapsed && <span>Limbs: {bossState.limbsRemaining}/4</span>}
+                {enemy.id === 'moose' && bossState.mooseCollapsed && <span style={{ color: '#6aaa6a' }}>Collapsed — cannot attack</span>}
+                {enemy.id === 'thing' && bossState.rampFrozenRounds > 0 && <span style={{ color: '#7c5cbf' }}>Ramp frozen: {bossState.rampFrozenRounds} round(s)</span>}
+              </div>
+            )}
           </div>
 
           {/* HP bar */}

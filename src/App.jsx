@@ -60,6 +60,93 @@ function ExploreScene({ scene, step, steps, onContinue }) {
   );
 }
 
+var FOUNTAIN_OPTIONS = [
+  {
+    key: 'drink',
+    icon: '💧',
+    label: 'Drink',
+    description: '+20% max HP. 15% chance: the fountain siphons 5 mana instead. It gives, mostly.',
+  },
+  {
+    key: 'leave',
+    icon: '🚶',
+    label: 'Leave it',
+    description: 'Skip the fountain. Nothing gained, nothing risked. The dungeon respects restraint. Briefly.',
+  },
+];
+
+function getBossDecisionOverlayProps(enemy, bossState) {
+  if (!bossState || !enemy) return null;
+  var id = enemy.id;
+
+  if (id === 'metalhead') {
+    if (bossState.soloResolved) return null;
+    return {
+      title: 'He wants to play one last song.',
+      subtitle: 'The guitar is battered. The skeleton is dead. Neither fact is stopping him.',
+      options: [
+        { key: 'BOSS_METALHEAD_PLAY',   icon: '🎸', label: 'Let him play',   description: '80%: your mana fully restores. 20%: Fear debuff applied.' },
+        { key: 'BOSS_METALHEAD_REFUSE', icon: '🤫', label: 'Shut him up',     description: 'Skip the performance. Fight normally.' },
+      ],
+    };
+  }
+
+  if (id === 'demon') {
+    if (bossState.mustFight) return null;
+    var signed = bossState.papersSigned || 0;
+    return {
+      title: 'He slides another document across.',
+      subtitle: signed + '/3 signed. At 3: 80% he lets you through. 20% he attacks anyway — buffed.',
+      options: [
+        { key: 'BOSS_DEMON_SIGN', icon: '✍', label: 'Sign it',           description: 'His damage +2. At 3 signatures: chance of peaceful escape.' },
+        { key: 'ATTACK',          icon: '⚔', label: 'Refuse and fight',  description: 'Attack now. No more paperwork.' },
+      ],
+    };
+  }
+
+  if (id === 'imp') {
+    var streak = bossState.streak || 0;
+    var streakLabel = streak > 0 ? streak + ' win streak' : streak < 0 ? Math.abs(streak) + ' loss streak' : 'No streak';
+    return {
+      title: 'The Imp produces a coin.',
+      subtitle: streakLabel + '. 3 wins: Imp surrenders. 3 losses: Imp fully heals.',
+      options: [
+        { key: 'BOSS_IMP_FLIP', icon: '🪙', label: 'Flip the coin', description: '50%: you deal double damage. 50%: Imp deals double damage.' },
+        { key: 'ATTACK',        icon: '⚔', label: 'Walk away',      description: 'Normal combat round. Your streak resets.' },
+      ],
+    };
+  }
+
+  if (id === 'moose') {
+    if (bossState.mooseCollapsed) return null;
+    var limbs = (bossState.limbsRemaining !== undefined) ? bossState.limbsRemaining : 4;
+    return {
+      title: 'The Wailing Moose thrashes wildly.',
+      subtitle: limbs + '/4 limbs remaining. Destroy all — it stops attacking.',
+      options: [
+        { key: 'BOSS_MOOSE_LIMB', icon: '🦌', label: 'Target a limb',    description: '50% dodge. Hit = one limb destroyed. Moose still retaliates.' },
+        { key: 'ATTACK',          icon: '⚔', label: 'Attack the body', description: 'Normal damage to main HP. The Moose retaliates.' },
+      ],
+    };
+  }
+
+  if (id === 'thing') {
+    var looksDone = bossState.lookCount || 0;
+    var thingDmg = (enemy.currentDamage !== undefined) ? enemy.currentDamage : enemy.damage;
+    var frozen = (bossState.rampFrozenRounds || 0) > 0;
+    return {
+      title: 'Something shifts behind the wall.',
+      subtitle: 'Damage: ' + thingDmg + (frozen ? ' [ramp frozen]' : ' [+1/round]') + (looksDone < 3 ? ' | ' + looksDone + '/3 looks to reveal HP' : ' | HP revealed'),
+      options: [
+        { key: 'BOSS_THING_LOOK', icon: '👁', label: 'Look at it', description: 'Skip your attack. Ramp freezes 2 rounds.' + (looksDone < 3 ? ' ' + (3 - looksDone) + ' look(s) left to reveal HP.' : '') },
+        { key: 'ATTACK',          icon: '⚔', label: 'Strike',      description: 'Normal attack. Damage ramp increases after the round.' },
+      ],
+    };
+  }
+
+  return null;
+}
+
 var CHEST_OPTIONS = [
   {
     key: 'open',
@@ -343,18 +430,45 @@ function App() {
     );
   }
 
+  // --- FOUNTAIN ---
+  if (phase === 'fountain') {
+    return (
+      <div style={appShell}>
+        <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
+        <DecisionOverlay
+          title="A fountain."
+          subtitle="The water catches the torchlight. It might be safe. Most things down here aren't."
+          options={FOUNTAIN_OPTIONS}
+          onDecide={function(key) {
+            dispatch({ type: key === 'drink' ? 'FOUNTAIN_DRINK' : 'FOUNTAIN_SKIP' });
+          }}
+        />
+      </div>
+    );
+  }
+
   // --- COMBAT ---
   if (phase === 'combat') {
+    var bossOverlay = isBoss ? getBossDecisionOverlayProps(currentEnemy, bossState) : null;
     return (
       <div style={appShell}>
         <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
         <CombatView
           enemy={currentEnemy}
           isBoss={isBoss}
+          bossState={bossState}
           combatLog={combatLog}
           enemyDebuffs={enemyDebuffs}
           onAttack={function() { dispatch({ type: 'ATTACK' }); }}
         />
+        {bossOverlay && (
+          <DecisionOverlay
+            title={bossOverlay.title}
+            subtitle={bossOverlay.subtitle}
+            options={bossOverlay.options}
+            onDecide={function(key) { dispatch({ type: key }); }}
+          />
+        )}
       </div>
     );
   }

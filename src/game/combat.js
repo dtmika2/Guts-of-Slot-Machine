@@ -23,7 +23,8 @@ function _applyDamage(target, rawDamage, targetDebuffs) {
   return { target: Object.assign({}, target, { hp: hp, shield: shield }), hpDamageDealt: hpDamageDealt, shieldAbsorbed: shieldAbsorbed };
 }
 
-function _resolvePlayerTurn(state) {
+function _resolvePlayerTurn(state, damageMult) {
+  damageMult = damageMult || 1;
   var player = state.player;
   var currentEnemy = state.currentEnemy;
   var playerDebuffs = state.playerDebuffs;
@@ -55,6 +56,8 @@ function _resolvePlayerTurn(state) {
     log.push(logEntry('double_attack', {}));
   }
 
+  if (damageMult !== 1) dmg = Math.round(dmg * damageMult);
+
   if (Math.random() < currentEnemy.dodgeChance) {
     log.push(logEntry('enemy_dodge', { enemy: currentEnemy.name }));
     var p1 = spellFired ? Object.assign({}, player, { buffs: Object.assign({}, player.buffs, { spellActive: false }) }) : player;
@@ -82,7 +85,8 @@ function _resolvePlayerTurn(state) {
   };
 }
 
-function _resolveEnemyTurn(state) {
+function _resolveEnemyTurn(state, damageMult) {
+  damageMult = damageMult || 1;
   var player = state.player;
   var currentEnemy = state.currentEnemy;
   var playerDebuffs = state.playerDebuffs;
@@ -93,7 +97,7 @@ function _resolveEnemyTurn(state) {
     return { state: state, log: log };
   }
 
-  var dmg = (currentEnemy.currentDamage !== undefined) ? currentEnemy.currentDamage : currentEnemy.damage;
+  var dmg = Math.round(((currentEnemy.currentDamage !== undefined) ? currentEnemy.currentDamage : currentEnemy.damage) * damageMult);
   var dodgeChance = (player.equipment && player.equipment.shoes) ? player.equipment.shoes.dodgeChance : 0;
 
   if (Math.random() < dodgeChance) {
@@ -127,10 +131,9 @@ function _combatVictory(s, log) {
   } else {
     log.push(logEntry('combat_end', { enemy: s.currentEnemy.name }));
   }
-  // Phase 3: boss victory will transition to 'fountain'. For now → action_select.
   return clearCombatDebuffs(Object.assign({}, s, {
     combatLog: s.combatLog.concat(log),
-    phase: 'action_select',
+    phase: s.isBoss ? 'fountain' : 'action_select',
     depth: newDepth,
     currentEnemy: null,
     isBoss: false,
@@ -138,7 +141,35 @@ function _combatVictory(s, log) {
   }));
 }
 
-function resolveRound(state) {
+function resolveRound(state, opts) {
+  opts = opts || {};
+  var playerDamageMult = opts.playerDamageMult || 1;
+  var enemyDamageMult  = opts.enemyDamageMult  || 1;
+
+  // Invisibility: player gets a free surprise strike — enemy does not retaliate this round
+  if (state.player.buffs.invisibilityActive) {
+    var s_inv = Object.assign({}, state, {
+      player: Object.assign({}, state.player, {
+        buffs: Object.assign({}, state.player.buffs, { invisibilityActive: false }),
+      }),
+      isAmbush: false,
+    });
+    var log_inv = [logEntry('invisibility_strike', {})];
+    if (_hasDebuff(s_inv.playerDebuffs, 'poison')) {
+      s_inv = Object.assign({}, s_inv, { player: Object.assign({}, s_inv.player, { hp: Math.max(0, s_inv.player.hp - 1) }) });
+      log_inv.push(logEntry('poison_tick_player', { damage: 1 }));
+      if (s_inv.player.hp <= 0) {
+        log_inv.push(logEntry('death', {}));
+        return Object.assign({}, s_inv, { combatLog: s_inv.combatLog.concat(log_inv), phase: 'game_over' });
+      }
+    }
+    var pt_inv = _resolvePlayerTurn(s_inv, 1);
+    s_inv = pt_inv.state;
+    log_inv = log_inv.concat(pt_inv.log);
+    if (s_inv.currentEnemy.hp <= 0) return _combatVictory(s_inv, log_inv);
+    return Object.assign({}, s_inv, { combatLog: s_inv.combatLog.concat(log_inv) });
+  }
+
   // Ambush: enemy gets one free attack before the player's first turn
   if (state.isAmbush) {
     var s0 = Object.assign({}, state, { isAmbush: false });
@@ -166,7 +197,7 @@ function resolveRound(state) {
   }
 
   // Player attacks
-  var pt = _resolvePlayerTurn(s);
+  var pt = _resolvePlayerTurn(s, playerDamageMult);
   s = pt.state;
   log = log.concat(pt.log);
 
@@ -179,19 +210,26 @@ function resolveRound(state) {
     if (s.currentEnemy.hp <= 0) return _combatVictory(s, log);
   }
 
-  // Enemy attacks
-  var et = _resolveEnemyTurn(s);
-  s = et.state;
-  log = log.concat(et.log);
+  // Enemy attacks (skip if Moose has been fully de-limbed)
+  if (!(s.isBoss && s.bossState && s.bossState.mooseCollapsed)) {
+    var et = _resolveEnemyTurn(s, enemyDamageMult);
+    s = et.state;
+    log = log.concat(et.log);
 
-  if (s.player.hp <= 0) {
-    log.push(logEntry('death', {}));
-    return Object.assign({}, s, { combatLog: s.combatLog.concat(log), phase: 'game_over' });
+    if (s.player.hp <= 0) {
+      log.push(logEntry('death', {}));
+      return Object.assign({}, s, { combatLog: s.combatLog.concat(log), phase: 'game_over' });
+    }
   }
 
-  // Thing's +1/round damage ramp
+  // Thing's +1/round damage ramp (respects freeze set by BOSS_THING_LOOK)
   if (s.currentEnemy && s.currentEnemy.id === 'thing') {
-    s = Object.assign({}, s, { currentEnemy: Object.assign({}, s.currentEnemy, { currentDamage: s.currentEnemy.currentDamage + 1 }) });
+    var frozen = s.bossState && s.bossState.rampFrozenRounds > 0;
+    if (frozen) {
+      s = Object.assign({}, s, { bossState: Object.assign({}, s.bossState, { rampFrozenRounds: s.bossState.rampFrozenRounds - 1 }) });
+    } else {
+      s = Object.assign({}, s, { currentEnemy: Object.assign({}, s.currentEnemy, { currentDamage: s.currentEnemy.currentDamage + 1 }) });
+    }
   }
 
   return Object.assign({}, s, { combatLog: s.combatLog.concat(log) });

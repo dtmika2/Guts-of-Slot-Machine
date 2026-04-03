@@ -79,6 +79,71 @@ const LOG_POOLS = {
     () => `And that's that. The crypt claims another greedy soul.`,
     () => `You died. The Metalhead doesn't even notice.`,
   ],
+
+  // --- Boss mechanics ---
+  metalhead_play_success: [
+    () => `He shreds. Something stirs in you. Mana fully restored.`,
+    () => `The solo echoes through the crypt. Your mana replenishes. Beautiful, terrible.`,
+  ],
+  metalhead_play_fail: [
+    () => `He hits a cursed chord. Fear seizes you. Bad trip.`,
+    () => `The music turns wrong. A cold dread settles in. Fear debuff applied.`,
+  ],
+  metalhead_refuse: [
+    () => `You cut it short before the first riff. He glares. Combat begins.`,
+    () => `No concert today. He takes it personally.`,
+  ],
+  demon_sign: [
+    ({ signed }) => `You sign. ${signed}/3. The Demon's smile widens. His power grows.`,
+    ({ signed }) => `Paperwork signed (${signed}/3). The Demon buffs. You wonder why you're doing this.`,
+  ],
+  demon_escape: [
+    () => `Three signatures. The bureaucracy is satisfied. The door opens. You walk through.`,
+    () => `Terms accepted. The Demon nods you through. You feel relieved and slightly foolish.`,
+  ],
+  demon_fight_anyway: [
+    () => `Three signatures. The Demon attacks anyway. Of course he does.`,
+    () => `The Demon smirks. The paperwork was a trap. He attacks — fully buffed.`,
+  ],
+  imp_flip_win: [
+    () => `Heads. Your coin, your rules. Double damage this round.`,
+    () => `The flip favors you. The Imp scowls. 2x damage.`,
+  ],
+  imp_flip_loss: [
+    () => `Tails. The house always wins. The Imp deals double damage.`,
+    () => `Wrong side of the coin. The Imp grins. He hits twice as hard.`,
+  ],
+  imp_surrender: [
+    () => `Three wins. The Imp tips his hat. "You win this one." He vanishes.`,
+    () => `The Imp concedes. He cannot look you in the eye. The door is open.`,
+  ],
+  imp_heal: [
+    () => `Three losses. The Imp laughs and fully heals. He grows stronger from your failure.`,
+    () => `The Imp drinks deeply from your misfortune. Full HP. More damage.`,
+  ],
+  moose_limb_dodge: [
+    () => `The Moose sways. Your attack grazes air. The limb survives.`,
+    () => `50/50. You lost. The limb escapes your grasp.`,
+  ],
+  moose_limb_hit: [
+    ({ remaining }) => `Limb destroyed. ${remaining} remaining. The Moose wails louder.`,
+    ({ remaining }) => `One less limb. ${remaining} left. It is very unhappy about this.`,
+  ],
+  moose_collapse: [
+    () => `All limbs gone. The Moose collapses. It can no longer attack.`,
+    () => `The Moose is limbless. It stares at you in helpless, wailing rage.`,
+  ],
+  thing_look: [
+    ({ lookCount }) => `You look at it. Your mind reels. The ramp freezes. (${lookCount}/3 looks)`,
+    ({ lookCount }) => `You gaze into the dark. Something gazes back. Ramp frozen. ${lookCount}/3.`,
+  ],
+  thing_reveal: [
+    () => `Three looks. The shape resolves. You can see its HP now. You wish you couldn't.`,
+  ],
+  invisibility_strike: [
+    () => `You materialize from shadow — one free strike. The enemy doesn't see it coming.`,
+    () => `Invisible. First hit free. The darkness serves you well.`,
+  ],
 };
 
 function logEntry(type, context) {
