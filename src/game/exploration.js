@@ -101,8 +101,13 @@ function resolveExploreCommit(state) {
   };
 
   if (outcome.type === 'loot') {
+    // Pre-cast buffs (spell, invisibility) are wasted — no fight to use them on.
+    var playerNoBuff = Object.assign({}, state.player, {
+      buffs: Object.assign({}, state.player.buffs, { spellActive: false, invisibilityActive: false }),
+    });
     return Object.assign({}, state, clean, {
       phase: 'loot',
+      player: playerNoBuff,
       lootItem: outcome.item,
       lootStep: 'chest',
       combatLog: [],

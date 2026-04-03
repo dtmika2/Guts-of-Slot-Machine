@@ -3,9 +3,9 @@
 const ACTIONS_DEF = [
   { key: 'EXPLORE',         label: 'Explore',      cost: 'Free',   manaCost: 0, desc: 'Venture into the dark. Combat or loot awaits.',     buffKey: null },
   { key: 'OPEN_DOOR',       label: 'Open Door',    cost: 'Free',   manaCost: 0, desc: 'Face a boss. Advance depth by 1.',                  buffKey: null },
-  { key: 'CAST_SPELL',      label: 'Cast Spell',   cost: '1 Mana', manaCost: 1, desc: 'Next attack deals 150% damage.',                    buffKey: 'spellActive' },
+  { key: 'CAST_SPELL',      label: 'Cast Spell',   cost: '1 Mana · concentration lost when looting', manaCost: 1, desc: 'Next attack deals 150% damage.',   buffKey: 'spellActive' },
   { key: 'REST',             label: 'Rest',         cost: 'Free',   manaCost: 0, desc: 'Heal 10% HP + 2 mana. 20% ambush risk.',            buffKey: null },
-  { key: 'USE_INVISIBILITY', label: 'Invisibility', cost: '3 Mana', manaCost: 3, desc: 'Free surprise turn in next combat.',               buffKey: 'invisibilityActive' },
+  { key: 'USE_INVISIBILITY', label: 'Invisibility', cost: '3 Mana · concentration lost when looting', manaCost: 3, desc: 'Free surprise turn in next combat.', buffKey: 'invisibilityActive' },
 ];
 
 function ActionButtons({ player, consecutiveRests, onAction, onOpenInventory }) {
