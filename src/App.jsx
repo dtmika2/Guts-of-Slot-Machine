@@ -502,22 +502,37 @@ function App() {
     return (
       <div id="app-shell" style={appShell}>
         <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
-        <div id="phase-combat" style={{ flex: 1, position: 'relative', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+        <div id="phase-combat" style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
           <CombatView
             enemy={currentEnemy}
             isBoss={isBoss}
             bossState={bossState}
             combatLog={combatLog}
             enemyDebuffs={enemyDebuffs}
-            onAttack={function() { dispatch({ type: 'ATTACK' }); }}
+            bossOverlay={bossOverlay}
+            onDecide={function(key) { dispatch({ type: key }); }}
           />
-          {bossOverlay && (
-            <DecisionOverlay
-              title={bossOverlay.title}
-              subtitle={bossOverlay.subtitle}
-              options={bossOverlay.options}
-              onDecide={function(key) { dispatch({ type: key }); }}
-            />
+          {!bossOverlay && (
+            <button
+              id="btn-attack"
+              onClick={function() { dispatch({ type: 'ATTACK' }); }}
+              style={{
+                margin: '0 16px 10px',
+                padding: '12px 0',
+                background: '#4a0c0c',
+                color: '#ffaaaa',
+                border: '1px solid #6a1515',
+                borderRadius: 6,
+                fontSize: 15,
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                letterSpacing: 2,
+                fontFamily: 'inherit',
+                flexShrink: 0,
+              }}
+            >
+              ⚔ ATTACK
+            </button>
           )}
         </div>
       </div>

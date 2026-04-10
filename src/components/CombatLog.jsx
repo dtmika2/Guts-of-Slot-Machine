@@ -21,7 +21,10 @@ const LOG_TYPE_COLOR = {
   system:                 '#444',
 };
 
-function CombatLog({ combatLog }) {
+// overlay=true: renders as a position:absolute bottom-pinned gradient panel
+// inside a SceneImage (mirrors chest-item-info / decision-header style).
+// overlay=false (default): renders as a standalone dark box.
+function CombatLog({ combatLog, overlay }) {
   const { useEffect, useRef } = React;
   const bottomRef = useRef(null);
 
@@ -31,17 +34,29 @@ function CombatLog({ combatLog }) {
     }
   }, [combatLog]);
 
+  var containerStyle = overlay
+    ? {
+        position: 'absolute',
+        bottom: 0, left: 0, right: 0,
+        maxHeight: 140,
+        overflowY: 'auto',
+        padding: '24px 14px 10px',
+        background: 'linear-gradient(transparent, rgba(0,0,0,0.82) 30%)',
+        zIndex: 20,
+      }
+    : {
+        overflowY: 'auto',
+        padding: '7px 10px',
+        background: '#080808',
+        borderRadius: 4,
+        border: '1px solid #1a1a1a',
+        minHeight: 80,
+        maxHeight: 150,
+        flexShrink: 0,
+      };
+
   return (
-    <div id="combat-log" style={{
-      overflowY: 'auto',
-      padding: '7px 10px',
-      background: '#080808',
-      borderRadius: 4,
-      border: '1px solid #1a1a1a',
-      minHeight: 80,
-      maxHeight: 150,
-      flexShrink: 0,
-    }}>
+    <div id="combat-log" style={containerStyle}>
       {(!combatLog || combatLog.length === 0) ? (
         <div style={{ color: '#2a2a2a', fontSize: 12, fontStyle: 'italic' }}>
           The dungeon is quiet. For now.
