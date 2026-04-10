@@ -134,7 +134,11 @@ function resolveRest(state) {
   var healAmt = Math.max(1, Math.floor(state.player.maxHp * 0.1));
   var newHp   = Math.min(state.player.maxHp,   state.player.hp   + healAmt);
   var newMana = Math.min(state.player.maxMana, state.player.mana + 2);
-  var newPlayer = Object.assign({}, state.player, { hp: newHp, mana: newMana });
+  var newPlayer = Object.assign({}, state.player, {
+    hp: newHp,
+    mana: newMana,
+    buffs: Object.assign({}, state.player.buffs, { spellActive: false, invisibilityActive: false }),
+  });
   var restLog = logEntry('rest', { hp: newHp - state.player.hp, mana: newMana - state.player.mana });
 
   // Ambush chance: starts at 10%, grows +10% per consecutive rest, caps at 60%.

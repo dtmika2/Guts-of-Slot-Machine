@@ -67,18 +67,27 @@ function CenterPanel({ phase, lootItem, currentItemInSlot, overlay, overlayTitle
 
   // Default: atmospheric dungeon scene for action_select
   return (
-    <div id="center-panel-idle" style={{
-      flex: 1,
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 10,
-    }}>
-      <div style={{ fontSize: 52, filter: 'brightness(0.55)' }}>🕯</div>
-      <div style={{ color: '#2e2e2e', fontStyle: 'italic', fontSize: 13, textAlign: 'center', maxWidth: 280 }}>
-        The dungeon stretches before you, damp and indifferent.
+    <SceneImage src="Assets/Camp.png">
+      <div id="center-panel-idle" style={{
+        position: 'absolute',
+        bottom: 24,
+        left: '50%',
+        transform: 'translateX(-50%)',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: 6,
+        background: 'rgba(0,0,0,0.78)',
+        border: '1px solid #222',
+        borderRadius: 6,
+        padding: '10px 22px 12px',
+        zIndex: 10,
+      }}>
+        <div style={{ fontSize: 36, filter: 'brightness(0.55)' }}>🕯</div>
+        <div style={{ color: '#2e2e2e', fontStyle: 'italic', fontSize: 13, textAlign: 'center', maxWidth: 240 }}>
+          The dungeon stretches before you, damp and indifferent.
+        </div>
       </div>
-    </div>
+    </SceneImage>
   );
 }
