@@ -7,6 +7,13 @@ const DEBUFF_STYLE_CV = {
   fear:      { color: '#888',    label: '😨 Fear' },
 };
 
+// Pick enemy image deterministically from enemy id (avoids random flicker on re-render).
+function enemyImgSrc(enemyId) {
+  return enemyId && enemyId.charCodeAt(0) % 2 === 0
+    ? 'Assets/Enemy 1.png'
+    : 'Assets/Enemy 2.png';
+}
+
 function CombatView({ enemy, isBoss, bossState, combatLog, enemyDebuffs, onAttack }) {
   if (!enemy) return null;
 
@@ -40,7 +47,11 @@ function CombatView({ enemy, isBoss, bossState, combatLog, enemyDebuffs, onAttac
           boxShadow: isBoss ? '0 0 10px #c9921a33' : 'none',
           overflow: 'hidden',
         }}>
-          {getEnemyPortrait(enemy.id, isBoss)}
+          <img
+            src={enemyImgSrc(enemy.id)}
+            alt={enemy.name}
+            style={{ width: '100%', height: '100%', objectFit: 'cover', imageRendering: 'pixelated' }}
+          />
         </div>
 
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 7 }}>

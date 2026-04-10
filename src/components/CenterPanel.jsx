@@ -14,7 +14,11 @@ function CenterPanel({ phase, lootItem, currentItemInSlot }) {
         gap: 18,
         padding: 24,
       }}>
-        <div style={{ fontSize: 60 }}>📦</div>
+        <img
+          src="Assets/Chest.png"
+          alt="Chest"
+          style={{ width: '100%', maxHeight: 180, objectFit: 'contain', imageRendering: 'pixelated' }}
+        />
 
         <div style={{ textAlign: 'center' }}>
           <div style={{ color: '#c9921a', fontSize: 20, fontFamily: 'Georgia, serif', fontWeight: 'bold', marginBottom: 4 }}>

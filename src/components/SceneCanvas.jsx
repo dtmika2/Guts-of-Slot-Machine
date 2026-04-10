@@ -1,0 +1,241 @@
+// Depends on: React (global UMD)
+// Provides: CorridorImage, OutcomeTransition
+//
+// CorridorImage   — shows a cycling corridor asset; 20% chance of a brief
+//                   low-intensity glitch when the step changes, to build tension.
+// OutcomeTransition — 2-second canvas animation bridging corridor → chest/enemy:
+//                   • chest  : pixelate 0→max (1 s), swap image, max→0 (1 s)
+//                   • enemy  : glitch   0→max (1 s), swap image, max→0 (1 s)
+
+var CORRIDOR_IMGS = [
+  'Assets/Corridor 1.png',
+  'Assets/Corridor 2.png',
+  'Assets/Corridor 3.png',
+  'Assets/Corridor 4.png',
+];
+var CHEST_IMG  = 'Assets/Chest.png';
+var ENEMY_IMGS = ['Assets/Enemy 1.png', 'Assets/Enemy 2.png'];
+
+// Deterministic corridor pick for a given step — never two consecutive identical images.
+function corridorSrc(step) {
+  var n   = CORRIDOR_IMGS.length;
+  var idx = step % n;
+  var prv = ((step - 1) % n + n) % n;
+  return CORRIDOR_IMGS[idx === prv ? (idx + 1) % n : idx];
+}
+
+// ── Effect algorithms ─────────────────────────────────────────────────────────
+
+function applyPixelate(d, w, h, t) {
+  var size = Math.max(2, Math.round(2 + t * 24)); // 2..26
+  for (var y = 0; y < h; y += size) {
+    for (var x = 0; x < w; x += size) {
+      var r = 0, g = 0, b = 0, n = 0;
+      for (var dy = 0; dy < size && y + dy < h; dy++) {
+        for (var dx = 0; dx < size && x + dx < w; dx++) {
+          var i = ((y + dy) * w + x + dx) * 4;
+          r += d[i]; g += d[i + 1]; b += d[i + 2]; n++;
+        }
+      }
+      r /= n; g /= n; b /= n;
+      for (var dy2 = 0; dy2 < size && y + dy2 < h; dy2++) {
+        for (var dx2 = 0; dx2 < size && x + dx2 < w; dx2++) {
+          var j = ((y + dy2) * w + x + dx2) * 4;
+          d[j] = r; d[j + 1] = g; d[j + 2] = b;
+        }
+      }
+    }
+  }
+}
+
+function applyGlitch(d, w, h, t) {
+  var val = Math.round(t * 100);
+  if (val < 2) return;
+  var slices = Math.max(1, Math.floor(val / 5));
+  for (var s = 0; s < slices; s++) {
+    var y0    = Math.floor(Math.random() * h);
+    var slH   = Math.floor(Math.random() * 15) + 2;
+    var shift = Math.floor((Math.random() - 0.5) * val * 1.5);
+    for (var y = y0; y < Math.min(y0 + slH, h); y++) {
+      var row = new Uint8ClampedArray(w * 4);
+      for (var x = 0; x < w; x++) {
+        var sx = ((x + shift) % w + w) % w;
+        var si = (y * w + sx) * 4, di = x * 4;
+        row[di] = d[si]; row[di+1] = d[si+1]; row[di+2] = d[si+2]; row[di+3] = d[si+3];
+      }
+      for (var x2 = 0; x2 < w; x2++) {
+        var ri = (y * w + x2) * 4;
+        d[ri] = row[x2*4]; d[ri+1] = row[x2*4+1]; d[ri+2] = row[x2*4+2];
+      }
+    }
+  }
+  // Red-channel horizontal shift
+  var cs   = Math.max(1, Math.floor(val / 8));
+  var orig = new Uint8ClampedArray(d);
+  for (var cy = 0; cy < h; cy++) {
+    for (var cx = 0; cx < w; cx++) {
+      var ci = (cy * w + cx) * 4;
+      d[ci] = orig[(cy * w + Math.min(w - 1, cx + cs)) * 4];
+    }
+  }
+}
+
+// ── Canvas helpers ────────────────────────────────────────────────────────────
+
+function drawFrame(canvas, img, effectFn, t) {
+  var ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  if (effectFn && t > 0.015) {
+    var id = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    effectFn(id.data, canvas.width, canvas.height, t);
+    ctx.putImageData(id, 0, 0);
+  }
+}
+
+// Size the canvas to its container, preserving a ~16:10 aspect ratio.
+// Hard-caps height at 220 px so the image never crowds out UI below it.
+// Sets CSS dimensions directly so the element never occupies more space
+// than the pixel dimensions, but shrinks on narrow screens via maxWidth.
+var MAX_SCENE_H = 220;
+
+function sizeToContainer(canvas) {
+  var p = canvas.parentElement;
+  var containerW = (p && p.clientWidth > 0) ? p.clientWidth : 480;
+  var w = containerW;
+  var h = Math.round(w * 0.625); // 16:10
+  if (h > MAX_SCENE_H) {
+    h = MAX_SCENE_H;
+    w = Math.round(h / 0.625);
+  }
+  canvas.width  = w;
+  canvas.height = h;
+  // Pin the CSS size so flexbox knows the exact footprint.
+  canvas.style.width    = w + 'px';
+  canvas.style.height   = h + 'px';
+  canvas.style.maxWidth = '100%';
+}
+
+// ── CorridorImage ─────────────────────────────────────────────────────────────
+
+function CorridorImage({ step }) {
+  var canvasRef = React.useRef(null);
+  var rafRef    = React.useRef(null);
+  var prevStep  = React.useRef(-1);
+
+  React.useEffect(function() {
+    var canvas = canvasRef.current;
+    if (!canvas) return;
+    if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = null; }
+
+    var isFirst  = prevStep.current === -1;
+    var doGlitch = !isFirst && Math.random() < 0.20;
+    prevStep.current = step;
+
+    sizeToContainer(canvas);
+
+    var img = new Image();
+    img.onload = function() {
+      if (!doGlitch) {
+        drawFrame(canvas, img, null, 0);
+        return;
+      }
+
+      // Low-intensity glitch: ramp up → peak → settle
+      var DUR_OUT = 320, DUR_IN = 240;
+      var t0 = null;
+      function tick(ts) {
+        if (!t0) t0 = ts;
+        var el = ts - t0, intensity;
+        if (el < DUR_OUT) {
+          intensity = (el / DUR_OUT) * 0.18;
+        } else if (el < DUR_OUT + DUR_IN) {
+          intensity = 0.18 * (1 - (el - DUR_OUT) / DUR_IN);
+        } else {
+          drawFrame(canvas, img, null, 0);
+          rafRef.current = null;
+          return;
+        }
+        drawFrame(canvas, img, applyGlitch, intensity);
+        rafRef.current = requestAnimationFrame(tick);
+      }
+      rafRef.current = requestAnimationFrame(tick);
+    };
+    img.src = corridorSrc(step);
+
+    return function() {
+      if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = null; }
+    };
+  }, [step]);
+
+  return (
+    <canvas ref={canvasRef} style={{ display: 'block' }} />
+  );
+}
+
+// ── OutcomeTransition ─────────────────────────────────────────────────────────
+// Auto-advancing 2-second transition; calls onComplete() when finished.
+
+function OutcomeTransition({ lastStep, outcomeType, onComplete }) {
+  var canvasRef = React.useRef(null);
+  var rafRef    = React.useRef(null);
+  var doneRef   = React.useRef(false);
+
+  // Enemy image is deterministic so it stays consistent if React re-renders.
+  var enemySrc = ENEMY_IMGS[lastStep % ENEMY_IMGS.length];
+
+  React.useEffect(function() {
+    var canvas = canvasRef.current;
+    if (!canvas || doneRef.current) return;
+
+    sizeToContainer(canvas);
+
+    var fromSrc  = corridorSrc(lastStep);
+    var toSrc    = outcomeType === 'loot' ? CHEST_IMG : enemySrc;
+    var effectFn = outcomeType === 'loot' ? applyPixelate : applyGlitch;
+
+    var fromImg = new Image(), toImg = new Image(), loaded = 0;
+
+    function onBothLoaded() {
+      loaded++;
+      if (loaded < 2) return;
+
+      var PHASE = 1000; // 1 s per half
+      var t0 = null;
+
+      function tick(ts) {
+        if (!t0) t0 = ts;
+        var el = ts - t0, intensity, img;
+
+        if (el < PHASE) {
+          intensity = el / PHASE;          // corridor → max effect
+          img = fromImg;
+        } else if (el < PHASE * 2) {
+          intensity = 1 - (el - PHASE) / PHASE; // max effect → clean outcome
+          img = toImg;
+        } else {
+          drawFrame(canvas, toImg, null, 0);
+          rafRef.current = null;
+          if (!doneRef.current) { doneRef.current = true; onComplete(); }
+          return;
+        }
+
+        drawFrame(canvas, img, effectFn, intensity);
+        rafRef.current = requestAnimationFrame(tick);
+      }
+      rafRef.current = requestAnimationFrame(tick);
+    }
+
+    fromImg.onload = onBothLoaded;
+    toImg.onload   = onBothLoaded;
+    fromImg.src = fromSrc;
+    toImg.src   = toSrc;
+
+    return function() {
+      if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = null; }
+    };
+  }, []); // run once on mount
+
+  return (
+    <canvas ref={canvasRef} style={{ display: 'block' }} />
+  );
+}

@@ -18,11 +18,13 @@ function ExploreScene({ scene, step, steps, onContinue }) {
       flexDirection: 'column',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 20,
-      padding: 32,
+      gap: 16,
+      padding: '12px 32px 28px',
       overflow: 'hidden',
     }}>
-      <div style={{ fontSize: 80, lineHeight: 1 }}>{scene.emoji}</div>
+      {/* Corridor image — cycles through assets, 20% chance of glitch on step change */}
+      <CorridorImage step={step} />
+
       <div style={{
         color: '#484848',
         fontStyle: 'italic',
@@ -33,13 +35,13 @@ function ExploreScene({ scene, step, steps, onContinue }) {
       }}>
         {scene.text}
       </div>
-      <div style={{ color: '#2a2a2a', fontSize: 13, letterSpacing: 4, marginTop: 4 }}>
+      <div style={{ color: '#2a2a2a', fontSize: 13, letterSpacing: 4 }}>
         {dots.trim()}
       </div>
       <button
         onClick={onContinue}
         style={{
-          marginTop: 12,
+          marginTop: 8,
           padding: '12px 32px',
           background: '#141414',
           color: '#777',
@@ -291,53 +293,23 @@ function App() {
     );
   }
 
-  // --- EXPLORE REVEAL: gotcha screen between corridor and outcome ---
+  // --- EXPLORE REVEAL: animated transition from corridor → chest / enemy ---
   if (phase === 'explore_reveal') {
-    var isLoot = exploreOutcome && exploreOutcome.type === 'loot';
     return (
       <div style={appShell}>
         <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
         <div style={{
           flex: 1,
           display: 'flex',
-          flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: 24,
-          padding: 40,
+          padding: '12px 32px 28px',
         }}>
-          <div style={{ fontSize: 64 }}>{isLoot ? '📦' : '⚠️'}</div>
-          <div style={{
-            color: '#aaa',
-            fontSize: 15,
-            textAlign: 'center',
-            maxWidth: 380,
-            lineHeight: 2,
-            fontStyle: 'italic',
-            fontFamily: 'Georgia, serif',
-          }}>
-            {exploreRevealText}
-          </div>
-          <button
-            onClick={function() { dispatch({ type: 'EXPLORE_COMMIT' }); }}
-            style={{
-              marginTop: 8,
-              padding: '12px 36px',
-              background: isLoot ? '#0e2010' : '#1a0a0a',
-              color: isLoot ? '#6aaa6a' : '#cc4444',
-              border: '1px solid ' + (isLoot ? '#1a4a1a' : '#4a1a1a'),
-              borderRadius: 6,
-              fontSize: 14,
-              cursor: 'pointer',
-              letterSpacing: 1,
-              fontFamily: 'inherit',
-              transition: 'background 0.12s',
-            }}
-            onMouseEnter={function(e) { e.currentTarget.style.background = isLoot ? '#142814' : '#240e0e'; }}
-            onMouseLeave={function(e) { e.currentTarget.style.background = isLoot ? '#0e2010' : '#1a0a0a'; }}
-          >
-            {isLoot ? 'Approach the chest.' : 'Face it.'}
-          </button>
+          <OutcomeTransition
+            lastStep={exploreSteps - 1}
+            outcomeType={exploreOutcome ? exploreOutcome.type : 'combat'}
+            onComplete={function() { dispatch({ type: 'EXPLORE_COMMIT' }); }}
+          />
         </div>
       </div>
     );
