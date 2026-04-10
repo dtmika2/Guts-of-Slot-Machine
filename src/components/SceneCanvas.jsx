@@ -116,49 +116,58 @@ function sizeToContainer(canvas) {
 }
 
 // ── CorridorImage ─────────────────────────────────────────────────────────────
+// Shows the corridor image for the current step cleanly (no auto-glitch on load).
+// Exposes glitchThenRun(callback) via ref so the parent can trigger the 20%
+// departure glitch right when the player clicks "Keep Exploring".
 
-function CorridorImage({ step }) {
+var CorridorImage = React.forwardRef(function CorridorImage({ step }, ref) {
   var canvasRef = React.useRef(null);
   var rafRef    = React.useRef(null);
-  var prevStep  = React.useRef(-1);
+  var imgRef    = React.useRef(null); // the currently loaded Image object
+
+  // Expose glitchThenRun to the parent via ref.
+  React.useImperativeHandle(ref, function() {
+    return {
+      glitchThenRun: function(done) {
+        var canvas = canvasRef.current;
+        var img    = imgRef.current;
+        if (!canvas || !img) { done(); return; }
+        if (rafRef.current) { cancelAnimationFrame(rafRef.current); }
+
+        var DUR_OUT = 320, DUR_IN = 240;
+        var t0 = null;
+        function tick(ts) {
+          if (!t0) t0 = ts;
+          var el = ts - t0, intensity;
+          if (el < DUR_OUT) {
+            intensity = (el / DUR_OUT) * 0.18;
+          } else if (el < DUR_OUT + DUR_IN) {
+            intensity = 0.18 * (1 - (el - DUR_OUT) / DUR_IN);
+          } else {
+            drawFrame(canvas, img, null, 0);
+            rafRef.current = null;
+            done();
+            return;
+          }
+          drawFrame(canvas, img, applyGlitch, intensity);
+          rafRef.current = requestAnimationFrame(tick);
+        }
+        rafRef.current = requestAnimationFrame(tick);
+      },
+    };
+  }, []);
 
   React.useEffect(function() {
     var canvas = canvasRef.current;
     if (!canvas) return;
     if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = null; }
 
-    var isFirst  = prevStep.current === -1;
-    var doGlitch = !isFirst && Math.random() < 0.20;
-    prevStep.current = step;
-
     sizeToContainer(canvas);
 
     var img = new Image();
     img.onload = function() {
-      if (!doGlitch) {
-        drawFrame(canvas, img, null, 0);
-        return;
-      }
-
-      // Low-intensity glitch: ramp up → peak → settle
-      var DUR_OUT = 320, DUR_IN = 240;
-      var t0 = null;
-      function tick(ts) {
-        if (!t0) t0 = ts;
-        var el = ts - t0, intensity;
-        if (el < DUR_OUT) {
-          intensity = (el / DUR_OUT) * 0.18;
-        } else if (el < DUR_OUT + DUR_IN) {
-          intensity = 0.18 * (1 - (el - DUR_OUT) / DUR_IN);
-        } else {
-          drawFrame(canvas, img, null, 0);
-          rafRef.current = null;
-          return;
-        }
-        drawFrame(canvas, img, applyGlitch, intensity);
-        rafRef.current = requestAnimationFrame(tick);
-      }
-      rafRef.current = requestAnimationFrame(tick);
+      imgRef.current = img;
+      drawFrame(canvas, img, null, 0);
     };
     img.src = corridorSrc(step);
 
@@ -170,7 +179,7 @@ function CorridorImage({ step }) {
   return (
     <canvas ref={canvasRef} style={{ display: 'block' }} />
   );
-}
+});
 
 // ── OutcomeTransition ─────────────────────────────────────────────────────────
 // Auto-advancing 2-second transition; calls onComplete() when finished.

@@ -5,10 +5,21 @@
 //             DeathScreen, DecisionOverlay, CenterPanel
 
 function ExploreScene({ scene, step, steps, onContinue }) {
-  // Dot progress: filled dots for visited steps, empty for remaining
-  var dots = '';
-  for (var i = 0; i < steps; i++) {
-    dots += i <= step ? '◆ ' : '◇ ';
+  var corridorRef = React.useRef(null);
+  var leaving     = React.useRef(false); // prevents double-fire during glitch
+
+  function handleContinue() {
+    if (leaving.current) return;
+    // 20% chance: glitch plays on the current image before advancing
+    if (Math.random() < 0.20 && corridorRef.current) {
+      leaving.current = true;
+      corridorRef.current.glitchThenRun(function() {
+        leaving.current = false;
+        onContinue();
+      });
+    } else {
+      onContinue();
+    }
   }
 
   return (
@@ -22,8 +33,8 @@ function ExploreScene({ scene, step, steps, onContinue }) {
       padding: '12px 32px 28px',
       overflow: 'hidden',
     }}>
-      {/* Corridor image — cycles through assets, 20% chance of glitch on step change */}
-      <CorridorImage step={step} />
+      {/* Corridor image — 20% chance of departure glitch when player clicks */}
+      <CorridorImage ref={corridorRef} step={step} />
 
       <div style={{
         color: '#484848',
@@ -35,11 +46,8 @@ function ExploreScene({ scene, step, steps, onContinue }) {
       }}>
         {scene.text}
       </div>
-      <div style={{ color: '#2a2a2a', fontSize: 13, letterSpacing: 4 }}>
-        {dots.trim()}
-      </div>
       <button
-        onClick={onContinue}
+        onClick={handleContinue}
         style={{
           marginTop: 8,
           padding: '12px 32px',
