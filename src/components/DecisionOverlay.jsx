@@ -6,7 +6,7 @@ function DecisionOverlay({ title, subtitle, options, onDecide }) {
   if (!options || options.length === 0) return null;
 
   return (
-    <div style={{
+    <div id="decision-overlay" style={{
       position: 'absolute',
       top: 0, left: 0, right: 0, bottom: 0,
       background: 'rgba(0,0,0,0.88)',
@@ -15,25 +15,26 @@ function DecisionOverlay({ title, subtitle, options, onDecide }) {
       zIndex: 10,
     }}>
       {(title || subtitle) && (
-        <div style={{ padding: '18px 24px 0', textAlign: 'center', flexShrink: 0 }}>
+        <div id="decision-header" style={{ padding: '18px 24px 0', textAlign: 'center', flexShrink: 0 }}>
           {title && (
-            <div style={{ color: '#c9921a', fontSize: 20, fontFamily: 'Georgia, serif', letterSpacing: 2 }}>
+            <div id="decision-title" style={{ color: '#c9921a', fontSize: 20, fontFamily: 'Georgia, serif', letterSpacing: 2 }}>
               {title}
             </div>
           )}
           {subtitle && (
-            <div style={{ color: '#484848', fontSize: 12, fontStyle: 'italic', marginTop: 6 }}>
+            <div id="decision-subtitle" style={{ color: '#484848', fontSize: 12, fontStyle: 'italic', marginTop: 6 }}>
               {subtitle}
             </div>
           )}
         </div>
       )}
 
-      <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
+      <div id="decision-options" style={{ flex: 1, display: 'flex', minHeight: 0 }}>
         {options.map(function(opt, i) {
           return (
             <button
               key={opt.key}
+              id={'decision-opt-' + opt.key.toLowerCase().replace(/_/g, '-')}
               onClick={function() { onDecide(opt.key); }}
               style={{
                 flex: 1,

@@ -21,7 +21,7 @@ function CombatView({ enemy, isBoss, bossState, combatLog, enemyDebuffs, onAttac
   const pct = enemy.maxHp > 0 ? Math.max(0, Math.min(100, (enemy.hp / enemy.maxHp) * 100)) : 0;
 
   return (
-    <div style={{
+    <div id="combat-view" style={{
       flex: 1,
       display: 'flex',
       flexDirection: 'column',
@@ -31,10 +31,10 @@ function CombatView({ enemy, isBoss, bossState, combatLog, enemyDebuffs, onAttac
     }}>
 
       {/* Enemy portrait + stats row */}
-      <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', flexShrink: 0 }}>
+      <div id="combat-header" style={{ display: 'flex', gap: 14, alignItems: 'flex-start', flexShrink: 0 }}>
 
         {/* Enemy portrait */}
-        <div style={{
+        <div id="combat-portrait" style={{
           width: 104,
           height: 104,
           background: '#0e0e0e',
@@ -48,13 +48,14 @@ function CombatView({ enemy, isBoss, bossState, combatLog, enemyDebuffs, onAttac
           overflow: 'hidden',
         }}>
           <img
+            id="combat-portrait-img"
             src={enemyImgSrc(enemy.id)}
             alt={enemy.name}
             style={{ width: '100%', height: '100%', objectFit: 'cover', imageRendering: 'pixelated' }}
           />
         </div>
 
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 7 }}>
+        <div id="combat-stats" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 7 }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
               <span style={{ color: '#cc3333', fontSize: 17, fontFamily: 'Georgia, serif', fontWeight: 'bold' }}>
@@ -87,7 +88,7 @@ function CombatView({ enemy, isBoss, bossState, combatLog, enemyDebuffs, onAttac
           </div>
 
           {/* HP bar */}
-          <div>
+          <div id="combat-enemy-hp">
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
               <span style={{ color: '#484848', fontSize: 11 }}>Enemy HP</span>
               <span style={{ color: '#666', fontSize: 11 }}>{hpHidden ? '???' : enemy.hp + ' / ' + enemy.maxHp}</span>
@@ -102,7 +103,7 @@ function CombatView({ enemy, isBoss, bossState, combatLog, enemyDebuffs, onAttac
 
           {/* Enemy debuffs */}
           {enemyDebuffs && enemyDebuffs.length > 0 && (
-            <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+            <div id="combat-enemy-debuffs" style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
               {enemyDebuffs.map(function(d) {
                 const s = DEBUFF_STYLE_CV[d] || { color: '#888', label: d };
                 return (
@@ -121,6 +122,7 @@ function CombatView({ enemy, isBoss, bossState, combatLog, enemyDebuffs, onAttac
 
       {/* Attack button */}
       <button
+        id="btn-attack"
         onClick={onAttack}
         style={{
           padding: '12px 0',

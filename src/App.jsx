@@ -23,12 +23,13 @@ function ExploreScene({ scene, step, steps, onContinue }) {
   }
 
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <div id="explore-scene" style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
       {/* Image layer — fills all available space; button floats over it */}
-      <div style={{ flex: 1, position: 'relative', overflow: 'hidden', minHeight: 0 }}>
+      <div id="explore-image-layer" style={{ flex: 1, position: 'relative', overflow: 'hidden', minHeight: 0 }}>
         <CorridorImage ref={corridorRef} step={step} />
         <button
+          id="btn-keep-exploring"
           onClick={handleContinue}
           style={{
             position: 'absolute',
@@ -55,7 +56,7 @@ function ExploreScene({ scene, step, steps, onContinue }) {
       </div>
 
       {/* Flavor text — fixed footer below the image */}
-      <div style={{
+      <div id="explore-flavour-text" style={{
         flexShrink: 0,
         padding: '10px 32px 14px',
         color: '#484848',
@@ -175,7 +176,7 @@ var CHEST_OPTIONS = [
 
 function EquipPanel({ lootItem, currentItem, onEquip, onDiscard }) {
   return (
-    <div style={{
+    <div id="equip-panel" style={{
       flex: 1,
       display: 'flex',
       flexDirection: 'column',
@@ -184,24 +185,25 @@ function EquipPanel({ lootItem, currentItem, onEquip, onDiscard }) {
       gap: 20,
       padding: 28,
     }}>
-      <div style={{ fontSize: 44 }}>🎒</div>
+      <div id="equip-panel-icon" style={{ fontSize: 44 }}>🎒</div>
 
-      <div style={{ textAlign: 'center' }}>
+      <div id="equip-panel-found" style={{ textAlign: 'center' }}>
         <div style={{ color: '#555', fontSize: 11, letterSpacing: 2, marginBottom: 10 }}>FOUND</div>
         <div style={{ color: '#c9921a', fontSize: 18, fontFamily: 'Georgia, serif', fontWeight: 'bold' }}>{lootItem.name}</div>
         <div style={{ color: '#666', fontSize: 12, marginTop: 3 }}>Tier {lootItem.tier} · {itemStatLine(lootItem)}</div>
       </div>
 
       {currentItem && (
-        <div style={{ textAlign: 'center' }}>
+        <div id="equip-panel-current" style={{ textAlign: 'center' }}>
           <div style={{ color: '#333', fontSize: 11, letterSpacing: 2, marginBottom: 6 }}>CURRENTLY EQUIPPED</div>
           <div style={{ color: '#555', fontSize: 15 }}>{currentItem.name}</div>
           <div style={{ color: '#3a3a3a', fontSize: 12, marginTop: 2 }}>{itemStatLine(currentItem)}</div>
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: 12 }}>
+      <div id="equip-panel-actions" style={{ display: 'flex', gap: 12 }}>
         <button
+          id="btn-equip"
           onClick={onEquip}
           style={{
             padding: '11px 28px',
@@ -218,6 +220,7 @@ function EquipPanel({ lootItem, currentItem, onEquip, onDiscard }) {
           Equip
         </button>
         <button
+          id="btn-discard"
           onClick={onDiscard}
           style={{
             padding: '11px 28px',
@@ -280,7 +283,7 @@ function App() {
   // --- GAME OVER ---
   if (phase === 'game_over') {
     return (
-      <div style={Object.assign({}, appShell, { background: '#070707' })}>
+      <div id="app-shell" style={Object.assign({}, appShell, { background: '#070707' })}>
         <DeathScreen depth={depth} onRestart={function() { dispatch({ type: 'RESTART' }); }} />
       </div>
     );
@@ -290,7 +293,7 @@ function App() {
   if (phase === 'exploring') {
     var scene = exploreScenes[exploreStep];
     return (
-      <div style={appShell}>
+      <div id="app-shell" style={appShell}>
         <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
         <ExploreScene
           scene={scene}
@@ -305,9 +308,9 @@ function App() {
   // --- EXPLORE REVEAL: animated transition from corridor → chest / enemy ---
   if (phase === 'explore_reveal') {
     return (
-      <div style={appShell}>
+      <div id="app-shell" style={appShell}>
         <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
-        <div style={{ flex: 1, position: 'relative', overflow: 'hidden', minHeight: 0 }}>
+        <div id="phase-explore-reveal" style={{ flex: 1, position: 'relative', overflow: 'hidden', minHeight: 0 }}>
           <OutcomeTransition
             lastStep={exploreSteps - 1}
             outcomeType={exploreOutcome ? exploreOutcome.type : 'combat'}
@@ -322,7 +325,7 @@ function App() {
   if (phase === 'loot' && lootStep === 'chest') {
     var currentInSlot = lootItem ? player.equipment[lootItem.slot] : null;
     return (
-      <div style={appShell}>
+      <div id="app-shell" style={appShell}>
         <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
         <CenterPanel
           phase="loot"
@@ -346,9 +349,9 @@ function App() {
   // --- LOOT: chest compartment success reveal ---
   if (phase === 'loot' && lootStep === 'reveal' && lootItem) {
     return (
-      <div style={appShell}>
+      <div id="app-shell" style={appShell}>
         <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
-        <div style={{
+        <div id="phase-loot-reveal" style={{
           flex: 1,
           display: 'flex',
           flexDirection: 'column',
@@ -357,8 +360,8 @@ function App() {
           gap: 24,
           padding: 40,
         }}>
-          <div style={{ fontSize: 64 }}>💰</div>
-          <div style={{
+          <div id="loot-reveal-icon" style={{ fontSize: 64 }}>💰</div>
+          <div id="loot-reveal-text" style={{
             color: '#aaa',
             fontSize: 15,
             textAlign: 'center',
@@ -369,11 +372,12 @@ function App() {
           }}>
             The compartment springs open. Inside, glinting in the dark:
           </div>
-          <div style={{ textAlign: 'center' }}>
+          <div id="loot-reveal-item" style={{ textAlign: 'center' }}>
             <div style={{ color: '#c9921a', fontSize: 20, fontFamily: 'Georgia, serif', fontWeight: 'bold' }}>{lootItem.name}</div>
             <div style={{ color: '#555', fontSize: 13, marginTop: 6 }}>Tier {lootItem.tier} · {itemStatLine(lootItem)}</div>
           </div>
           <button
+            id="btn-claim-loot"
             onClick={function() { dispatch({ type: 'CHEST_REVEAL_CONTINUE' }); }}
             style={{
               marginTop: 8,
@@ -402,7 +406,7 @@ function App() {
   if (phase === 'loot' && lootStep === 'equip' && lootItem) {
     var equipCurrentItem = player.equipment[lootItem.slot];
     return (
-      <div style={appShell}>
+      <div id="app-shell" style={appShell}>
         <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
         <EquipPanel
           lootItem={lootItem}
@@ -419,9 +423,9 @@ function App() {
     var def = defeatedEnemy || {};
     var wasBoss = pendingPhase === 'fountain';
     return (
-      <div style={appShell}>
+      <div id="app-shell" style={appShell}>
         <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
-        <div style={{
+        <div id="phase-combat-win" style={{
           flex: 1,
           display: 'flex',
           flexDirection: 'column',
@@ -430,10 +434,10 @@ function App() {
           gap: 20,
           padding: '28px 32px',
         }}>
-          <div style={{ filter: 'grayscale(1) brightness(0.35)', lineHeight: 0 }}>
+          <div id="combat-win-portrait" style={{ filter: 'grayscale(1) brightness(0.35)', lineHeight: 0 }}>
             {def.id ? getEnemyPortrait(def.id, false) : <span style={{ fontSize: 56 }}>💀</span>}
           </div>
-          <div style={{ textAlign: 'center' }}>
+          <div id="combat-win-info" style={{ textAlign: 'center' }}>
             <div style={{ color: '#6a1010', fontSize: 12, letterSpacing: 3, fontFamily: 'Georgia, serif', marginBottom: 6 }}>
               DEFEATED
             </div>
@@ -441,15 +445,16 @@ function App() {
               {def.name || 'Enemy'}
             </div>
             {wasBoss && (
-              <div style={{ color: '#c9921a', fontSize: 11, marginTop: 8, letterSpacing: 1 }}>
+              <div id="combat-win-depth" style={{ color: '#c9921a', fontSize: 11, marginTop: 8, letterSpacing: 1 }}>
                 Depth {depth} reached.
               </div>
             )}
           </div>
-          <div style={{ width: '100%', maxWidth: 400 }}>
+          <div id="combat-win-log" style={{ width: '100%', maxWidth: 400 }}>
             <CombatLog combatLog={combatLog} />
           </div>
           <button
+            id="btn-combat-win-continue"
             onClick={function() { dispatch({ type: 'COMBAT_WIN_CONTINUE' }); }}
             style={{
               padding: '11px 40px',
@@ -475,9 +480,9 @@ function App() {
   // --- FOUNTAIN ---
   if (phase === 'fountain') {
     return (
-      <div style={appShell}>
+      <div id="app-shell" style={appShell}>
         <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
-        <div style={{ flex: 1, position: 'relative', minHeight: 0 }}>
+        <div id="phase-fountain" style={{ flex: 1, position: 'relative', minHeight: 0 }}>
           <DecisionOverlay
             title="A fountain."
             subtitle="The water catches the torchlight. It might be safe. Most things down here aren't."
@@ -495,9 +500,9 @@ function App() {
   if (phase === 'combat') {
     var bossOverlay = isBoss ? getBossDecisionOverlayProps(currentEnemy, bossState) : null;
     return (
-      <div style={appShell}>
+      <div id="app-shell" style={appShell}>
         <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
-        <div style={{ flex: 1, position: 'relative', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+        <div id="phase-combat" style={{ flex: 1, position: 'relative', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
           <CombatView
             enemy={currentEnemy}
             isBoss={isBoss}
@@ -521,11 +526,11 @@ function App() {
 
   // --- ACTION SELECT (default) ---
   return (
-    <div style={appShell}>
+    <div id="app-shell" style={appShell}>
       <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
       <CenterPanel phase="action_select" />
       {combatLog.length > 0 && (
-        <div style={{ padding: '0 16px 10px', flexShrink: 0 }}>
+        <div id="action-select-log" style={{ padding: '0 16px 10px', flexShrink: 0 }}>
           <CombatLog combatLog={combatLog} />
         </div>
       )}

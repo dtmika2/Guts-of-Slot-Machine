@@ -171,7 +171,7 @@ function SceneImage({ src, children }) {
   }, [src]);
 
   return (
-    <div ref={outerRef} style={{
+    <div id="scene-image-outer" ref={outerRef} style={{
       flex: 1,
       display: 'flex',
       alignItems: 'center',
@@ -180,8 +180,8 @@ function SceneImage({ src, children }) {
       minHeight: 0,
       overflow: 'hidden',
     }}>
-      <div ref={wrapperRef} style={{ position: 'relative' }}>
-        <canvas ref={canvasRef} style={{ display: 'block' }} />
+      <div id="scene-image-wrapper" ref={wrapperRef} style={{ position: 'relative' }}>
+        <canvas id="scene-image-canvas" ref={canvasRef} style={{ display: 'block' }} />
         {children}
       </div>
     </div>
@@ -250,7 +250,7 @@ var CorridorImage = React.forwardRef(function CorridorImage({ step }, ref) {
   }, [step]);
 
   return (
-    <canvas ref={canvasRef} style={{ display: 'block' }} />
+    <canvas id="corridor-canvas" ref={canvasRef} style={{ display: 'block' }} />
   );
 });
 
@@ -318,6 +318,6 @@ function OutcomeTransition({ lastStep, outcomeType, onComplete }) {
   }, []); // run once on mount
 
   return (
-    <canvas ref={canvasRef} style={{ display: 'block' }} />
+    <canvas id="transition-canvas" ref={canvasRef} style={{ display: 'block' }} />
   );
 }

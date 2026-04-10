@@ -11,7 +11,7 @@ const ACTIONS_DEF = [
 function ActionButtons({ player, consecutiveRests, onAction, onOpenInventory }) {
   consecutiveRests = consecutiveRests || 0;
   return (
-    <div style={{
+    <div id="action-buttons" style={{
       display: 'flex',
       gap: 8,
       padding: '10px 12px',
@@ -34,6 +34,7 @@ function ActionButtons({ player, consecutiveRests, onAction, onOpenInventory }) 
         return (
           <button
             key={action.key}
+            id={'btn-' + action.key.toLowerCase().replace(/_/g, '-')}
             disabled={disabled}
             onClick={function() { onAction(action.key); }}
             style={{
@@ -58,6 +59,7 @@ function ActionButtons({ player, consecutiveRests, onAction, onOpenInventory }) 
         );
       })}
       <button
+        id="btn-open-backpack"
         onClick={onOpenInventory}
         style={{
           flex: '1 1 110px',

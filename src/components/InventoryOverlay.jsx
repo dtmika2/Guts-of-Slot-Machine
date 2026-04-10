@@ -10,10 +10,10 @@ var SLOTS_LAYOUT = [
   { key: 'shoes',       emptyIcon: '👟',  emptyLabel: 'Shoes',    top: 330, left:  72 },
 ];
 
-function SlotSquare({ item, emptyIcon, emptyLabel, top, left }) {
+function SlotSquare({ slotKey, item, emptyIcon, emptyLabel, top, left }) {
   var filled = !!item;
   return (
-    <div style={{
+    <div id={'inventory-slot-' + slotKey} style={{
       position: 'absolute',
       top: top,
       left: left,
@@ -51,6 +51,7 @@ function SlotSquare({ item, emptyIcon, emptyLabel, top, left }) {
 function InventoryOverlay({ equipment, onClose }) {
   return (
     <div
+      id="inventory-overlay"
       onClick={onClose}
       style={{
         position: 'fixed',
@@ -64,6 +65,7 @@ function InventoryOverlay({ equipment, onClose }) {
       }}
     >
       <div
+        id="inventory-panel"
         onClick={function(e) { e.stopPropagation(); }}
         style={{
           position: 'relative',
@@ -79,10 +81,11 @@ function InventoryOverlay({ equipment, onClose }) {
         }}
       >
         {/* Header */}
-        <div style={{ color: '#777', fontSize: 11, letterSpacing: 3, marginBottom: 4 }}>EQUIPMENT</div>
+        <div id="inventory-header" style={{ color: '#777', fontSize: 11, letterSpacing: 3, marginBottom: 4 }}>EQUIPMENT</div>
 
         {/* Close button */}
         <button
+          id="btn-inventory-close"
           onClick={onClose}
           style={{
             position: 'absolute',
@@ -107,14 +110,14 @@ function InventoryOverlay({ equipment, onClose }) {
         >✕</button>
 
         {/* Body silhouette with slot squares */}
-        <div style={{
+        <div id="inventory-body" style={{
           position: 'relative',
           width: 220,
           height: 400,
           overflow: 'visible',
         }}>
           {/* Decorative body silhouette */}
-          <div style={{
+          <div id="inventory-silhouette" style={{
             position: 'absolute',
             top: '50%',
             left: '50%',
@@ -131,6 +134,7 @@ function InventoryOverlay({ equipment, onClose }) {
             return (
               <SlotSquare
                 key={slot.key}
+                slotKey={slot.key}
                 item={equipment[slot.key]}
                 emptyIcon={slot.emptyIcon}
                 emptyLabel={slot.emptyLabel}

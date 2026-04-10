@@ -40,7 +40,7 @@ function StatBar({ player, depth, playerDebuffs }) {
   }
 
   return (
-    <div style={{
+    <div id="stat-bar" style={{
       background: '#0c0c0c',
       borderBottom: '1px solid #222',
       padding: '8px 16px',
@@ -49,17 +49,17 @@ function StatBar({ player, depth, playerDebuffs }) {
       alignItems: 'flex-start',
       flexShrink: 0,
     }}>
-      <div style={{ flex: 1 }}>
-        <div style={{ animation: flashHp ? 'hpFlash 0.42s ease-out' : 'none', borderRadius: 3 }}>
+      <div id="stat-bars-column" style={{ flex: 1 }}>
+        <div id="stat-hp-flash" style={{ animation: flashHp ? 'hpFlash 0.42s ease-out' : 'none', borderRadius: 3 }}>
           <Bar value={player.hp} max={player.maxHp} color="#7a1a1a" label="HP" />
         </div>
         <Bar value={player.mana} max={player.maxMana} color="#1a4a7a" label="Mana" />
         {player.shield > 0 && <Bar value={player.shield} max={player.shield} color="#444" label="Shield" />}
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 5, minWidth: 110 }}>
-        <div style={{ color: '#c9921a', fontSize: 15, fontWeight: 'bold' }}>Depth {depth}</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, justifyContent: 'flex-end' }}>
+      <div id="stat-right" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 5, minWidth: 110 }}>
+        <div id="stat-depth" style={{ color: '#c9921a', fontSize: 15, fontWeight: 'bold' }}>Depth {depth}</div>
+        <div id="stat-buffs-debuffs" style={{ display: 'flex', flexWrap: 'wrap', gap: 4, justifyContent: 'flex-end' }}>
           {player.buffs.spellActive && (
             <span style={{ background: '#0e2540', color: '#5aadff', fontSize: 10, padding: '2px 6px', borderRadius: 3, border: '1px solid #1a5a9a' }}>
               ⚡ Spell

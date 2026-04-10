@@ -32,7 +32,7 @@ function CombatLog({ combatLog }) {
   }, [combatLog]);
 
   return (
-    <div style={{
+    <div id="combat-log" style={{
       overflowY: 'auto',
       padding: '7px 10px',
       background: '#080808',

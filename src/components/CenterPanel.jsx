@@ -11,7 +11,7 @@ function CenterPanel({ phase, lootItem, currentItemInSlot, overlay }) {
       <SceneImage src="Assets/Chest.png">
 
         {/* Item info pinned to the bottom of the image */}
-        <div style={{
+        <div id="chest-item-info" style={{
           position: 'absolute',
           bottom: 0, left: 0, right: 0,
           padding: '10px 20px 14px',
@@ -43,7 +43,7 @@ function CenterPanel({ phase, lootItem, currentItemInSlot, overlay }) {
 
   // Default: atmospheric dungeon scene for action_select
   return (
-    <div style={{
+    <div id="center-panel-idle" style={{
       flex: 1,
       display: 'flex',
       flexDirection: 'column',
