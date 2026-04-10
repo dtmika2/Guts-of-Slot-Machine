@@ -264,7 +264,8 @@ function App() {
   var lootItem      = state.lootItem;
   var lootStep      = state.lootStep;
   var lootedItems   = state.lootedItems || [];
-  var lootRevealTrap = state.lootRevealTrap || false;
+  var lootRevealTrap    = state.lootRevealTrap || false;
+  var lastCoinsEarned   = state.lastCoinsEarned || 0;
   var exploreStep      = state.exploreStep;
   var exploreSteps     = state.exploreSteps;
   var exploreScenes    = state.exploreScenes;
@@ -335,7 +336,7 @@ function App() {
           phase="loot"
           lootItem={lootItem}
           currentItemInSlot={currentInSlot}
-          overlayTitle="A chest."
+          overlayTitle={'A chest. With an item and full of ' + lastCoinsEarned + ' coins!'}
           overlaySubtitle="This chest holds a secret in a hidden compartment. Most secrets are traps. Some, however, are not."
           overlay={
             <DecisionOverlay
@@ -496,8 +497,11 @@ function App() {
             <div style={{ color: '#555', fontSize: 18, fontFamily: 'Georgia, serif' }}>
               {def.name || 'Enemy'}
             </div>
+            <div id="combat-win-coins" style={{ color: '#c9921a', fontSize: 11, marginTop: 8, letterSpacing: 1 }}>
+              +{lastCoinsEarned} coins
+            </div>
             {wasBoss && (
-              <div id="combat-win-depth" style={{ color: '#c9921a', fontSize: 11, marginTop: 8, letterSpacing: 1 }}>
+              <div id="combat-win-depth" style={{ color: '#c9921a', fontSize: 11, marginTop: 4, letterSpacing: 1 }}>
                 Depth {depth} reached.
               </div>
             )}
