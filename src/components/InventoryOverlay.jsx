@@ -47,6 +47,7 @@ var SLOTS_LAYOUT = [
 
 function SlotSquare({ slotKey, item, emptyIcon, emptyLabel, top, left }) {
   var filled = !!item;
+  var imgSrc = SLOT_IMAGES[slotKey];
   return (
     <div id={'inventory-slot-' + slotKey} style={{
       position: 'absolute',
@@ -57,19 +58,30 @@ function SlotSquare({ slotKey, item, emptyIcon, emptyLabel, top, left }) {
       borderRadius: 6,
       border: '1px solid ' + (filled ? '#1a4a7a' : '#282828'),
       background: filled ? '#0e1820' : '#0e0e0e',
+      overflow: 'hidden',
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
       justifyContent: 'center',
-      padding: '4px 6px',
       textAlign: 'center',
     }}>
       {filled ? (
         <React.Fragment>
-          <div style={{ fontWeight: 'bold', fontSize: 11, color: '#c9921a', fontFamily: 'Georgia, serif', lineHeight: 1.2 }}>
+          {imgSrc && (
+            <img src={imgSrc} alt={slotKey} style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: 'contain',
+              imageRendering: 'pixelated',
+              opacity: 0.22,
+            }} />
+          )}
+          <div style={{ position: 'relative', zIndex: 1, fontWeight: 'bold', fontSize: 9, color: '#c9921a', fontFamily: 'Georgia, serif', lineHeight: 1.2, padding: '0 4px' }}>
             {item.name}
           </div>
-          <div style={{ fontSize: 9, color: '#555', marginTop: 2, lineHeight: 1.3 }}>
+          <div style={{ position: 'relative', zIndex: 1, fontSize: 8, color: '#c9921a', lineHeight: 1.2, marginTop: 2 }}>
             {itemStatLine(item)}
           </div>
         </React.Fragment>

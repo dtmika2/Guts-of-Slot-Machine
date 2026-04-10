@@ -100,6 +100,17 @@ function getLootChance(player) {
   return Math.min(1, 0.70 + bonus); // base 70% loot / 30% combat
 }
 
+// Slot → representative image path (used in inventory overlay and loot screen)
+var SLOT_IMAGES = {
+  lightSource: 'Assets/Item - light.png',
+  weapon:      'Assets/Item - shovel.png',
+  gloves:      'Assets/Item - gloves.png',
+  shield:      'Assets/Item - shield.png',
+  talisman:    'Assets/Item - helmet.png',
+  weaponBuff:  'Assets/Item - pouch.png',
+  shoes:       'Assets/Item - shoes.png',
+};
+
 // One-line stat description used in UI
 function itemStatLine(item) {
   if (!item) return '';
