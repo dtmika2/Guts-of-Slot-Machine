@@ -324,14 +324,20 @@ function App() {
     return (
       <div style={appShell}>
         <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
-        <CenterPanel phase="loot" lootItem={lootItem} currentItemInSlot={currentInSlot} />
-        <DecisionOverlay
-          title="A chest."
-          subtitle="This chest holds a secret in a hidden compartment. Most secrets are traps. Some, however, are not."
-          options={CHEST_OPTIONS}
-          onDecide={function(key) {
-            dispatch({ type: key === 'open' ? 'CHEST_OPEN_COMPARTMENT' : 'CHEST_LEAVE' });
-          }}
+        <CenterPanel
+          phase="loot"
+          lootItem={lootItem}
+          currentItemInSlot={currentInSlot}
+          overlay={
+            <DecisionOverlay
+              title="A chest."
+              subtitle="This chest holds a secret in a hidden compartment. Most secrets are traps. Some, however, are not."
+              options={CHEST_OPTIONS}
+              onDecide={function(key) {
+                dispatch({ type: key === 'open' ? 'CHEST_OPEN_COMPARTMENT' : 'CHEST_LEAVE' });
+              }}
+            />
+          }
         />
       </div>
     );
@@ -471,14 +477,16 @@ function App() {
     return (
       <div style={appShell}>
         <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
-        <DecisionOverlay
-          title="A fountain."
-          subtitle="The water catches the torchlight. It might be safe. Most things down here aren't."
-          options={FOUNTAIN_OPTIONS}
-          onDecide={function(key) {
-            dispatch({ type: key === 'drink' ? 'FOUNTAIN_DRINK' : 'FOUNTAIN_SKIP' });
-          }}
-        />
+        <div style={{ flex: 1, position: 'relative', minHeight: 0 }}>
+          <DecisionOverlay
+            title="A fountain."
+            subtitle="The water catches the torchlight. It might be safe. Most things down here aren't."
+            options={FOUNTAIN_OPTIONS}
+            onDecide={function(key) {
+              dispatch({ type: key === 'drink' ? 'FOUNTAIN_DRINK' : 'FOUNTAIN_SKIP' });
+            }}
+          />
+        </div>
       </div>
     );
   }
@@ -489,22 +497,24 @@ function App() {
     return (
       <div style={appShell}>
         <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
-        <CombatView
-          enemy={currentEnemy}
-          isBoss={isBoss}
-          bossState={bossState}
-          combatLog={combatLog}
-          enemyDebuffs={enemyDebuffs}
-          onAttack={function() { dispatch({ type: 'ATTACK' }); }}
-        />
-        {bossOverlay && (
-          <DecisionOverlay
-            title={bossOverlay.title}
-            subtitle={bossOverlay.subtitle}
-            options={bossOverlay.options}
-            onDecide={function(key) { dispatch({ type: key }); }}
+        <div style={{ flex: 1, position: 'relative', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+          <CombatView
+            enemy={currentEnemy}
+            isBoss={isBoss}
+            bossState={bossState}
+            combatLog={combatLog}
+            enemyDebuffs={enemyDebuffs}
+            onAttack={function() { dispatch({ type: 'ATTACK' }); }}
           />
-        )}
+          {bossOverlay && (
+            <DecisionOverlay
+              title={bossOverlay.title}
+              subtitle={bossOverlay.subtitle}
+              options={bossOverlay.options}
+              onDecide={function(key) { dispatch({ type: key }); }}
+            />
+          )}
+        </div>
       </div>
     );
   }

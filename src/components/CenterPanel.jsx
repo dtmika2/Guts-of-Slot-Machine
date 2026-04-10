@@ -1,43 +1,43 @@
-// Depends on: React (global UMD), items.js (itemStatLine)
+// Depends on: React (global UMD), SceneCanvas (SceneImage), items.js (itemStatLine)
 // Shows atmospheric dungeon scene OR chest + loot item depending on context.
 // Rendered during 'action_select' (dungeon scene) and 'loot' (chest view).
+//
+// overlay prop: DecisionOverlay element injected as a child of the image wrapper,
+// so it is scoped to the exact image bounds and never covers surrounding UI.
 
-function CenterPanel({ phase, lootItem, currentItemInSlot }) {
+function CenterPanel({ phase, lootItem, currentItemInSlot, overlay }) {
   if (phase === 'loot' && lootItem) {
     return (
-      <div style={{
-        flex: 1,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 18,
-        padding: 24,
-      }}>
-        <img
-          src="Assets/Chest.png"
-          alt="Chest"
-          style={{ width: '100%', maxHeight: 180, objectFit: 'contain', imageRendering: 'pixelated' }}
-        />
+      <SceneImage src="Assets/Chest.png">
 
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ color: '#c9921a', fontSize: 20, fontFamily: 'Georgia, serif', fontWeight: 'bold', marginBottom: 4 }}>
+        {/* Item info pinned to the bottom of the image */}
+        <div style={{
+          position: 'absolute',
+          bottom: 0, left: 0, right: 0,
+          padding: '10px 20px 14px',
+          background: 'linear-gradient(transparent, rgba(0,0,0,0.82) 30%)',
+          textAlign: 'center',
+        }}>
+          <div style={{ color: '#c9921a', fontSize: 18, fontFamily: 'Georgia, serif', fontWeight: 'bold' }}>
             {lootItem.name}
           </div>
-          <div style={{ color: '#484848', fontSize: 12, marginBottom: 8, letterSpacing: 1 }}>
+          <div style={{ color: '#555', fontSize: 11, marginTop: 2, letterSpacing: 1 }}>
             TIER {lootItem.tier} · {lootItem.slot.toUpperCase()}
           </div>
-          <div style={{ color: '#888', fontSize: 14 }}>
+          <div style={{ color: '#888', fontSize: 13, marginTop: 3 }}>
             {itemStatLine(lootItem)}
           </div>
+          {currentItemInSlot && (
+            <div style={{ color: '#3a3a3a', fontSize: 11, fontStyle: 'italic', marginTop: 4 }}>
+              Currently: {currentItemInSlot.name} ({itemStatLine(currentItemInSlot)})
+            </div>
+          )}
         </div>
 
-        {currentItemInSlot && (
-          <div style={{ color: '#3a3a3a', fontSize: 12, fontStyle: 'italic' }}>
-            Currently: {currentItemInSlot.name} ({itemStatLine(currentItemInSlot)})
-          </div>
-        )}
-      </div>
+        {/* Overlay covers only the image area */}
+        {overlay}
+
+      </SceneImage>
     );
   }
 

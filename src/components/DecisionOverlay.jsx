@@ -7,12 +7,12 @@ function DecisionOverlay({ title, subtitle, options, onDecide }) {
 
   return (
     <div style={{
-      position: 'fixed',
+      position: 'absolute',
       top: 0, left: 0, right: 0, bottom: 0,
       background: 'rgba(0,0,0,0.88)',
       display: 'flex',
       flexDirection: 'column',
-      zIndex: 100,
+      zIndex: 10,
     }}>
       {(title || subtitle) && (
         <div style={{ padding: '18px 24px 0', textAlign: 'center', flexShrink: 0 }}>

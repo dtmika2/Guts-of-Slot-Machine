@@ -123,6 +123,71 @@ function sizeToContainer(canvas) {
   canvas.style.height   = '100%';
 }
 
+// ── SceneImage ───────────────────────────────────────────────────────────────
+// Renders a full-screen asset at its natural aspect ratio, centred in the
+// available space with no letterbox bars.  Pass overlays / labels as children
+// — they receive position:absolute anchored to the image bounds.
+//
+// Usage:
+//   <SceneImage src="Assets/Chest.png">
+//     <div style={{ position:'absolute', bottom:0, ... }}>caption</div>
+//     <DecisionOverlay ... />      ← covers only the image, not the whole screen
+//   </SceneImage>
+
+function SceneImage({ src, children }) {
+  var outerRef   = React.useRef(null); // flex centering container
+  var wrapperRef = React.useRef(null); // sized to canvas — overlay anchor
+  var canvasRef  = React.useRef(null);
+
+  React.useEffect(function() {
+    var outer   = outerRef.current;
+    var wrapper = wrapperRef.current;
+    var canvas  = canvasRef.current;
+    if (!outer || !wrapper || !canvas) return;
+
+    var img = new Image();
+    img.onload = function() {
+      var maxW  = outer.clientWidth  || 480;
+      var maxH  = outer.clientHeight || 600;
+      var iw    = img.naturalWidth   || 480;
+      var ih    = img.naturalHeight  || 600;
+      var scale = Math.min(maxW / iw, maxH / ih);
+      var w     = Math.round(iw * scale);
+      var h     = Math.round(ih * scale);
+
+      // Size canvas to the scaled image — no black bars.
+      canvas.width  = w;
+      canvas.height = h;
+      canvas.style.width  = w + 'px';
+      canvas.style.height = h + 'px';
+
+      // Wrapper matches canvas so absolutely-positioned children stay inside.
+      wrapper.style.width  = w + 'px';
+      wrapper.style.height = h + 'px';
+
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+    };
+    img.src = src;
+  }, [src]);
+
+  return (
+    <div ref={outerRef} style={{
+      flex: 1,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      background: '#111',
+      minHeight: 0,
+      overflow: 'hidden',
+    }}>
+      <div ref={wrapperRef} style={{ position: 'relative' }}>
+        <canvas ref={canvasRef} style={{ display: 'block' }} />
+        {children}
+      </div>
+    </div>
+  );
+}
+
 // ── CorridorImage ─────────────────────────────────────────────────────────────
 // Shows the corridor image for the current step cleanly (no auto-glitch on load).
 // Exposes glitchThenRun(callback) via ref so the parent can trigger the 20%
