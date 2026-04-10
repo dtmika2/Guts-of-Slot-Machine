@@ -74,11 +74,14 @@ function rollTier(depth) {
   return 'A';
 }
 
-function rollLoot(depth) {
-  var tier = rollTier(depth);
-  var slot = SLOTS[Math.floor(Math.random() * SLOTS.length)];
-  var tierIndex = TIERS.indexOf(tier);
-  return ITEM_DATA[slot][tierIndex];
+function rollLoot(depth, exclude) {
+  var item;
+  do {
+    var tier = rollTier(depth);
+    var slot = SLOTS[Math.floor(Math.random() * SLOTS.length)];
+    item = ITEM_DATA[slot][TIERS.indexOf(tier)];
+  } while (exclude && item.name === exclude.name);
+  return item;
 }
 
 // Equip an item onto the player. Returns updated player state.

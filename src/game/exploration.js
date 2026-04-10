@@ -173,7 +173,7 @@ function resolveChestOpenCompartment(state) {
   var originalItem = state.lootItem;
 
   if (Math.random() < 0.50) {
-    var bonusItem = rollLoot(state.depth);
+    var bonusItem = rollLoot(state.depth, originalItem);
     return Object.assign({}, state, {
       lootedItems: [originalItem, bonusItem],
       lootRevealTrap: false,
