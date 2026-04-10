@@ -263,6 +263,8 @@ function App() {
   var enemyDebuffs  = state.enemyDebuffs;
   var lootItem      = state.lootItem;
   var lootStep      = state.lootStep;
+  var lootedItems   = state.lootedItems || [];
+  var lootRevealTrap = state.lootRevealTrap || false;
   var exploreStep      = state.exploreStep;
   var exploreSteps     = state.exploreSteps;
   var exploreScenes    = state.exploreScenes;
@@ -346,8 +348,16 @@ function App() {
     );
   }
 
-  // --- LOOT: chest compartment success reveal ---
-  if (phase === 'loot' && lootStep === 'reveal' && lootItem) {
+  // --- LOOT: chest reveal (always shown — 0, 1, or 2 items) ---
+  if (phase === 'loot' && lootStep === 'reveal') {
+    var revealIcon = lootRevealTrap ? '💥' : lootedItems.length === 2 ? '💰' : lootedItems.length === 1 ? '📦' : '🕳';
+    var revealText = lootRevealTrap
+      ? 'The trap springs. Your item crumbles to dust. Greed claimed it.'
+      : lootedItems.length === 2
+        ? 'The compartment springs open. Inside, glinting in the dark:'
+        : lootedItems.length === 1
+          ? 'You take what the chest offers and move on.'
+          : 'Nothing. The chest is empty. The dungeon mocks you.';
     return (
       <div id="app-shell" style={appShell}>
         <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
@@ -360,7 +370,7 @@ function App() {
           gap: 24,
           padding: 40,
         }}>
-          <div id="loot-reveal-icon" style={{ fontSize: 64 }}>💰</div>
+          <div id="loot-reveal-icon" style={{ fontSize: 64 }}>{revealIcon}</div>
           <div id="loot-reveal-text" style={{
             color: '#aaa',
             fontSize: 15,
@@ -370,12 +380,20 @@ function App() {
             fontStyle: 'italic',
             fontFamily: 'Georgia, serif',
           }}>
-            The compartment springs open. Inside, glinting in the dark:
+            {revealText}
           </div>
-          <div id="loot-reveal-item" style={{ textAlign: 'center' }}>
-            <div style={{ color: '#c9921a', fontSize: 20, fontFamily: 'Georgia, serif', fontWeight: 'bold' }}>{lootItem.name}</div>
-            <div style={{ color: '#555', fontSize: 13, marginTop: 6 }}>Tier {lootItem.tier} · {itemStatLine(lootItem)}</div>
-          </div>
+          {lootedItems.length > 0 && (
+            <div id="loot-reveal-items" style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center' }}>
+              {lootedItems.map(function(it, i) {
+                return (
+                  <div key={i} id={'loot-reveal-item-' + i} style={{ textAlign: 'center' }}>
+                    <div style={{ color: '#c9921a', fontSize: 20, fontFamily: 'Georgia, serif', fontWeight: 'bold' }}>{it.name}</div>
+                    <div style={{ color: '#555', fontSize: 13, marginTop: 6 }}>Tier {it.tier} · {itemStatLine(it)}</div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
           <button
             id="btn-claim-loot"
             onClick={function() { dispatch({ type: 'CHEST_REVEAL_CONTINUE' }); }}
@@ -395,7 +413,7 @@ function App() {
             onMouseEnter={function(e) { e.currentTarget.style.background = '#142814'; }}
             onMouseLeave={function(e) { e.currentTarget.style.background = '#0e2010'; }}
           >
-            Claim them.
+            {lootedItems.length > 0 ? 'Claim them.' : 'Move on.'}
           </button>
         </div>
       </div>

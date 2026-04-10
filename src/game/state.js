@@ -25,6 +25,8 @@ var initialState = {
   isAmbush: false,
   lootItem: null,
   lootStep: 'chest',
+  lootedItems: [],
+  lootRevealTrap: false,
   exploreSteps: 0,
   exploreStep: 0,
   exploreScenes: [],
@@ -120,40 +122,32 @@ function gameReducer(state, action) {
     case 'CHEST_OPEN_COMPARTMENT':
       return resolveChestOpenCompartment(state);
 
-    case 'CHEST_REVEAL_CONTINUE': {
-      var revealed = state.lootItem;
-      return Object.assign({}, state, {
-        lootItem: null,
-        lootStep: 'chest',
-        phase: 'action_select',
-        combatLog: revealed
-          ? [{ text: 'The compartment opens. Two items claimed. Greed rewarded, this time.', type: 'combat_end' }]
-          : [],
-      });
-    }
+    case 'CHEST_REVEAL_CONTINUE':
+      return processLootedItems(Object.assign({}, state, { lootItem: null }));
 
     case 'EQUIP_ITEM': {
       var item = state.lootItem;
       if (!item) return state;
       var newPlayer = applyItem(state.player, item);
-      return Object.assign({}, state, {
+      var afterEquip = Object.assign({}, state, {
         player: newPlayer,
         lootItem: null,
-        lootStep: 'chest',
-        phase: 'action_select',
-        combatLog: [{ text: item.name + ' equipped.', type: 'system' }],
+      });
+      var next = processLootedItems(afterEquip);
+      // Prepend the equip log entry
+      return Object.assign({}, next, {
+        combatLog: [{ text: item.name + ' equipped.', type: 'system' }].concat(next.combatLog),
       });
     }
 
     case 'DISCARD_ITEM': {
       var discarded = state.lootItem;
-      return Object.assign({}, state, {
-        lootItem: null,
-        lootStep: 'chest',
-        phase: 'action_select',
+      var afterDiscard = Object.assign({}, state, { lootItem: null });
+      var nextD = processLootedItems(afterDiscard);
+      return Object.assign({}, nextD, {
         combatLog: discarded
-          ? [{ text: discarded.name + ' discarded. The dungeon doesn\'t care.', type: 'system' }]
-          : [],
+          ? [{ text: discarded.name + ' discarded. The dungeon doesn\'t care.', type: 'system' }].concat(nextD.combatLog)
+          : nextD.combatLog,
       });
     }
 

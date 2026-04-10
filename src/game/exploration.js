@@ -162,51 +162,62 @@ function resolveRest(state) {
 }
 
 function resolveChestLeave(state) {
-  var item = state.lootItem;
-  var currentInSlot = state.player.equipment[item.slot];
-
-  if (!currentInSlot) {
-    var newPlayer = applyItem(state.player, item);
-    return Object.assign({}, state, {
-      player: newPlayer,
-      lootItem: null,
-      phase: 'action_select',
-      combatLog: [{ text: item.name + ' equipped. A fine addition to your grim collection.', type: 'system' }],
-    });
-  }
-
-  return Object.assign({}, state, { lootStep: 'equip' });
+  return Object.assign({}, state, {
+    lootedItems: [state.lootItem],
+    lootRevealTrap: false,
+    lootStep: 'reveal',
+  });
 }
 
 function resolveChestOpenCompartment(state) {
   var originalItem = state.lootItem;
 
   if (Math.random() < 0.50) {
-    var newPlayer = applyItem(state.player, originalItem);
     var bonusItem = rollLoot(state.depth);
-    var bonusSlotOccupied = !!newPlayer.equipment[bonusItem.slot];
-
-    if (!bonusSlotOccupied) {
-      newPlayer = applyItem(newPlayer, bonusItem);
-      return Object.assign({}, state, {
-        player: newPlayer,
-        lootItem: bonusItem,
-        lootStep: 'reveal',
-        combatLog: [],
-      });
-    }
-
     return Object.assign({}, state, {
-      player: newPlayer,
-      lootItem: bonusItem,
-      lootStep: 'equip',
-      combatLog: [{ text: 'Compartment yields a bonus item. Original equipped. Choose the bonus.', type: 'combat_end' }],
+      lootedItems: [originalItem, bonusItem],
+      lootRevealTrap: false,
+      lootStep: 'reveal',
     });
   }
 
   return Object.assign({}, state, {
+    lootedItems: [],
+    lootRevealTrap: true,
+    lootStep: 'reveal',
+  });
+}
+
+// Called after the reveal screen to apply lootedItems one by one.
+// Auto-equips items whose slot is free; stops at the first item needing a decision.
+function processLootedItems(state) {
+  var items = state.lootedItems.slice();
+  var player = state.player;
+  var logs = [];
+
+  while (items.length > 0) {
+    var item = items[0];
+    if (!player.equipment[item.slot]) {
+      player = applyItem(player, item);
+      logs.push({ text: item.name + ' equipped.', type: 'system' });
+      items.shift();
+    } else {
+      return Object.assign({}, state, {
+        player: player,
+        lootedItems: items.slice(1),
+        lootItem: item,
+        lootStep: 'equip',
+        combatLog: logs,
+      });
+    }
+  }
+
+  return Object.assign({}, state, {
+    player: player,
+    lootedItems: [],
     lootItem: null,
+    lootStep: 'chest',
     phase: 'action_select',
-    combatLog: [{ text: 'The trap springs. Your item crumbles to dust. Greed claimed it.', type: 'death' }],
+    combatLog: logs,
   });
 }
