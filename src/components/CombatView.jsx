@@ -37,7 +37,7 @@ function CombatView({ enemy, isBoss, bossState, enemyDebuffs, combatLog, bossOve
         position: 'absolute',
         top: 0, left: 0, right: 0,
         padding: '14px 20px 24px',
-        background: 'linear-gradient(rgba(0,0,0,0.82) 30%, transparent)',
+        background: 'linear-gradient(rgba(0,0,0,0.82) 75%, transparent)',
         zIndex: 20,
       }}>
 
