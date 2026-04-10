@@ -1,8 +1,6 @@
 New score system: Coins - each exploration fight gives coins, medium amount, each chest gives coins, big amount, each boss gives coins, small amount. 
 The amount scales with depth. So chest on depth 0 will give less than chest on depth 5.
 
-Funny coments at the end like - you are dead, but your nice will inherit the fortune, thanks to your dungeon crawling.
+Funny coments at the end of the game like - you are dead, but your nice will inherit the fortune, thanks to your dungeon crawling.
 
 The rest chance of abush should reset after the rest ambus aswell. 
-
-Chest reveal screen should be applied always, not only after hidden comprtment, even when trap mechanism occurs. And it should always list all (zero, one or two) items looted.

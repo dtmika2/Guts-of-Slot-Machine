@@ -33,6 +33,9 @@ var initialState = {
   exploreOutcome: null,
   exploreRevealText: '',
   consecutiveRests: 0,
+  coins: 0,
+  lastCoinsEarned: 0,
+  combatSource: 'explore',
 };
 
 function gameReducer(state, action) {
@@ -54,6 +57,7 @@ function gameReducer(state, action) {
         enemyDebuffs: [],
         isAmbush: false,
         consecutiveRests: 0,
+        combatSource: 'boss',
       });
     }
 

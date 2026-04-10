@@ -282,11 +282,13 @@ function App() {
     overflow: 'hidden',
   };
 
+  var coins = state.coins || 0;
+
   // --- GAME OVER ---
   if (phase === 'game_over') {
     return (
       <div id="app-shell" style={Object.assign({}, appShell, { background: '#070707' })}>
-        <DeathScreen depth={depth} onRestart={function() { dispatch({ type: 'RESTART' }); }} />
+        <DeathScreen depth={depth} coins={coins} onRestart={function() { dispatch({ type: 'RESTART' }); }} />
       </div>
     );
   }
@@ -296,7 +298,7 @@ function App() {
     var scene = exploreScenes[exploreStep];
     return (
       <div id="app-shell" style={appShell}>
-        <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
+        <StatBar player={player} depth={depth} coins={coins} playerDebuffs={playerDebuffs} />
         <ExploreScene
           scene={scene}
           step={exploreStep}
@@ -311,7 +313,7 @@ function App() {
   if (phase === 'explore_reveal') {
     return (
       <div id="app-shell" style={appShell}>
-        <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
+        <StatBar player={player} depth={depth} coins={coins} playerDebuffs={playerDebuffs} />
         <div id="phase-explore-reveal" style={{ flex: 1, position: 'relative', overflow: 'hidden', minHeight: 0 }}>
           <OutcomeTransition
             lastStep={exploreSteps - 1}
@@ -328,7 +330,7 @@ function App() {
     var currentInSlot = lootItem ? player.equipment[lootItem.slot] : null;
     return (
       <div id="app-shell" style={appShell}>
-        <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
+        <StatBar player={player} depth={depth} coins={coins} playerDebuffs={playerDebuffs} />
         <CenterPanel
           phase="loot"
           lootItem={lootItem}
@@ -360,7 +362,7 @@ function App() {
           : 'Nothing. The chest is empty. The dungeon mocks you.';
     return (
       <div id="app-shell" style={appShell}>
-        <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
+        <StatBar player={player} depth={depth} coins={coins} playerDebuffs={playerDebuffs} />
         <div id="phase-loot-reveal" style={{
           flex: 1,
           display: 'flex',
@@ -425,7 +427,7 @@ function App() {
     var equipCurrentItem = player.equipment[lootItem.slot];
     return (
       <div id="app-shell" style={appShell}>
-        <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
+        <StatBar player={player} depth={depth} coins={coins} playerDebuffs={playerDebuffs} />
         <EquipPanel
           lootItem={lootItem}
           currentItem={equipCurrentItem}
@@ -442,7 +444,7 @@ function App() {
     var wasBoss = pendingPhase === 'fountain';
     return (
       <div id="app-shell" style={appShell}>
-        <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
+        <StatBar player={player} depth={depth} coins={coins} playerDebuffs={playerDebuffs} />
         <div id="phase-combat-win" style={{
           flex: 1,
           display: 'flex',
@@ -499,7 +501,7 @@ function App() {
   if (phase === 'fountain') {
     return (
       <div id="app-shell" style={appShell}>
-        <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
+        <StatBar player={player} depth={depth} coins={coins} playerDebuffs={playerDebuffs} />
         <div id="phase-fountain" style={{ flex: 1, position: 'relative', minHeight: 0 }}>
           <DecisionOverlay
             title="A fountain."
@@ -519,7 +521,7 @@ function App() {
     var bossOverlay = isBoss ? getBossDecisionOverlayProps(currentEnemy, bossState) : null;
     return (
       <div id="app-shell" style={appShell}>
-        <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
+        <StatBar player={player} depth={depth} coins={coins} playerDebuffs={playerDebuffs} />
         <div id="phase-combat" style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
           <CombatView
             enemy={currentEnemy}
@@ -560,7 +562,7 @@ function App() {
   // --- ACTION SELECT (default) ---
   return (
     <div id="app-shell" style={appShell}>
-      <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
+      <StatBar player={player} depth={depth} coins={coins} playerDebuffs={playerDebuffs} />
       <CenterPanel phase="action_select" />
       {combatLog.length > 0 && (
         <div id="action-select-log" style={{ padding: '0 16px 10px', flexShrink: 0 }}>

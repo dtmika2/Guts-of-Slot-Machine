@@ -105,12 +105,15 @@ function resolveExploreCommit(state) {
     var playerNoBuff = Object.assign({}, state.player, {
       buffs: Object.assign({}, state.player.buffs, { spellActive: false, invisibilityActive: false }),
     });
+    var chestCoins = _coinReward(state.depth, 'big');
     return Object.assign({}, state, clean, {
       phase: 'loot',
       player: playerNoBuff,
       lootItem: outcome.item,
       lootStep: 'chest',
       combatLog: [],
+      coins: (state.coins || 0) + chestCoins,
+      lastCoinsEarned: chestCoins,
     });
   }
 
@@ -123,6 +126,7 @@ function resolveExploreCommit(state) {
     playerDebuffs: [],
     enemyDebuffs: [],
     isAmbush: false,
+    combatSource: 'explore',
   });
 }
 
@@ -151,6 +155,7 @@ function resolveRest(state) {
       enemyDebuffs: [],
       isAmbush: true,
       consecutiveRests: newConsecutiveRests,
+      combatSource: 'rest',
     });
   }
 

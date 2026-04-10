@@ -7,7 +7,7 @@ const DEBUFF_STYLE = {
   fear:      { bg: '#1e1e1e', color: '#888',    label: 'Fear' },
 };
 
-function StatBar({ player, depth, playerDebuffs }) {
+function StatBar({ player, depth, coins, playerDebuffs }) {
   const { useRef, useEffect, useState } = React;
   const prevHpRef = useRef(player.hp);
   const _flash = useState(false);
@@ -59,6 +59,7 @@ function StatBar({ player, depth, playerDebuffs }) {
 
       <div id="stat-right" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 5, minWidth: 110 }}>
         <div id="stat-depth" style={{ color: '#c9921a', fontSize: 15, fontWeight: 'bold' }}>Depth {depth}</div>
+        <div id="stat-coins" style={{ color: '#a87c2a', fontSize: 12 }}>Coins: {coins || 0}</div>
         <div id="stat-buffs-debuffs" style={{ display: 'flex', flexWrap: 'wrap', gap: 4, justifyContent: 'flex-end' }}>
           {player.buffs.spellActive && (
             <span style={{ background: '#0e2540', color: '#5aadff', fontSize: 10, padding: '2px 6px', borderRadius: 3, border: '1px solid #1a5a9a' }}>

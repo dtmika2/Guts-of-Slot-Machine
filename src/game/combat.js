@@ -1,5 +1,11 @@
 // Depends on: combatLog.js (logEntry)
 
+function _coinReward(depth, size) {
+  if (size === 'big')    return 18 + depth * 5 + Math.floor(Math.random() * 8);
+  if (size === 'medium') return 8  + depth * 3 + Math.floor(Math.random() * 5);
+  return 2 + depth * 2 + Math.floor(Math.random() * 3); // small
+}
+
 function _hasDebuff(debuffs, type) {
   return Array.isArray(debuffs) && debuffs.indexOf(type) !== -1;
 }
@@ -132,6 +138,8 @@ function _combatVictory(s, log) {
     log.push(logEntry('combat_end', { enemy: s.currentEnemy.name, enemyId: s.currentEnemy.id }));
   }
   var pendingPhase = s.isBoss ? 'fountain' : 'action_select';
+  var coinSize = s.isBoss ? 'small' : (s.combatSource === 'rest' ? 'small' : 'medium');
+  var earned = _coinReward(s.depth, coinSize);
   return clearCombatDebuffs(Object.assign({}, s, {
     combatLog: s.combatLog.concat(log),
     phase: 'combat_win',
@@ -141,6 +149,8 @@ function _combatVictory(s, log) {
     currentEnemy: null,
     isBoss: false,
     bossState: {},
+    coins: (s.coins || 0) + earned,
+    lastCoinsEarned: earned,
   }));
 }
 
