@@ -1,5 +1,40 @@
 // Depends on: React (global UMD), items.js (itemStatLine)
 
+var BUFF_DEFS = [
+  { key: 'spellActive',        icon: '✨', label: 'Spell Ready',  desc: '+50% damage on next attack',                color: '#4a8aff' },
+  { key: 'invisibilityActive', icon: '👻', label: 'Invisible',    desc: 'Next attack: enemy skips retaliation',      color: '#9a6aff' },
+];
+
+var DEBUFF_DEFS = [
+  { key: 'poison',    icon: '☠️', label: 'Poison',     desc: '-1 HP per round',             color: '#4aaa44' },
+  { key: 'darkMagic', icon: '🌑', label: 'Dark Magic', desc: '1% chance to skip your turn', color: '#8855cc' },
+  { key: 'fire',      icon: '🔥', label: 'Fire',       desc: '+20% incoming damage',         color: '#cc5522' },
+  { key: 'fear',      icon: '😨', label: 'Fear',       desc: '-33% damage dealt',            color: '#8899aa' },
+];
+
+function StatusPill({ icon, label, desc, color, active }) {
+  return (
+    <div style={{
+      display: 'flex',
+      alignItems: 'center',
+      gap: 8,
+      background: active ? '#0d0d0d' : 'transparent',
+      border: '1px solid ' + (active ? '#1e1e1e' : '#161616'),
+      borderLeft: '2px solid ' + (active ? color : '#252525'),
+      borderRadius: 4,
+      padding: '5px 9px',
+      width: '100%',
+      opacity: active ? 1 : 0.38,
+    }}>
+      <span style={{ fontSize: 14, lineHeight: 1, flexShrink: 0 }}>{icon}</span>
+      <div>
+        <div style={{ color: active ? color : '#3a3a3a', fontSize: 10, fontWeight: 'bold', letterSpacing: 1, lineHeight: 1.2 }}>{label}</div>
+        <div style={{ color: active ? '#555' : '#2a2a2a', fontSize: 9, marginTop: 1, lineHeight: 1.3 }}>{desc}</div>
+      </div>
+    </div>
+  );
+}
+
 var SLOTS_LAYOUT = [
   { key: 'lightSource', emptyIcon: '🕯',  emptyLabel: 'Light',    top:   8, left:  72 },
   { key: 'weapon',      emptyIcon: '⚔️',  emptyLabel: 'Weapon',   top: 120, left: 152 },
@@ -48,7 +83,9 @@ function SlotSquare({ slotKey, item, emptyIcon, emptyLabel, top, left }) {
   );
 }
 
-function InventoryOverlay({ equipment, onClose }) {
+function InventoryOverlay({ equipment, playerBuffs, playerDebuffs, onClose }) {
+  function isBuffActive(key)   { return !!(playerBuffs && playerBuffs[key]); }
+  function isDebuffActive(key) { return Array.isArray(playerDebuffs) && playerDebuffs.indexOf(key) !== -1; }
   return (
     <div
       id="inventory-overlay"
@@ -144,6 +181,20 @@ function InventoryOverlay({ equipment, onClose }) {
             );
           })}
         </div>
+
+        {/* Status effects — always visible as a reference guide; active ones are highlighted */}
+        <div id="inventory-status" style={{ width: '100%', marginTop: 4 }}>
+          <div style={{ color: '#333', fontSize: 9, letterSpacing: 3, marginBottom: 6, textAlign: 'center' }}>STATUS EFFECTS</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            {BUFF_DEFS.map(function(b) {
+              return <StatusPill key={b.key} icon={b.icon} label={b.label} desc={b.desc} color={b.color} active={isBuffActive(b.key)} />;
+            })}
+            {DEBUFF_DEFS.map(function(d) {
+              return <StatusPill key={d.key} icon={d.icon} label={d.label} desc={d.desc} color={d.color} active={isDebuffActive(d.key)} />;
+            })}
+          </div>
+        </div>
+
       </div>
     </div>
   );

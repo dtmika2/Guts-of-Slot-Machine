@@ -573,6 +573,8 @@ function App() {
       {inventoryOpen && (
         <InventoryOverlay
           equipment={player.equipment}
+          playerBuffs={player.buffs}
+          playerDebuffs={playerDebuffs}
           onClose={function() { setInventoryOpen(false); }}
         />
       )}
