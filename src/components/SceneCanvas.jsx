@@ -82,9 +82,24 @@ function applyGlitch(d, w, h, t) {
 
 // ── Canvas helpers ────────────────────────────────────────────────────────────
 
+// Draw the image contained (no stretch, no crop) inside the canvas,
+// centred, with the game background filling any letterbox bars.
+function drawContained(ctx, img, cw, ch) {
+  var iw = img.naturalWidth  || img.width  || cw;
+  var ih = img.naturalHeight || img.height || ch;
+  var scale = Math.min(cw / iw, ch / ih);
+  var dw = Math.round(iw * scale);
+  var dh = Math.round(ih * scale);
+  var dx = Math.round((cw - dw) / 2);
+  var dy = Math.round((ch - dh) / 2);
+  ctx.fillStyle = '#111';
+  ctx.fillRect(0, 0, cw, ch);
+  ctx.drawImage(img, dx, dy, dw, dh);
+}
+
 function drawFrame(canvas, img, effectFn, t) {
   var ctx = canvas.getContext('2d');
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  drawContained(ctx, img, canvas.width, canvas.height);
   if (effectFn && t > 0.015) {
     var id = ctx.getImageData(0, 0, canvas.width, canvas.height);
     effectFn(id.data, canvas.width, canvas.height, t);
@@ -92,27 +107,20 @@ function drawFrame(canvas, img, effectFn, t) {
   }
 }
 
-// Size the canvas to its container, preserving a ~16:10 aspect ratio.
-// Hard-caps height at 220 px so the image never crowds out UI below it.
-// Sets CSS dimensions directly so the element never occupies more space
-// than the pixel dimensions, but shrinks on narrow screens via maxWidth.
-var MAX_SCENE_H = 220;
-
+// Size the canvas to fill its parent element completely.
+// The canvas is absolutely positioned so the parent controls the space;
+// pixel dimensions match the parent's layout dimensions for crisp rendering.
 function sizeToContainer(canvas) {
   var p = canvas.parentElement;
-  var containerW = (p && p.clientWidth > 0) ? p.clientWidth : 480;
-  var w = containerW;
-  var h = Math.round(w * 0.625); // 16:10
-  if (h > MAX_SCENE_H) {
-    h = MAX_SCENE_H;
-    w = Math.round(h / 0.625);
-  }
+  var w = (p && p.clientWidth  > 0) ? p.clientWidth  : 480;
+  var h = (p && p.clientHeight > 0) ? p.clientHeight : 300;
   canvas.width  = w;
   canvas.height = h;
-  // Pin the CSS size so flexbox knows the exact footprint.
-  canvas.style.width    = w + 'px';
-  canvas.style.height   = h + 'px';
-  canvas.style.maxWidth = '100%';
+  canvas.style.position = 'absolute';
+  canvas.style.top      = '0';
+  canvas.style.left     = '0';
+  canvas.style.width    = '100%';
+  canvas.style.height   = '100%';
 }
 
 // ── CorridorImage ─────────────────────────────────────────────────────────────

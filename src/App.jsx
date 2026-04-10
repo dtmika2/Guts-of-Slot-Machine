@@ -23,49 +23,50 @@ function ExploreScene({ scene, step, steps, onContinue }) {
   }
 
   return (
-    <div style={{
-      flex: 1,
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 16,
-      padding: '12px 32px 28px',
-      overflow: 'hidden',
-    }}>
-      {/* Corridor image — 20% chance of departure glitch when player clicks */}
-      <CorridorImage ref={corridorRef} step={step} />
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
+      {/* Image layer — fills all available space; button floats over it */}
+      <div style={{ flex: 1, position: 'relative', overflow: 'hidden', minHeight: 0 }}>
+        <CorridorImage ref={corridorRef} step={step} />
+        <button
+          onClick={handleContinue}
+          style={{
+            position: 'absolute',
+            bottom: 20,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            padding: '11px 28px',
+            background: 'rgba(10,10,10,0.72)',
+            color: '#888',
+            border: '1px solid #333',
+            borderRadius: 6,
+            fontSize: 13,
+            cursor: 'pointer',
+            letterSpacing: 1,
+            fontFamily: 'inherit',
+            whiteSpace: 'nowrap',
+            backdropFilter: 'blur(2px)',
+          }}
+          onMouseEnter={function(e) { e.currentTarget.style.background = 'rgba(30,30,30,0.85)'; e.currentTarget.style.color = '#ccc'; }}
+          onMouseLeave={function(e) { e.currentTarget.style.background = 'rgba(10,10,10,0.72)'; e.currentTarget.style.color = '#888'; }}
+        >
+          Keep Exploring Further →
+        </button>
+      </div>
+
+      {/* Flavor text — fixed footer below the image */}
       <div style={{
+        flexShrink: 0,
+        padding: '10px 32px 14px',
         color: '#484848',
         fontStyle: 'italic',
-        fontSize: 14,
+        fontSize: 13,
         textAlign: 'center',
-        maxWidth: 320,
-        lineHeight: 1.8,
+        lineHeight: 1.7,
       }}>
         {scene.text}
       </div>
-      <button
-        onClick={handleContinue}
-        style={{
-          marginTop: 8,
-          padding: '12px 32px',
-          background: '#141414',
-          color: '#777',
-          border: '1px solid #2a2a2a',
-          borderRadius: 6,
-          fontSize: 13,
-          cursor: 'pointer',
-          letterSpacing: 1,
-          fontFamily: 'inherit',
-          transition: 'background 0.12s, color 0.12s',
-        }}
-        onMouseEnter={function(e) { e.currentTarget.style.background = '#1e1e1e'; e.currentTarget.style.color = '#bbb'; }}
-        onMouseLeave={function(e) { e.currentTarget.style.background = '#141414'; e.currentTarget.style.color = '#777'; }}
-      >
-        Keep Exploring Further →
-      </button>
+
     </div>
   );
 }
@@ -306,13 +307,7 @@ function App() {
     return (
       <div style={appShell}>
         <StatBar player={player} depth={depth} playerDebuffs={playerDebuffs} />
-        <div style={{
-          flex: 1,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '12px 32px 28px',
-        }}>
+        <div style={{ flex: 1, position: 'relative', overflow: 'hidden', minHeight: 0 }}>
           <OutcomeTransition
             lastStep={exploreSteps - 1}
             outcomeType={exploreOutcome ? exploreOutcome.type : 'combat'}
