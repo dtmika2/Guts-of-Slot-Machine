@@ -28,7 +28,6 @@ function DecisionOverlay({ title, subtitle, options, onDecide }) {
           )}
         </div>
       )}
-
       <div id="decision-options" style={{ flex: 1, display: 'flex', minHeight: 0 }}>
         {options.map(function(opt, i) {
           return (

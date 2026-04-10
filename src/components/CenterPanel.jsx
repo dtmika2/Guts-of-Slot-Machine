@@ -5,18 +5,45 @@
 // overlay prop: DecisionOverlay element injected as a child of the image wrapper,
 // so it is scoped to the exact image bounds and never covers surrounding UI.
 
-function CenterPanel({ phase, lootItem, currentItemInSlot, overlay }) {
+function CenterPanel({ phase, lootItem, currentItemInSlot, overlay, overlayTitle, overlaySubtitle }) {
   if (phase === 'loot' && lootItem) {
     return (
       <SceneImage src="Assets/Chest.png">
 
-        {/* Item info pinned to the bottom of the image */}
+        {/* Overlay (buttons) sits above the image */}
+        {overlay}
+
+        {/* Decision header — top of image, above overlay, gradient fades downward */}
+        {overlay && (overlayTitle || overlaySubtitle) && (
+          <div id="decision-header" style={{
+            position: 'absolute',
+            top: 0, left: 0, right: 0,
+            padding: '14px 20px 20px',
+            background: 'linear-gradient(rgba(0,0,0,0.82) 30%, transparent)',
+            textAlign: 'center',
+            zIndex: 20,
+          }}>
+            {overlayTitle && (
+              <div id="decision-title" style={{ color: '#c9921a', fontSize: 18, fontFamily: 'Georgia, serif', fontWeight: 'bold', letterSpacing: 2 }}>
+                {overlayTitle}
+              </div>
+            )}
+            {overlaySubtitle && (
+              <div id="decision-subtitle" style={{ color: '#555', fontSize: 11, fontStyle: 'italic', marginTop: 2 }}>
+                {overlaySubtitle}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Item info — bottom of image, always visible, gradient fades upward */}
         <div id="chest-item-info" style={{
           position: 'absolute',
           bottom: 0, left: 0, right: 0,
           padding: '10px 20px 14px',
           background: 'linear-gradient(transparent, rgba(0,0,0,0.82) 30%)',
           textAlign: 'center',
+          zIndex: 20,
         }}>
           <div style={{ color: '#c9921a', fontSize: 18, fontFamily: 'Georgia, serif', fontWeight: 'bold' }}>
             {lootItem.name}
@@ -33,9 +60,6 @@ function CenterPanel({ phase, lootItem, currentItemInSlot, overlay }) {
             </div>
           )}
         </div>
-
-        {/* Overlay covers only the image area */}
-        {overlay}
 
       </SceneImage>
     );

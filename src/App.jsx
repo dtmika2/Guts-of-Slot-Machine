@@ -331,10 +331,10 @@ function App() {
           phase="loot"
           lootItem={lootItem}
           currentItemInSlot={currentInSlot}
+          overlayTitle="A chest."
+          overlaySubtitle="This chest holds a secret in a hidden compartment. Most secrets are traps. Some, however, are not."
           overlay={
             <DecisionOverlay
-              title="A chest."
-              subtitle="This chest holds a secret in a hidden compartment. Most secrets are traps. Some, however, are not."
               options={CHEST_OPTIONS}
               onDecide={function(key) {
                 dispatch({ type: key === 'open' ? 'CHEST_OPEN_COMPARTMENT' : 'CHEST_LEAVE' });
