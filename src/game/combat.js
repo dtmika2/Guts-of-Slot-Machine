@@ -1,9 +1,9 @@
 // Depends on: combatLog.js (logEntry)
 
 function _coinReward(depth, size) {
-  if (size === 'big')    return 18 + depth * 5 + Math.floor(Math.random() * 8);
-  if (size === 'medium') return 8  + depth * 3 + Math.floor(Math.random() * 5);
-  return 2 + depth * 2 + Math.floor(Math.random() * 3); // small
+  if (size === 'big')    return 18 + depth * 5 + Math.floor(Math.random() * (8  + depth * 2));
+  if (size === 'medium') return 8  + depth * 3 + Math.floor(Math.random() * (4  + depth * 3));
+  return 2 + depth * 2 + Math.floor(Math.random() * (7 + depth * 4)); // small
 }
 
 function _hasDebuff(debuffs, type) {

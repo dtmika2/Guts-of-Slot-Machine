@@ -6,3 +6,11 @@ Funny coments at the end of the game like - you are dead, but your nice will inh
 The rest chance of abush should reset after the rest ambus aswell. 
 
 New items/stat ideas - dexterity higher = lower chance of triggering trap in hidden chest department.
+
+
+Include the debuff states on enemy description to see it is under it influence and variate the buff/debuff description based on wether it is applied on enemy or player (fe. take +50% damage is unclear - if used everywhere, it should state - affected being takes +50% danage).
+
+Is the debuff broken? I had fire buff of tier C from an item and first damage i delt was 7 and second damage was also 7. 
+
+
+The rest enemies are too strong.
