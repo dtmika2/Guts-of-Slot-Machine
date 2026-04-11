@@ -32,10 +32,26 @@ var ITEM_DATA = {
     { name: 'Phantom Treads',     tier: 'D', slot: 'shoes',       dodgeChance: 0.35 },
   ],
   weaponBuff: [
-    { name: 'Wyvern Poison Sack', tier: 'A', slot: 'weaponBuff',  debuffType: 'poison' },
-    { name: 'Cursed Oil',         tier: 'B', slot: 'weaponBuff',  debuffType: 'darkMagic' },
-    { name: 'Hellfire Resin',     tier: 'C', slot: 'weaponBuff',  debuffType: 'fire' },
-    { name: 'Eldritch Ichor',     tier: 'D', slot: 'weaponBuff',  debuffType: 'fear' },
+    // poison — debuffStrength = HP lost by enemy per round
+    { name: 'Wyvern Poison Sack', tier: 'A', slot: 'weaponBuff', debuffType: 'poison',    debuffStrength: 1 },
+    { name: 'Venomous Fang',      tier: 'B', slot: 'weaponBuff', debuffType: 'poison',    debuffStrength: 2 },
+    { name: 'Basilisk Bile',      tier: 'C', slot: 'weaponBuff', debuffType: 'poison',    debuffStrength: 3 },
+    { name: 'Plagued Essence',    tier: 'D', slot: 'weaponBuff', debuffType: 'poison',    debuffStrength: 5 },
+    // darkMagic — debuffStrength = enemy turn-skip chance
+    { name: 'Cursed Oil',         tier: 'A', slot: 'weaponBuff', debuffType: 'darkMagic', debuffStrength: 0.05 },
+    { name: 'Shadow Hex',         tier: 'B', slot: 'weaponBuff', debuffType: 'darkMagic', debuffStrength: 0.10 },
+    { name: 'Void Rune',          tier: 'C', slot: 'weaponBuff', debuffType: 'darkMagic', debuffStrength: 0.18 },
+    { name: 'Eldritch Tome',      tier: 'D', slot: 'weaponBuff', debuffType: 'darkMagic', debuffStrength: 0.28 },
+    // fire — debuffStrength = incoming damage multiplier on enemy
+    { name: 'Hellfire Resin',     tier: 'A', slot: 'weaponBuff', debuffType: 'fire',      debuffStrength: 1.20 },
+    { name: 'Ember Phial',        tier: 'B', slot: 'weaponBuff', debuffType: 'fire',      debuffStrength: 1.35 },
+    { name: 'Inferno Flask',      tier: 'C', slot: 'weaponBuff', debuffType: 'fire',      debuffStrength: 1.50 },
+    { name: 'Dragonfire Core',    tier: 'D', slot: 'weaponBuff', debuffType: 'fire',      debuffStrength: 1.70 },
+    // fear — debuffStrength = enemy outgoing damage multiplier (lower = more reduced)
+    { name: 'Eldritch Ichor',     tier: 'A', slot: 'weaponBuff', debuffType: 'fear',      debuffStrength: 0.75 },
+    { name: 'Dread Shard',        tier: 'B', slot: 'weaponBuff', debuffType: 'fear',      debuffStrength: 0.60 },
+    { name: 'Terror Idol',        tier: 'C', slot: 'weaponBuff', debuffType: 'fear',      debuffStrength: 0.45 },
+    { name: 'Soul Crusher',       tier: 'D', slot: 'weaponBuff', debuffType: 'fear',      debuffStrength: 0.30 },
   ],
   lightSource: [
     { name: 'Matches',            tier: 'A', slot: 'lightSource', lootBonus: 0.05 },
@@ -75,11 +91,17 @@ function rollTier(depth) {
 }
 
 function rollLoot(depth, exclude) {
+  var debuffTypes = ['poison', 'darkMagic', 'fire', 'fear'];
   var item;
   do {
     var tier = rollTier(depth);
     var slot = SLOTS[Math.floor(Math.random() * SLOTS.length)];
-    item = ITEM_DATA[slot][TIERS.indexOf(tier)];
+    if (slot === 'weaponBuff') {
+      var debuffType = debuffTypes[Math.floor(Math.random() * debuffTypes.length)];
+      item = ITEM_DATA.weaponBuff.filter(function(i) { return i.debuffType === debuffType && i.tier === tier; })[0];
+    } else {
+      item = ITEM_DATA[slot][TIERS.indexOf(tier)];
+    }
   } while (exclude && item.name === exclude.name);
   return item;
 }
@@ -119,7 +141,12 @@ function itemStatLine(item) {
   if (item.slot === 'shield')      return '+' + item.shieldPoints + ' shield HP';
   if (item.slot === 'talisman')    return '1 mana per ' + item.manaPerDamage + ' dmg dealt';
   if (item.slot === 'shoes')       return Math.round(item.dodgeChance * 100) + '% dodge';
-  if (item.slot === 'weaponBuff')  return 'attacks apply ' + item.debuffType;
+  if (item.slot === 'weaponBuff') {
+    if (item.debuffType === 'poison')    return 'attacks apply poison (' + item.debuffStrength + ' HP/rnd)';
+    if (item.debuffType === 'darkMagic') return 'attacks apply dark magic (' + Math.round(item.debuffStrength * 100) + '% skip)';
+    if (item.debuffType === 'fire')      return 'attacks apply fire (+' + Math.round((item.debuffStrength - 1) * 100) + '% dmg taken)';
+    if (item.debuffType === 'fear')      return 'attacks apply fear (-' + Math.round((1 - item.debuffStrength) * 100) + '% enemy dmg)';
+  }
   if (item.slot === 'lightSource') return '+' + Math.round(item.lootBonus * 100) + '% loot chance';
   return '';
 }

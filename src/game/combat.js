@@ -10,8 +10,14 @@ function _hasDebuff(debuffs, type) {
   return Array.isArray(debuffs) && debuffs.indexOf(type) !== -1;
 }
 
-function _applyDamage(target, rawDamage, targetDebuffs) {
-  var dmg = _hasDebuff(targetDebuffs, 'fire') ? Math.round(rawDamage * 1.2) : rawDamage;
+function _weaponBuffStrength(player, debuffType, fallback) {
+  var wb = player.equipment && player.equipment.weaponBuff;
+  return (wb && wb.debuffType === debuffType) ? wb.debuffStrength : fallback;
+}
+
+function _applyDamage(target, rawDamage, targetDebuffs, fireMultiplier) {
+  fireMultiplier = (fireMultiplier !== undefined) ? fireMultiplier : 1.2;
+  var dmg = _hasDebuff(targetDebuffs, 'fire') ? Math.round(rawDamage * fireMultiplier) : rawDamage;
   var shield = target.shield || 0;
   var hp = target.hp;
   var shieldAbsorbed = 0;
@@ -70,7 +76,8 @@ function _resolvePlayerTurn(state, damageMult) {
     return { state: Object.assign({}, state, { player: p1 }), log: log };
   }
 
-  var res = _applyDamage(currentEnemy, dmg, enemyDebuffs);
+  var fireMultiplier = _weaponBuffStrength(player, 'fire', 1.2);
+  var res = _applyDamage(currentEnemy, dmg, enemyDebuffs, fireMultiplier);
   var updatedEnemy = res.target;
   var hpDamageDealt = res.hpDamageDealt;
   var shieldAbsorbed = res.shieldAbsorbed;
@@ -98,12 +105,18 @@ function _resolveEnemyTurn(state, damageMult) {
   var playerDebuffs = state.playerDebuffs;
   var log = [];
 
-  if (_hasDebuff(state.enemyDebuffs, 'darkMagic') && Math.random() < 0.01) {
+  var darkMagicChance = _weaponBuffStrength(state.player, 'darkMagic', 0.01);
+  if (_hasDebuff(state.enemyDebuffs, 'darkMagic') && Math.random() < darkMagicChance) {
     log.push(logEntry('dark_magic_skip_enemy', { enemy: currentEnemy.name }));
     return { state: state, log: log };
   }
 
   var dmg = Math.round(((currentEnemy.currentDamage !== undefined) ? currentEnemy.currentDamage : currentEnemy.damage) * damageMult);
+
+  if (_hasDebuff(state.enemyDebuffs, 'fear')) {
+    dmg = Math.floor(dmg * _weaponBuffStrength(state.player, 'fear', 0.67));
+  }
+
   var dodgeChance = (player.equipment && player.equipment.shoes) ? player.equipment.shoes.dodgeChance : 0;
 
   if (Math.random() < dodgeChance) {
@@ -218,8 +231,9 @@ function resolveRound(state, opts) {
 
   // Enemy poison tick
   if (_hasDebuff(s.enemyDebuffs, 'poison')) {
-    s = Object.assign({}, s, { currentEnemy: Object.assign({}, s.currentEnemy, { hp: Math.max(0, s.currentEnemy.hp - 1) }) });
-    log.push(logEntry('poison_tick_enemy', { enemy: s.currentEnemy.name }));
+    var poisonDmg = _weaponBuffStrength(s.player, 'poison', 1);
+    s = Object.assign({}, s, { currentEnemy: Object.assign({}, s.currentEnemy, { hp: Math.max(0, s.currentEnemy.hp - poisonDmg) }) });
+    log.push(logEntry('poison_tick_enemy', { enemy: s.currentEnemy.name, damage: poisonDmg }));
     if (s.currentEnemy.hp <= 0) return _combatVictory(s, log);
   }
 
