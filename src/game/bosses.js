@@ -12,7 +12,7 @@
   - resolveSoloChoice(choice): 'let_play' → 80% full mana restore / 20% Fear debuff.
     'shut_up' → no effect. Returns state delta.
 
-  Boss 2 — Demon with Paperwork ("Terms & Conditions"):
+  Boss 2 — Demonic Bureaucrat ("Terms & Conditions"):
   - resolveSignChoice(bossState): increments papersSigned, increases demon damage.
     At 3 signs: 80% peaceful pass (combat ends, no loot) / 20% fight buffed demon.
   - resolveRefuseChoice(): immediately starts combat at current demon power level.

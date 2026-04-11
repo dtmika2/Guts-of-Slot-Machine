@@ -1,7 +1,7 @@
 /*
   SVG PORTRAIT — src/assets/portraits/Demon.jsx
 
-  Pixel-art SVG portrait for the Demon with Paperwork.
+  Pixel-art SVG portrait for the Demonic Bureaucrat.
 
   Role:
   - Exports a React component <DemonPortrait> that renders an SVG.

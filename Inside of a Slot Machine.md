@@ -97,7 +97,7 @@ At the start of combat, the Metalhead begins playing a guitar solo. The player i
 
 After the choice resolves, combat proceeds as standard A-to-attack.
 
-### Boss 2: Demon with Paperwork
+### Boss 2: Demonic Bureaucrat
 
 *"Your death has been scheduled for... let me check... now. Please sign here."*
 
@@ -172,7 +172,7 @@ The same 5 base enemies appear in exploration combat but as **regular variants**
 | Enemy | HP | Damage | Passive | Debuff on Hit |
 |-------|-----|--------|---------|---------------|
 | Dead Metalhead Skeleton | 20 | 7 | None | None |
-| Demon with Paperwork | 18 | 5 | None | Dark Magic |
+| Demonic Bureaucrat | 18 | 5 | None | Dark Magic |
 | Imp Casino Owner | 12 | 4 | 20% dodge | None |
 | The Wailing Moose | 30 | 4 | None | Poison |
 | The Thing Behind The Wall | 16 | 3 (+1/round) | Damage ramps each round | Fear |

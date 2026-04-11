@@ -58,7 +58,7 @@ action_select → (Rest) → ambush check → [combat] → action_select
 | Boss | Mechanic |
 |------|----------|
 | Dead Metalhead Skeleton | Pre-combat gamble: let him play (80% full mana restore / 20% Fear) or skip |
-| Demon with Paperwork | Per-round: sign doc (buffs demon) vs fight now; 3 signs = 80% free pass / 20% fight buffed demon |
+| Demonic Bureaucrat | Per-round: sign doc (buffs demon) vs fight now; 3 signs = 80% free pass / 20% fight buffed demon |
 | Imp Casino Owner | Per-round coin flip for 2x damage; 3-win streak = instant surrender; 3-loss streak = Imp fully heals |
 | The Wailing Moose | 4 limbs (1 HP, 50% dodge each); destroy all = Moose can't attack but retains body HP |
 | The Thing Behind The Wall | Hidden HP bar; +1 damage/round ramp; "Look at it" resets ramp for 2 rounds; 3 looks reveals bar |

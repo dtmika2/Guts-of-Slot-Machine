@@ -1,6 +1,6 @@
 const ENEMIES = [
   { id: 'metalhead', name: 'Dead Metalhead Skeleton', baseHp: 20, baseDamage: 7, dodgeChance: 0,   debuffOnHit: null,        emoji: '💀' },
-  { id: 'demon',     name: 'Demon with Paperwork',     baseHp: 18, baseDamage: 5, dodgeChance: 0,   debuffOnHit: 'darkMagic', emoji: '📄' },
+  { id: 'demon',     name: 'Demonic Bureaucrat',        baseHp: 18, baseDamage: 5, dodgeChance: 0,   debuffOnHit: 'darkMagic', emoji: '📄' },
   { id: 'imp',       name: 'Imp Casino Owner',          baseHp: 12, baseDamage: 4, dodgeChance: 0.2, debuffOnHit: null,        emoji: '🎲' },
   { id: 'moose',     name: 'The Wailing Moose',         baseHp: 30, baseDamage: 4, dodgeChance: 0,   debuffOnHit: 'poison',    emoji: '🦌' },
   { id: 'thing',     name: 'The Thing Behind The Wall', baseHp: 16, baseDamage: 3, dodgeChance: 0,   debuffOnHit: 'fear',      emoji: '👁' },

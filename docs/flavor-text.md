@@ -73,7 +73,7 @@ the relevant array in `combatLog.js`.
 #### solo_let_play_fail — Fear applied
 #### solo_shut_up — Normal combat starts
 
-### Boss 2: Demon with Paperwork
+### Boss 2: Demonic Bureaucrat
 
 #### demon_sign — Document signed
 #### demon_sign_3_peace — Demon lets you pass
