@@ -4,3 +4,5 @@ The amount scales with depth. So chest on depth 0 will give less than chest on d
 Funny coments at the end of the game like - you are dead, but your nice will inherit the fortune, thanks to your dungeon crawling.
 
 The rest chance of abush should reset after the rest ambus aswell. 
+
+New items/stat ideas - dexterity higher = lower chance of triggering trap in hidden chest department.
