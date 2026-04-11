@@ -7,10 +7,16 @@ const DEBUFF_STYLE_CV = {
   fear:      { color: '#888',    label: '😨 Fear' },
 };
 
+var ENEMY_IMG_MAP = {
+  metalhead: 'Assets/Enemy - Dead Metalhead Skeleton.png',
+  demon:     'Assets/Enemy - Demonic Bureaucrat.png',
+  imp:       'Assets/Enemy - Imp Casino Owner.png',
+  moose:     'Assets/Enemy - The Wailing Moose.png',
+  thing:     'Assets/Enemy - The Thing Behind The Wall.png',
+};
+
 function enemyImgSrc(enemyId) {
-  return enemyId && enemyId.charCodeAt(0) % 2 === 0
-    ? 'Assets/Enemy 1.png'
-    : 'Assets/Enemy 2.png';
+  return ENEMY_IMG_MAP[enemyId] || 'Assets/Enemy - Dead Metalhead Skeleton.png';
 }
 
 // bossOverlay: { title, subtitle, options } — when present, DecisionOverlay covers the image

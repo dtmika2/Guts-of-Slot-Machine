@@ -14,7 +14,13 @@ var CORRIDOR_IMGS = [
   'Assets/Corridor 4.png',
 ];
 var CHEST_IMG  = 'Assets/Chest.png';
-var ENEMY_IMGS = ['Assets/Enemy 1.png', 'Assets/Enemy 2.png'];
+var ENEMY_IMG_MAP_SC = {
+  metalhead: 'Assets/Enemy - Dead Metalhead Skeleton.png',
+  demon:     'Assets/Enemy - Demonic Bureaucrat.png',
+  imp:       'Assets/Enemy - Imp Casino Owner.png',
+  moose:     'Assets/Enemy - The Wailing Moose.png',
+  thing:     'Assets/Enemy - The Thing Behind The Wall.png',
+};
 
 // Deterministic corridor pick for a given step — never two consecutive identical images.
 function corridorSrc(step) {
@@ -257,13 +263,12 @@ var CorridorImage = React.forwardRef(function CorridorImage({ step }, ref) {
 // ── OutcomeTransition ─────────────────────────────────────────────────────────
 // Auto-advancing 2-second transition; calls onComplete() when finished.
 
-function OutcomeTransition({ lastStep, outcomeType, onComplete }) {
+function OutcomeTransition({ lastStep, outcomeType, enemyId, onComplete }) {
   var canvasRef = React.useRef(null);
   var rafRef    = React.useRef(null);
   var doneRef   = React.useRef(false);
 
-  // Enemy image is deterministic so it stays consistent if React re-renders.
-  var enemySrc = ENEMY_IMGS[lastStep % ENEMY_IMGS.length];
+  var enemySrc = ENEMY_IMG_MAP_SC[enemyId] || 'Assets/Enemy - Dead Metalhead Skeleton.png';
 
   React.useEffect(function() {
     var canvas = canvasRef.current;

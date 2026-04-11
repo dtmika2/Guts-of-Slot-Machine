@@ -319,6 +319,7 @@ function App() {
           <OutcomeTransition
             lastStep={exploreSteps - 1}
             outcomeType={exploreOutcome ? exploreOutcome.type : 'combat'}
+            enemyId={exploreOutcome && exploreOutcome.enemy ? exploreOutcome.enemy.id : 'metalhead'}
             onComplete={function() { dispatch({ type: 'EXPLORE_COMMIT' }); }}
           />
         </div>
