@@ -18,7 +18,7 @@ function enemyDebuffLabel(type, wb) {
 
 // bossOverlay: { title, subtitle, options } — when present, DecisionOverlay covers the image
 // and its title/subtitle appear in the combat header instead of inside the overlay.
-function CombatView({ enemy, isBoss, bossState, enemyDebuffs, weaponBuff, combatLog, bossOverlay, onDecide }) {
+function CombatView({ enemy, isBoss, bossState, enemyDebuffs, weaponBuff, combatLog, bossOverlay, onDecide, onAttack }) {
   if (!enemy) return null;
 
   const hpHidden = enemy.id === 'thing' && isBoss && !(bossState && bossState.hpRevealed);
@@ -127,6 +127,37 @@ function CombatView({ enemy, isBoss, bossState, enemyDebuffs, weaponBuff, combat
 
       {/* Combat log — bottom of image, above overlay, gradient fades upward */}
       <CombatLog combatLog={combatLog} overlay />
+
+      {/* Attack button — floats at bottom-centre, same layer as combat log */}
+      {onAttack && (
+        <button
+          id="btn-attack"
+          onClick={onAttack}
+          style={{
+            position: 'absolute',
+            bottom: 20,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            padding: '11px 28px',
+            background: 'rgba(74, 12, 12, 0.72)',
+            color: '#ffaaaa',
+            border: '1px solid rgba(106, 21, 21, 0.6)',
+            borderRadius: 6,
+            fontSize: 13,
+            fontWeight: 'bold',
+            cursor: 'pointer',
+            letterSpacing: 2,
+            fontFamily: 'inherit',
+            whiteSpace: 'nowrap',
+            backdropFilter: 'blur(2px)',
+            zIndex: 30,
+          }}
+          onMouseEnter={function(e) { e.currentTarget.style.background = 'rgba(100, 20, 20, 0.85)'; }}
+          onMouseLeave={function(e) { e.currentTarget.style.background = 'rgba(74, 12, 12, 0.72)'; }}
+        >
+          ⚔ ATTACK
+        </button>
+      )}
 
     </SceneImage>
   );

@@ -755,7 +755,7 @@ function App() {
     return (
       <div id="app-shell" style={appShell}>
         <StatBar player={player} depth={depth} coins={coins} playerDebuffs={playerDebuffs} />
-        <div id="phase-combat" style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, position: 'relative' }}>
+        <div id="phase-combat" style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
           <CombatView
             enemy={currentEnemy}
             isBoss={isBoss}
@@ -765,36 +765,8 @@ function App() {
             weaponBuff={player.equipment && player.equipment.weaponBuff}
             bossOverlay={bossOverlay}
             onDecide={function(key) { dispatch({ type: key }); }}
+            onAttack={!bossOverlay ? function() { dispatch({ type: 'ATTACK' }); } : null}
           />
-          {!bossOverlay && (
-            <button
-              id="btn-attack"
-              onClick={function() { dispatch({ type: 'ATTACK' }); }}
-              style={{
-                position: 'absolute',
-                bottom: 20,
-                left: '50%',
-                transform: 'translateX(-50%)',
-                zIndex: 10,
-                padding: '11px 28px',
-                background: 'rgba(74, 12, 12, 0.72)',
-                color: '#ffaaaa',
-                border: '1px solid rgba(106, 21, 21, 0.6)',
-                borderRadius: 6,
-                fontSize: 13,
-                fontWeight: 'bold',
-                cursor: 'pointer',
-                letterSpacing: 2,
-                fontFamily: 'inherit',
-                whiteSpace: 'nowrap',
-                backdropFilter: 'blur(2px)',
-              }}
-              onMouseEnter={function(e) { e.currentTarget.style.background = 'rgba(100, 20, 20, 0.85)'; }}
-              onMouseLeave={function(e) { e.currentTarget.style.background = 'rgba(74, 12, 12, 0.72)'; }}
-            >
-              ⚔ ATTACK
-            </button>
-          )}
         </div>
       </div>
     );
