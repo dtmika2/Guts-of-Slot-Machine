@@ -258,13 +258,13 @@ function WitnessScreen({ witness, isToggleOff, lastExploreStep, onRespond }) {
       key: 'accept',
       icon: isToggleOff ? '🔓' : '🤝',
       label: isToggleOff ? 'Turn it off' : 'Accept',
-      description: isToggleOff ? 'Revoke the deal. Effects removed.' : witness.upside,
+      description: isToggleOff ? 'Revoke the deal. Effects removed.' : witness.upside + ' · ' + witness.downside,
     },
     {
       key: 'decline',
       icon: isToggleOff ? '🔒' : '🚶',
       label: isToggleOff ? 'Keep it' : 'Decline',
-      description: isToggleOff ? 'The deal stands. Move on.' : witness.downside,
+      description: isToggleOff ? 'The deal stands. Move on.' : 'Walk away. No deal.',
     },
   ];
 
@@ -484,7 +484,17 @@ function App() {
           overlaySubtitle="This chest holds a secret in a hidden compartment. Most secrets are traps. Some, however, are not."
           overlay={
             <DecisionOverlay
-              options={CHEST_OPTIONS}
+              options={[
+                {
+                  key: 'open',
+                  icon: '🎲',
+                  label: 'Open the compartment',
+                  description: (state.witnessEffects && state.witnessEffects.slimyLawyer)
+                    ? '60%: keep your item and find a bonus. 40%: your item crumbles to dust.'
+                    : '50%: keep your item and find a bonus. 50%: your item crumbles to dust.',
+                },
+                CHEST_OPTIONS[1],
+              ]}
               onDecide={function(key) {
                 dispatch({ type: key === 'open' ? 'CHEST_OPEN_COMPARTMENT' : 'CHEST_LEAVE' });
               }}
