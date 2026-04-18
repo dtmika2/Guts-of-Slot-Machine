@@ -7,9 +7,11 @@ const ENEMIES = [
 ];
 
 function scaleEnemy(base, depth, isBoss) {
-  const mult = isBoss ? 0.7 : 1;
-  const hp  = Math.round(base.baseHp * (1 + 0.15 * depth) * mult);
-  const dmg = Math.round((base.baseDamage + Math.floor(depth * 0.8)) * mult);
+  const hpMult      = isBoss ? 0.7  : 1;
+  const dmgMult     = isBoss ? 0.80 : 1;
+  const dmgPerDepth = isBoss ? 1.0  : 0.8;
+  const hp  = Math.round(base.baseHp * (1 + 0.12 * depth) * hpMult);
+  const dmg = Math.round((base.baseDamage + Math.floor(depth * dmgPerDepth)) * dmgMult);
   return {
     id: base.id, name: base.name, emoji: base.emoji,
     hp, maxHp: hp, shield: 0,

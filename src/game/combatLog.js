@@ -69,6 +69,12 @@ const LOG_POOLS = {
     ({ enemy, depth }) => `The ${enemy} is defeated. The dungeon deepens. Depth ${depth}.`,
   ],
 
+  depth_hp_gain: [
+    ({ gain, maxHp }) => `The dungeon hardens you. +${gain} max HP (now ${maxHp}).`,
+    ({ gain, maxHp }) => `Depth reached. You feel less fragile. +${gain} max HP.`,
+    ({ gain, maxHp }) => `Something in you grows. +${gain} max HP. Don't get used to it.`,
+  ],
+
   poison_tick_player: [
     ({ damage }) => `Poison. -${damage} HP. Hurts less than your pride.`,
     ({ damage }) => `The poison reminds you it exists. -${damage} HP.`,

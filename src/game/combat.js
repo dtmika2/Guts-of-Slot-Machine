@@ -155,7 +155,21 @@ function _combatVictory(s, log) {
   var pendingPhase = s.isBoss ? 'fountain' : 'action_select';
   var coinSize = s.isBoss ? 'small' : (s.combatSource === 'rest' ? 'small' : 'medium');
   var earned = _coinReward(s.depth, coinSize);
+
+  // Scale player max HP when depth increases (boss kill)
+  var updatedPlayer = s.player;
+  if (s.isBoss) {
+    var newMaxHp = 30 + newDepth * 4;
+    var hpGain = Math.max(0, newMaxHp - s.player.maxHp);
+    updatedPlayer = Object.assign({}, s.player, {
+      maxHp: newMaxHp,
+      hp: Math.min(newMaxHp, s.player.hp + hpGain),
+    });
+    log.push(logEntry('depth_hp_gain', { gain: hpGain, maxHp: newMaxHp }));
+  }
+
   return clearCombatDebuffs(Object.assign({}, s, {
+    player: updatedPlayer,
     combatLog: s.combatLog.concat(log),
     phase: 'combat_win',
     pendingPhase: pendingPhase,
