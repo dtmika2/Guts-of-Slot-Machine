@@ -82,8 +82,9 @@ function _resolvePlayerTurn(state, damageMult) {
   var hpDamageDealt = res.hpDamageDealt;
   var shieldAbsorbed = res.shieldAbsorbed;
 
+  var loggedDamage = hpDamageDealt + shieldAbsorbed;
   if (shieldAbsorbed > 0 && hpDamageDealt === 0) log.push(logEntry('shield_absorb_enemy', { damage: shieldAbsorbed }));
-  log.push(logEntry(spellFired ? 'player_spell_hit' : 'player_hit', { enemy: currentEnemy.name, damage: dmg, enemyId: currentEnemy.id }));
+  log.push(logEntry(spellFired ? 'player_spell_hit' : 'player_hit', { enemy: currentEnemy.name, damage: loggedDamage, enemyId: currentEnemy.id }));
 
   var newEnemyDebuffs = enemyDebuffs.slice();
   var weaponBuff = player.equipment && player.equipment.weaponBuff;
