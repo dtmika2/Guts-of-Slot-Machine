@@ -427,12 +427,29 @@ function OutcomeTransition({ fromSrc, outcomeType, chestSrc, enemySrc, onComplet
   var canvasRef = React.useRef(null);
   var rafRef    = React.useRef(null);
   var doneRef   = React.useRef(false);
+  var sizedRef  = React.useRef(false);
+
+  // useLayoutEffect fires before the browser paints the first frame.
+  // If fromSrc is already cached (img.complete), we draw it here so the
+  // canvas is never blank — eliminating the black flash on phase switch.
+  React.useLayoutEffect(function() {
+    var canvas = canvasRef.current;
+    if (!canvas) return;
+    sizeToContainer(canvas);
+    sizedRef.current = true;
+    var img = new Image();
+    img.src = fromSrc;
+    if (img.complete && img.naturalWidth > 0) {
+      drawFrame(canvas, img, null, 0);
+    }
+  }, []);
 
   React.useEffect(function() {
     var canvas = canvasRef.current;
     if (!canvas || doneRef.current) return;
 
-    sizeToContainer(canvas);
+    // Canvas already sized in useLayoutEffect; sizing again would clear it.
+    if (!sizedRef.current) sizeToContainer(canvas);
 
     var toSrc    = outcomeType === 'loot' ? (chestSrc || 'Assets/Chests/Chest.png') : (enemySrc || '');
     var effectFn = outcomeType === 'loot' ? applyPixelate : applyGlitch;
