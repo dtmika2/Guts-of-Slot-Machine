@@ -24,13 +24,16 @@ function StatBar({ player, depth, coins, playerDebuffs }) {
     return function() { clearTimeout(t); };
   }, [player.hp]);
 
-  function Bar({ value, max, color, label }) {
+  function Bar({ value, max, color, texture, label }) {
     const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
+    var fillStyle = texture
+      ? { backgroundImage: 'url("' + texture + '")', backgroundRepeat: 'repeat', backgroundSize: 'auto 2500%', backgroundPosition: 'center' }
+      : { background: color };
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
         <span style={{ color: '#555', fontSize: 11, width: 44, flexShrink: 0 }}>{label}</span>
         <div style={{ flex: 1, background: '#1a1a1a', borderRadius: 3, height: 12, border: '1px solid #242424' }}>
-          <div style={{ width: pct + '%', height: '100%', background: color, borderRadius: 3, transition: 'width 0.2s ease' }} />
+          <div style={Object.assign({ width: pct + '%', height: '100%', borderRadius: 3, transition: 'width 0.2s ease' }, fillStyle)} />
         </div>
         <span style={{ color: '#999', fontSize: 11, width: 52, textAlign: 'right', flexShrink: 0 }}>
           {value} / {max}
@@ -51,9 +54,9 @@ function StatBar({ player, depth, coins, playerDebuffs }) {
     }}>
       <div id="stat-bars-column" style={{ flex: 1 }}>
         <div id="stat-hp-flash" style={{ animation: flashHp ? 'hpFlash 0.42s ease-out' : 'none', borderRadius: 3 }}>
-          <Bar value={player.hp} max={player.maxHp} color="#7a1a1a" label="HP" />
+          <Bar value={player.hp} max={player.maxHp} color="#7a1a1a" texture="Assets/Bar textures/Health.png" label="HP" />
         </div>
-        <Bar value={player.mana} max={player.maxMana} color="#1a4a7a" label="Mana" />
+        <Bar value={player.mana} max={player.maxMana} color="#1a4a7a" texture="Assets/Bar textures/Mana.png" label="Mana" />
         {player.shield > 0 && <Bar value={player.shield} max={player.shield} color="#444" label="Shield" />}
       </div>
 
