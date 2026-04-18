@@ -142,10 +142,10 @@ function itemStatLine(item) {
   if (item.slot === 'talisman')    return '1 mana per ' + item.manaPerDamage + ' dmg dealt';
   if (item.slot === 'shoes')       return Math.round(item.dodgeChance * 100) + '% dodge';
   if (item.slot === 'weaponBuff') {
-    if (item.debuffType === 'poison')    return 'attacks apply poison (' + item.debuffStrength + ' HP/rnd)';
-    if (item.debuffType === 'darkMagic') return 'attacks apply dark magic (' + Math.round(item.debuffStrength * 100) + '% skip)';
-    if (item.debuffType === 'fire')      return 'attacks apply fire (+' + Math.round((item.debuffStrength - 1) * 100) + '% dmg taken)';
-    if (item.debuffType === 'fear')      return 'attacks apply fear (-' + Math.round((1 - item.debuffStrength) * 100) + '% enemy dmg)';
+    if (item.debuffType === 'poison')    return 'enemy bleeds ' + item.debuffStrength + ' HP/rnd on hit';
+    if (item.debuffType === 'darkMagic') return 'enemy skips ' + Math.round(item.debuffStrength * 100) + '% of turns on hit';
+    if (item.debuffType === 'fire')      return 'enemy takes +' + Math.round((item.debuffStrength - 1) * 100) + '% dmg on hit';
+    if (item.debuffType === 'fear')      return 'enemy deals -' + Math.round((1 - item.debuffStrength) * 100) + '% dmg on hit';
   }
   if (item.slot === 'lightSource') return '+' + Math.round(item.lootBonus * 100) + '% loot chance';
   return '';

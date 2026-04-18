@@ -1,11 +1,20 @@
 // Depends on: React (global UMD), SceneCanvas (SceneImage), DecisionOverlay, CombatLog
 
-const DEBUFF_STYLE_CV = {
-  poison:    { color: '#7bc47f', label: '☠ Poison' },
-  fire:      { color: '#e8733a', label: '🔥 Fire' },
-  darkMagic: { color: '#a07adc', label: '🔮 Dark Magic' },
-  fear:      { color: '#888',    label: '😨 Fear' },
+const DEBUFF_COLOR_CV = {
+  poison:    '#7bc47f',
+  fire:      '#e8733a',
+  darkMagic: '#a07adc',
+  fear:      '#888',
 };
+
+function enemyDebuffLabel(type, wb) {
+  var hasWb = wb && wb.debuffType === type;
+  if (type === 'poison')    return '☠ Poison · ' + (hasWb ? wb.debuffStrength : 1) + ' HP/rnd';
+  if (type === 'fire')      return '🔥 Fire · enemy takes +' + (hasWb ? Math.round((wb.debuffStrength - 1) * 100) : 20) + '% dmg';
+  if (type === 'darkMagic') return '🔮 Dark Magic · ' + (hasWb ? Math.round(wb.debuffStrength * 100) : 1) + '% skip';
+  if (type === 'fear')      return '😨 Fear · deals -' + (hasWb ? Math.round((1 - wb.debuffStrength) * 100) : 33) + '% dmg';
+  return type;
+}
 
 var ENEMY_IMG_MAP = {
   metalhead: 'Assets/Enemy - Dead Metalhead Skeleton.png',
@@ -21,7 +30,7 @@ function enemyImgSrc(enemyId) {
 
 // bossOverlay: { title, subtitle, options } — when present, DecisionOverlay covers the image
 // and its title/subtitle appear in the combat header instead of inside the overlay.
-function CombatView({ enemy, isBoss, bossState, enemyDebuffs, combatLog, bossOverlay, onDecide }) {
+function CombatView({ enemy, isBoss, bossState, enemyDebuffs, weaponBuff, combatLog, bossOverlay, onDecide }) {
   if (!enemy) return null;
 
   const hpHidden = enemy.id === 'thing' && isBoss && !(bossState && bossState.hpRevealed);
@@ -109,10 +118,10 @@ function CombatView({ enemy, isBoss, bossState, enemyDebuffs, combatLog, bossOve
         {enemyDebuffs && enemyDebuffs.length > 0 && (
           <div id="combat-enemy-debuffs" style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 6 }}>
             {enemyDebuffs.map(function(d) {
-              const s = DEBUFF_STYLE_CV[d] || { color: '#888', label: d };
+              var color = DEBUFF_COLOR_CV[d] || '#888';
               return (
-                <span key={d} style={{ color: s.color, fontSize: 10, background: '#111', border: '1px solid ' + s.color + '33', padding: '2px 6px', borderRadius: 3 }}>
-                  {s.label}
+                <span key={d} style={{ color: color, fontSize: 10, background: '#111', border: '1px solid ' + color + '55', padding: '2px 6px', borderRadius: 3 }}>
+                  {enemyDebuffLabel(d, weaponBuff)}
                 </span>
               );
             })}

@@ -97,7 +97,7 @@ function getBossDecisionOverlayProps(enemy, bossState) {
       title: 'He wants to play one last song.',
       subtitle: 'The guitar is battered. The skeleton is dead. Neither fact is stopping him.',
       options: [
-        { key: 'BOSS_METALHEAD_PLAY',   icon: '🎸', label: 'Let him play',   description: '80%: your mana fully restores. 20%: Fear debuff applied.' },
+        { key: 'BOSS_METALHEAD_PLAY',   icon: '🎸', label: 'Let him play',   description: '80%: your mana fully restores. 20%: Fear applied to you.' },
         { key: 'BOSS_METALHEAD_REFUSE', icon: '🤫', label: 'Shut him up',     description: 'Skip the performance. Fight normally.' },
       ],
     };
@@ -665,6 +665,7 @@ function App() {
             bossState={bossState}
             combatLog={combatLog}
             enemyDebuffs={enemyDebuffs}
+            weaponBuff={player.equipment && player.equipment.weaponBuff}
             bossOverlay={bossOverlay}
             onDecide={function(key) { dispatch({ type: key }); }}
           />
