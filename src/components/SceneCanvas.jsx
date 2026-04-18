@@ -223,6 +223,23 @@ var CorridorImage = React.forwardRef(function CorridorImage({ step, images, onIm
   var canvasRef = React.useRef(null);
   var rafRef    = React.useRef(null);
   var imgRef    = React.useRef(null); // the currently loaded Image object
+  var sizedRef  = React.useRef(false);
+
+  // Draw synchronously before the first browser paint so the canvas is never blank.
+  // This works whenever the image is already cached (every step after the first).
+  React.useLayoutEffect(function() {
+    var canvas = canvasRef.current;
+    if (!canvas) return;
+    sizeToContainer(canvas);
+    sizedRef.current = true;
+    var src = (images && images[step]) ? images[step] : corridorSrc(step);
+    var img = new Image();
+    img.src = src;
+    if (img.complete && img.naturalWidth > 0) {
+      imgRef.current = img;
+      drawFrame(canvas, img, null, 0, onImageBounds);
+    }
+  }, [step]);
 
   // Expose glitchThenRun and dollyThenRun to the parent via ref.
   React.useImperativeHandle(ref, function() {
@@ -285,7 +302,10 @@ var CorridorImage = React.forwardRef(function CorridorImage({ step, images, onIm
     if (!canvas) return;
     if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = null; }
 
-    sizeToContainer(canvas);
+    // useLayoutEffect already sized the canvas for this step; sizing again would
+    // clear any pre-drawn frame. Only size here if that didn't run.
+    if (!sizedRef.current) sizeToContainer(canvas);
+    sizedRef.current = false; // reset for next step change
 
     var img = new Image();
     img.onload = function() {
@@ -353,18 +373,31 @@ function drawFrameThreshold(canvas, img, threshold, strength) {
   ctx.putImageData(id, 0, 0);
 }
 
-function WitnessTransition({ lastStep, witnessSrc, onComplete }) {
+function WitnessTransition({ fromSrc, witnessSrc, onComplete }) {
   var canvasRef = React.useRef(null);
   var rafRef    = React.useRef(null);
   var doneRef   = React.useRef(false);
+  var sizedRef  = React.useRef(false);
+
+  // Pre-draw the corridor image before the first browser paint to avoid black flash.
+  React.useLayoutEffect(function() {
+    var canvas = canvasRef.current;
+    if (!canvas) return;
+    sizeToContainer(canvas);
+    sizedRef.current = true;
+    var img = new Image();
+    img.src = fromSrc;
+    if (img.complete && img.naturalWidth > 0) {
+      drawFrame(canvas, img, null, 0);
+    }
+  }, []);
 
   React.useEffect(function() {
     var canvas = canvasRef.current;
     if (!canvas || doneRef.current) return;
 
-    sizeToContainer(canvas);
+    if (!sizedRef.current) sizeToContainer(canvas);
 
-    var fromSrc  = corridorSrc(lastStep);
     var fromImg  = new Image();
     var toImg    = new Image();
     var loaded   = 0;
@@ -373,6 +406,7 @@ function WitnessTransition({ lastStep, witnessSrc, onComplete }) {
       loaded++;
       if (loaded < 2) return;
 
+      var DELAY = 300;  // hold clean corridor image before effects begin
       var PHASE1 = 2000; // corridor threshold oscillation
       var PHASE2 = 1000; // witness threshold fade-out
       var t0 = null;
@@ -381,14 +415,17 @@ function WitnessTransition({ lastStep, witnessSrc, onComplete }) {
         if (!t0) t0 = ts;
         var el = ts - t0;
 
-        if (el < PHASE1) {
+        if (el < DELAY) {
+          // Hold the clean corridor image — no effect yet.
+          drawFrame(canvas, fromImg, null, 0);
+        } else if (el < DELAY + PHASE1) {
           // 3 full oscillation cycles on the corridor image
-          var p1       = el / PHASE1;
+          var p1        = (el - DELAY) / PHASE1;
           var threshold = 0.5 + 0.32 * Math.sin(p1 * 3 * Math.PI * 2);
           drawFrameThreshold(canvas, fromImg, threshold, 1.0);
-        } else if (el < PHASE1 + PHASE2) {
+        } else if (el < DELAY + PHASE1 + PHASE2) {
           // 1.5 cycles on the witness image, effect fades to clean
-          var p2        = (el - PHASE1) / PHASE2;
+          var p2         = (el - DELAY - PHASE1) / PHASE2;
           var threshold2 = 0.5 + 0.32 * Math.sin(p2 * 1.5 * Math.PI * 2);
           var strength   = 1 - p2;
           drawFrameThreshold(canvas, toImg, threshold2, strength);

@@ -4,7 +4,7 @@
 //             StatBar, CombatLog, CombatView, ActionButtons,
 //             DeathScreen, DecisionOverlay, CenterPanel
 
-function ExploreScene({ scene, step, steps, corridorImages, onContinue }) {
+function ExploreScene({ scene, step, steps, corridorImages, onContinue, frozen }) {
   var corridorRef  = React.useRef(null);
   var leaving      = React.useRef(false);
   var _ib = React.useState(null);
@@ -57,7 +57,7 @@ function ExploreScene({ scene, step, steps, corridorImages, onContinue }) {
             {scene.text}
           </div>
         )}
-        <button
+        {!frozen && <button
           id="btn-keep-exploring"
           onClick={handleContinue}
           style={{
@@ -81,7 +81,7 @@ function ExploreScene({ scene, step, steps, corridorImages, onContinue }) {
           onMouseLeave={function(e) { e.currentTarget.style.background = 'rgba(10,10,10,0.72)'; e.currentTarget.style.color = '#888'; }}
         >
           Keep Exploring Further →
-        </button>
+        </button>}
       </div>
 
     </div>
@@ -264,7 +264,7 @@ var MUSIC_TRACKS = [
   'Assets/Music/Reality is twisting.mp3',
 ];
 
-function WitnessScreen({ witness, isToggleOff, lastExploreStep, onRespond }) {
+function WitnessScreen({ witness, isToggleOff, fromSrc, onRespond }) {
   var _rev = React.useState(false);
   var revealed    = _rev[0];
   var setRevealed = _rev[1];
@@ -288,7 +288,7 @@ function WitnessScreen({ witness, isToggleOff, lastExploreStep, onRespond }) {
     return (
       <div id="witness-transition-wrap" style={{ flex: 1, position: 'relative', overflow: 'hidden', minHeight: 0 }}>
         <WitnessTransition
-          lastStep={lastExploreStep}
+          fromSrc={fromSrc}
           witnessSrc={witness.image}
           onComplete={function() { setRevealed(true); }}
         />
@@ -454,36 +454,37 @@ function App() {
     );
   }
 
-  // --- EXPLORING: corridor walk-through ---
-  if (phase === 'exploring') {
-    var scene = exploreScenes[exploreStep];
+  // --- EXPLORING / EXPLORE REVEAL ---
+  // ExploreScene stays mounted through both phases so its corridor canvas is
+  // always visible. OutcomeTransition is overlaid absolutely on top during
+  // explore_reveal; its canvas starts transparent so ExploreScene shows through
+  // until the transition begins painting — eliminating the black flash.
+  if (phase === 'exploring' || phase === 'explore_reveal') {
+    // During explore_reveal exploreStep may be past the array end — clamp to last valid scene.
+    var scene = exploreScenes[Math.min(exploreStep, exploreScenes.length - 1)];
     return (
       <div id="app-shell" style={appShell}>
         <StatBar player={player} depth={depth} coins={coins} playerDebuffs={playerDebuffs} />
-        <ExploreScene
-          scene={scene}
-          step={exploreStep}
-          steps={exploreSteps}
-          corridorImages={state.exploreCorridorImages}
-          onContinue={function() { dispatch({ type: 'EXPLORE_STEP' }); }}
-        />
-      </div>
-    );
-  }
-
-  // --- EXPLORE REVEAL: animated transition from corridor → chest / enemy ---
-  if (phase === 'explore_reveal') {
-    return (
-      <div id="app-shell" style={appShell}>
-        <StatBar player={player} depth={depth} coins={coins} playerDebuffs={playerDebuffs} />
-        <div id="phase-explore-reveal" style={{ flex: 1, position: 'relative', overflow: 'hidden', minHeight: 0 }}>
-          <OutcomeTransition
-            fromSrc={state.exploreCorridorImages[exploreSteps - 1]}
-            outcomeType={exploreOutcome ? exploreOutcome.type : 'combat'}
-            chestSrc={exploreOutcome && exploreOutcome.chestImage}
-            enemySrc={exploreOutcome && exploreOutcome.enemy ? exploreOutcome.enemy.image : null}
-            onComplete={function() { dispatch({ type: 'EXPLORE_COMMIT' }); }}
+        <div id="phase-explore-wrap" style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden', minHeight: 0 }}>
+          <ExploreScene
+            scene={scene}
+            step={exploreStep}
+            steps={exploreSteps}
+            corridorImages={state.exploreCorridorImages}
+            frozen={phase === 'explore_reveal'}
+            onContinue={function() { dispatch({ type: 'EXPLORE_STEP' }); }}
           />
+          {phase === 'explore_reveal' && (
+            <div style={{ position: 'absolute', inset: 0 }}>
+              <OutcomeTransition
+                fromSrc={state.exploreCorridorImages[exploreSteps - 1]}
+                outcomeType={exploreOutcome ? exploreOutcome.type : 'combat'}
+                chestSrc={exploreOutcome && exploreOutcome.chestImage}
+                enemySrc={exploreOutcome && exploreOutcome.enemy ? exploreOutcome.enemy.image : null}
+                onComplete={function() { dispatch({ type: 'EXPLORE_COMMIT' }); }}
+              />
+            </div>
+          )}
         </div>
       </div>
     );
@@ -754,7 +755,7 @@ function App() {
     return (
       <div id="app-shell" style={appShell}>
         <StatBar player={player} depth={depth} coins={coins} playerDebuffs={playerDebuffs} />
-        <div id="phase-combat" style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+        <div id="phase-combat" style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, position: 'relative' }}>
           <CombatView
             enemy={currentEnemy}
             isBoss={isBoss}
@@ -770,19 +771,26 @@ function App() {
               id="btn-attack"
               onClick={function() { dispatch({ type: 'ATTACK' }); }}
               style={{
-                margin: '0 16px 10px',
-                padding: '12px 0',
-                background: '#4a0c0c',
+                position: 'absolute',
+                bottom: 20,
+                left: '50%',
+                transform: 'translateX(-50%)',
+                zIndex: 10,
+                padding: '11px 28px',
+                background: 'rgba(74, 12, 12, 0.72)',
                 color: '#ffaaaa',
-                border: '1px solid #6a1515',
+                border: '1px solid rgba(106, 21, 21, 0.6)',
                 borderRadius: 6,
-                fontSize: 15,
+                fontSize: 13,
                 fontWeight: 'bold',
                 cursor: 'pointer',
                 letterSpacing: 2,
                 fontFamily: 'inherit',
-                flexShrink: 0,
+                whiteSpace: 'nowrap',
+                backdropFilter: 'blur(2px)',
               }}
+              onMouseEnter={function(e) { e.currentTarget.style.background = 'rgba(100, 20, 20, 0.85)'; }}
+              onMouseLeave={function(e) { e.currentTarget.style.background = 'rgba(74, 12, 12, 0.72)'; }}
             >
               ⚔ ATTACK
             </button>
@@ -804,7 +812,7 @@ function App() {
         <WitnessScreen
           witness={w}
           isToggleOff={isToggleOff}
-          lastExploreStep={exploreStep - 1}
+          fromSrc={state.exploreCorridorImages[exploreStep - 1]}
           onRespond={function(accepted) { dispatch({ type: 'WITNESS_RESPOND', accepted: accepted }); }}
         />
       </div>
