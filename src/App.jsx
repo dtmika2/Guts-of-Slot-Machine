@@ -185,7 +185,7 @@ function EquipPanel({ lootItem, currentItem, onEquip, onDiscard }) {
       gap: 20,
       padding: 28,
     }}>
-      <div id="equip-panel-icon" style={{ fontSize: 44 }}>🎒</div>
+      <div id="equip-panel-icon" style={{ fontSize: 44 }}><span className="em">🎒</span></div>
 
       <div id="equip-panel-found" style={{ textAlign: 'center' }}>
         <div style={{ color: '#555', fontSize: 11, letterSpacing: 2, marginBottom: 10 }}>FOUND</div>
@@ -531,7 +531,7 @@ function App() {
           padding: 40,
         }}>
           {lootedItems.length === 0 && (
-            <div id="loot-reveal-icon" style={{ fontSize: 64 }}>{revealIcon}</div>
+            <div id="loot-reveal-icon" style={{ fontSize: 64 }}><span className="em">{revealIcon}</span></div>
           )}
           <div id="loot-reveal-text" style={{
             color: '#aaa',
@@ -647,7 +647,7 @@ function App() {
           <div id="combat-win-portrait" style={{ filter: 'grayscale(1) brightness(0.35)', lineHeight: 0 }}>
             {def.image
               ? <img src={def.image} style={{ width: 120, height: 120, objectFit: 'cover', imageRendering: 'pixelated', display: 'block' }} />
-              : <span style={{ fontSize: 56 }}>💀</span>}
+              : <span className="em" style={{ fontSize: 56 }}>💀</span>}
           </div>
           <div id="combat-win-info" style={{ textAlign: 'center' }}>
             <div style={{ color: '#6a1010', fontSize: 12, letterSpacing: 3, fontFamily: 'Georgia, serif', marginBottom: 6 }}>

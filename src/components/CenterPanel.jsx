@@ -83,7 +83,7 @@ function CenterPanel({ phase, lootItem, chestSrc, currentItemInSlot, overlay, ov
         padding: '10px 22px 12px',
         zIndex: 10,
       }}>
-        <div style={{ fontSize: 36 }}>🕯</div>
+        <div style={{ fontSize: 36 }}><span className="em">🕯</span></div>
         <div style={{ color: '#ffffff', fontStyle: 'italic', fontSize: 13, textAlign: 'center', maxWidth: 240 }}>
           The dungeon stretches before you, damp and indifferent.
         </div>

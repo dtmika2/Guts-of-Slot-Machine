@@ -41,7 +41,7 @@ function DeathScreen({ depth, coins, onRestart }) {
       background: '#070707',
       gap: 26,
     }}>
-      <div id="death-skull" style={{ fontSize: 56 }}>💀</div>
+      <div id="death-skull" style={{ fontSize: 56 }}><span className="em">💀</span></div>
 
       <div id="death-copy" style={{ textAlign: 'center' }}>
         <h1 id="death-title" style={{ color: '#aa1a1a', fontSize: 36, margin: 0, letterSpacing: 4, fontFamily: 'Georgia, serif' }}>

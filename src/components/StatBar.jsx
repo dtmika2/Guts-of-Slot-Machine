@@ -63,12 +63,12 @@ function StatBar({ player, depth, coins, playerDebuffs }) {
         <div id="stat-buffs-debuffs" style={{ display: 'flex', flexWrap: 'wrap', gap: 4, justifyContent: 'flex-end' }}>
           {player.buffs.spellActive && (
             <span style={{ background: '#0e2540', color: '#5aadff', fontSize: 10, padding: '2px 6px', borderRadius: 3, border: '1px solid #1a5a9a' }}>
-              ⚡ Spell
+              <span className="em">⚡</span> Spell
             </span>
           )}
           {player.buffs.invisibilityActive && (
             <span style={{ background: '#1a0d30', color: '#8a6acc', fontSize: 10, padding: '2px 6px', borderRadius: 3, border: '1px solid #3a1a7a' }}>
-              👁 Invisible
+              <span className="em">👁</span> Invisible
             </span>
           )}
           {(playerDebuffs || []).map(function(d) {

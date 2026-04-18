@@ -9,11 +9,11 @@ const DEBUFF_COLOR_CV = {
 
 function enemyDebuffLabel(type, wb) {
   var hasWb = wb && wb.debuffType === type;
-  if (type === 'poison')    return '☠ Poison · ' + (hasWb ? wb.debuffStrength : 1) + ' HP/rnd';
-  if (type === 'fire')      return '🔥 Fire · enemy takes +' + (hasWb ? Math.round((wb.debuffStrength - 1) * 100) : 20) + '% dmg';
-  if (type === 'darkMagic') return '🔮 Dark Magic · ' + (hasWb ? Math.round(wb.debuffStrength * 100) : 1) + '% skip';
-  if (type === 'fear')      return '😨 Fear · deals -' + (hasWb ? Math.round((1 - wb.debuffStrength) * 100) : 33) + '% dmg';
-  return type;
+  if (type === 'poison')    return { icon: '☠',  text: 'Poison · ' + (hasWb ? wb.debuffStrength : 1) + ' HP/rnd' };
+  if (type === 'fire')      return { icon: '🔥', text: 'Fire · enemy takes +' + (hasWb ? Math.round((wb.debuffStrength - 1) * 100) : 20) + '% dmg' };
+  if (type === 'darkMagic') return { icon: '🔮', text: 'Dark Magic · ' + (hasWb ? Math.round(wb.debuffStrength * 100) : 1) + '% skip' };
+  if (type === 'fear')      return { icon: '😨', text: 'Fear · deals -' + (hasWb ? Math.round((1 - wb.debuffStrength) * 100) : 33) + '% dmg' };
+  return { icon: '', text: type };
 }
 
 // bossOverlay: { title, subtitle, options } — when present, DecisionOverlay covers the image
@@ -114,9 +114,10 @@ function CombatView({ enemy, isBoss, bossState, enemyDebuffs, weaponBuff, combat
           <div id="combat-enemy-debuffs" style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 6 }}>
             {enemyDebuffs.map(function(d) {
               var color = DEBUFF_COLOR_CV[d] || '#888';
+              var label = enemyDebuffLabel(d, weaponBuff);
               return (
                 <span key={d} style={{ color: color, fontSize: 10, background: '#111', border: '1px solid ' + color + '55', padding: '2px 6px', borderRadius: 3 }}>
-                  {enemyDebuffLabel(d, weaponBuff)}
+                  <span className="em">{label.icon}</span>{' '}{label.text}
                 </span>
               );
             })}

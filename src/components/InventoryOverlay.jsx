@@ -26,7 +26,7 @@ function StatusPill({ icon, label, desc, color, active }) {
       width: '100%',
       opacity: active ? 1 : 0.38,
     }}>
-      <span style={{ fontSize: 14, lineHeight: 1, flexShrink: 0 }}>{icon}</span>
+      <span className="em" style={{ fontSize: 14, lineHeight: 1, flexShrink: 0 }}>{icon}</span>
       <div>
         <div style={{ color: active ? color : '#3a3a3a', fontSize: 10, fontWeight: 'bold', letterSpacing: 1, lineHeight: 1.2 }}>{label}</div>
         <div style={{ color: active ? '#555' : '#2a2a2a', fontSize: 9, marginTop: 1, lineHeight: 1.3 }}>{desc}</div>
@@ -87,7 +87,7 @@ function SlotSquare({ slotKey, item, emptyIcon, emptyLabel, top, left }) {
         </React.Fragment>
       ) : (
         <React.Fragment>
-          <div style={{ fontSize: 18 }}>{emptyIcon}</div>
+          <div style={{ fontSize: 18 }}><span className="em">{emptyIcon}</span></div>
           <div style={{ fontSize: 9, color: '#383838', marginTop: 2 }}>{emptyLabel}</div>
         </React.Fragment>
       )}
@@ -176,7 +176,7 @@ function InventoryOverlay({ equipment, playerBuffs, playerDebuffs, onClose }) {
             lineHeight: 1,
             userSelect: 'none',
             pointerEvents: 'none',
-          }}>🧍</div>
+          }}><span className="em">🧍</span></div>
 
           {/* Equipment slots */}
           {SLOTS_LAYOUT.map(function(slot) {

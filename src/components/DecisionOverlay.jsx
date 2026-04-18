@@ -54,7 +54,7 @@ function DecisionOverlay({ title, subtitle, options, onDecide }) {
               onMouseEnter={function(e) { e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; }}
               onMouseLeave={function(e) { e.currentTarget.style.background = 'transparent'; }}
             >
-              {opt.icon && <div style={{ fontSize: 44 }}>{opt.icon}</div>}
+              {opt.icon && <div style={{ fontSize: 44 }}><span className="em">{opt.icon}</span></div>}
               <div style={{ fontSize: 18, fontWeight: 'bold', fontFamily: 'Georgia, serif', color: '#eee' }}>
                 {opt.label}
               </div>
