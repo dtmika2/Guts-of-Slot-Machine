@@ -158,7 +158,7 @@ function resolveRest(state) {
       playerDebuffs: [],
       enemyDebuffs: [],
       isAmbush: true,
-      consecutiveRests: newConsecutiveRests,
+      consecutiveRests: 0,
       combatSource: 'rest',
     });
   }
