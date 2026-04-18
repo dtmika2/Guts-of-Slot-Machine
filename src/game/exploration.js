@@ -56,7 +56,7 @@ function resolveExplore(state) {
   var outcome = null;
   var pendingWitness = null;
 
-  if (r < 0.50) {
+  if (r < 0.05) {
     pendingWitness = pickWitness();
   } else if (r < 0.05 + adjustedLootChance) {
     outcome = { type: 'loot', item: rollLoot(state.depth) };

@@ -169,7 +169,7 @@ function _combatVictory(s, log) {
   // Scale player max HP when depth increases (boss kill)
   var updatedPlayer = s.player;
   if (s.isBoss) {
-    var newMaxHp = 30 + newDepth * 4;
+    var newMaxHp = 30 + newDepth * 5;
     var hpGain = Math.max(0, newMaxHp - s.player.maxHp);
     updatedPlayer = Object.assign({}, s.player, {
       maxHp: newMaxHp,
