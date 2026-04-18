@@ -1,5 +1,18 @@
 // Depends on: enemies.js, combat.js, combatLog.js, items.js, exploration.js, bossFight.js
 
+var DOOR_IMGS = [
+  'Assets/Opened Doors/Door.png',   'Assets/Opened Doors/Door 1.png',
+  'Assets/Opened Doors/Door 2.png', 'Assets/Opened Doors/Door 3.png',
+  'Assets/Opened Doors/Door 4.png',
+];
+var FOUNTAIN_IMGS = [
+  'Assets/Fountains/Fountain.png',   'Assets/Fountains/Fountain 1.png',
+  'Assets/Fountains/Fountain 2.png', 'Assets/Fountains/Fountain 3.png',
+  'Assets/Fountains/Fountain 4.png',
+];
+function pickDoorImage()     { return DOOR_IMGS[Math.floor(Math.random() * DOOR_IMGS.length)]; }
+function pickFountainImage() { return FOUNTAIN_IMGS[Math.floor(Math.random() * FOUNTAIN_IMGS.length)]; }
+
 var initialState = {
   player: {
     hp: 30, maxHp: 30,
@@ -30,8 +43,10 @@ var initialState = {
   exploreSteps: 0,
   exploreStep: 0,
   exploreScenes: [],
+  exploreCorridorImages: [],
   exploreOutcome: null,
   exploreRevealText: '',
+  currentChestImage: null,
   consecutiveRests: 0,
   coins: 0,
   lastCoinsEarned: 0,
@@ -46,6 +61,9 @@ var initialState = {
   witnessesEncountered: [],
   pendingWitness: null,
   bodybuilderNextRestPenalty: false,
+  pendingBossEnemy: null,
+  doorImage: null,
+  fountainImage: null,
 };
 
 function gameReducer(state, action) {
@@ -57,12 +75,24 @@ function gameReducer(state, action) {
     case 'OPEN_DOOR': {
       var bossEnemy = spawnEnemy(state.depth, true);
       return Object.assign({}, state, {
+        phase: 'opening_door',
+        pendingBossEnemy: bossEnemy,
+        doorImage: pickDoorImage(),
+      });
+    }
+
+    case 'ENTER_DOOR': {
+      if (state.phase !== 'opening_door') return state;
+      var e = state.pendingBossEnemy;
+      return Object.assign({}, state, {
         phase: 'combat',
-        currentEnemy: bossEnemy,
+        currentEnemy: e,
+        pendingBossEnemy: null,
+        doorImage: null,
         defeatedEnemy: null,
         isBoss: true,
-        bossState: initBossState(bossEnemy.id),
-        combatLog: [logEntry('combat_start', { enemy: bossEnemy.name, enemyId: bossEnemy.id })],
+        bossState: initBossState(e.id),
+        combatLog: [logEntry('combat_start', { enemy: e.name, enemyId: e.id })],
         playerDebuffs: [],
         enemyDebuffs: [],
         isAmbush: false,
@@ -131,6 +161,7 @@ function gameReducer(state, action) {
         phase: state.pendingPhase || 'action_select',
         pendingPhase: null,
         defeatedEnemy: null,
+        fountainImage: state.pendingPhase === 'fountain' ? pickFountainImage() : state.fountainImage,
       });
 
     case 'CHEST_LEAVE':

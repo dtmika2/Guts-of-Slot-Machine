@@ -1,9 +1,93 @@
 const ENEMIES = [
-  { id: 'metalhead', name: 'Dead Metalhead Skeleton', baseHp: 20, baseDamage: 7, dodgeChance: 0,   debuffOnHit: null,        emoji: '💀' },
-  { id: 'demon',     name: 'Demonic Bureaucrat',        baseHp: 18, baseDamage: 5, dodgeChance: 0,   debuffOnHit: 'darkMagic', emoji: '📄' },
-  { id: 'imp',       name: 'Imp Casino Owner',          baseHp: 12, baseDamage: 4, dodgeChance: 0.2, debuffOnHit: null,        emoji: '🎲' },
-  { id: 'moose',     name: 'The Wailing Moose',         baseHp: 30, baseDamage: 3, dodgeChance: 0,   debuffOnHit: 'poison',    emoji: '🦌' },
-  { id: 'thing',     name: 'The Thing Behind The Wall', baseHp: 16, baseDamage: 3, dodgeChance: 0,   debuffOnHit: 'fear',      emoji: '👁' },
+  { id: 'metalhead', name: 'Dead Metalhead Skeleton', baseHp: 20, baseDamage: 7, dodgeChance: 0,   debuffOnHit: null,        emoji: '💀', image: 'Assets/Boss enemies/Dead Metalhead Skeleton.png' },
+  { id: 'demon',     name: 'Demonic Bureaucrat',        baseHp: 18, baseDamage: 5, dodgeChance: 0,   debuffOnHit: 'darkMagic', emoji: '📄', image: 'Assets/Boss enemies/demonic bureaucrat.png' },
+  { id: 'imp',       name: 'Imp Casino Owner',          baseHp: 12, baseDamage: 4, dodgeChance: 0.2, debuffOnHit: null,        emoji: '🎲', image: 'Assets/Boss enemies/Imp casino owner.png' },
+  { id: 'moose',     name: 'The Wailing Moose',         baseHp: 30, baseDamage: 3, dodgeChance: 0,   debuffOnHit: 'poison',    emoji: '🦌', image: 'Assets/Boss enemies/Moose.png' },
+  { id: 'thing',     name: 'The Thing Behind The Wall', baseHp: 16, baseDamage: 3, dodgeChance: 0,   debuffOnHit: 'fear',      emoji: '👁', image: 'Assets/Boss enemies/The thing behind the wall.png' },
+];
+
+// Explore & rest-ambush enemies — separate visual identities, same scaling rules.
+// Each type has variants: { name, image }. spawnEnemy picks a random variant per encounter.
+var EXPLORE_ENEMIES = [
+  {
+    id: 'sp', emoji: '🎸',
+    name: 'The Skeleton Punk',
+    description: 'Died in 2003. Hasn\'t updated his look. Still thinks it\'s edgy.',
+    baseHp: 20, baseDamage: 7, dodgeChance: 0, debuffOnHit: null,
+    variants: [
+      { name: 'Gannet, The Skeleton Punk',  image: 'Assets/Exploration and rest enemies/SP.png'   },
+      { name: 'Pankraz, The Skeleton Punk', image: 'Assets/Exploration and rest enemies/SP 1.png' },
+      { name: 'Jacek, The Skeleton Punk',   image: 'Assets/Exploration and rest enemies/SP 2.png' },
+      { name: 'Pavel, The Skeleton Punk',   image: 'Assets/Exploration and rest enemies/SP 3.png' },
+    ],
+  },
+  {
+    id: 'sm', emoji: '🪖',
+    name: 'Not so important Sergeant Major',
+    description: 'He\'s not a boss. He\'s middle management. He\'ll remind you several times. He was also reported to HR several times. Have you seen his tongue?',
+    baseHp: 18, baseDamage: 5, dodgeChance: 0, debuffOnHit: 'darkMagic',
+    variants: [
+      { name: 'Pavel, Not so important Sergeant Major',  image: 'Assets/Exploration and rest enemies/SM.png'   },
+      { name: 'Hank, Not so important Sergeant Major',   image: 'Assets/Exploration and rest enemies/SM 1.png' },
+      { name: 'Jacek, Not so important Sergeant Major',  image: 'Assets/Exploration and rest enemies/SM 2.png' },
+      { name: 'Jessie, Not so important Sergeant Major', image: 'Assets/Exploration and rest enemies/SM 3.png' },
+      { name: 'Zajac, Not so important Sergeant Major',  image: 'Assets/Exploration and rest enemies/SM 6.png' },
+      { name: 'Aurek, Not so important Sergeant Major',  image: 'Assets/Exploration and rest enemies/SM 7.png' },
+    ],
+  },
+  {
+    id: 'blob', emoji: '🟢',
+    name: 'The Blob which clogged the toilet',
+    description: 'You ventured into the sewers. What did you expected to find? Besides shajt and ugly monsters.',
+    baseHp: 12, baseDamage: 4, dodgeChance: 0.2, debuffOnHit: null,
+    variants: [
+      { name: 'Hank, The Blob which clogged the toilet',    image: 'Assets/Exploration and rest enemies/Blob 1.png' },
+      { name: 'Jacek, The Blob which clogged the toilet',   image: 'Assets/Exploration and rest enemies/Blob 2.png' },
+      { name: 'Jessie, The Blob which clogged the toilet',  image: 'Assets/Exploration and rest enemies/Blob 3.png' },
+      { name: 'Zajac, The Blob which clogged the toilet',   image: 'Assets/Exploration and rest enemies/Blob 4.png' },
+      { name: 'Aurek, The Blob which clogged the toilet',   image: 'Assets/Exploration and rest enemies/Blob 5.png' },
+      { name: 'Gannet, The Blob which clogged the toilet',  image: 'Assets/Exploration and rest enemies/Blob 6.png' },
+      { name: 'Pankraz, The Blob which clogged the toilet', image: 'Assets/Exploration and rest enemies/Blob 7.png' },
+    ],
+  },
+  {
+    id: 'goat', emoji: '🐐',
+    name: 'A Goat',
+    description: 'Just a Goat... A tad bit mad.',
+    baseHp: 30, baseDamage: 3, dodgeChance: 0, debuffOnHit: 'poison',
+    variants: [
+      { name: 'Pavel, A Goat', image: 'Assets/Exploration and rest enemies/Goat.png'   },
+      { name: 'Hank, A Goat',  image: 'Assets/Exploration and rest enemies/Goat 2.png' },
+      { name: 'Jacek, A Goat', image: 'Assets/Exploration and rest enemies/Goat 3.png' },
+    ],
+  },
+  {
+    id: 'pope', emoji: '🍷',
+    name: 'Drunken dead pope',
+    description: 'When he gets drunk, he gets annoying. Sadly, he\'s drunk since he died. ...Centuries ago.',
+    baseHp: 20, baseDamage: 6, dodgeChance: 0, debuffOnHit: 'fire',
+    variants: [
+      { name: 'Jessie, Drunken dead pope',  image: 'Assets/Exploration and rest enemies/Pope.png'   },
+      { name: 'Zajac, Drunken dead pope',   image: 'Assets/Exploration and rest enemies/Pope 1.png' },
+      { name: 'Aurek, Drunken dead pope',   image: 'Assets/Exploration and rest enemies/Pope 2.png' },
+      { name: 'Gannet, Drunken dead pope',  image: 'Assets/Exploration and rest enemies/Pope 3.png' },
+      { name: 'Pankraz, Drunken dead pope', image: 'Assets/Exploration and rest enemies/Pope 4.png' },
+      { name: 'Pavel, Drunken dead pope',   image: 'Assets/Exploration and rest enemies/Pope 5.png' },
+      { name: 'Hank, Drunken dead pope',    image: 'Assets/Exploration and rest enemies/Pope 6.png' },
+    ],
+  },
+  {
+    id: 'worm', emoji: '🪱',
+    name: 'Snarky Worm Therapeut',
+    description: 'He will listen to your unfortunate fate. And then he will give just a bad advice.',
+    baseHp: 16, baseDamage: 3, dodgeChance: 0, debuffOnHit: 'fear',
+    variants: [
+      { name: 'Jacek, Snarky Worm Therapeut',  image: 'Assets/Exploration and rest enemies/Worm.png'   },
+      { name: 'Jessie, Snarky Worm Therapeut', image: 'Assets/Exploration and rest enemies/Worm 1.png' },
+      { name: 'Zajac, Snarky Worm Therapeut',  image: 'Assets/Exploration and rest enemies/Worm 2.png' },
+      { name: 'Aurek, Snarky Worm Therapeut',  image: 'Assets/Exploration and rest enemies/Worm 3.png' },
+    ],
+  },
 ];
 
 function scaleEnemy(base, depth, isBoss) {
@@ -23,6 +107,14 @@ function scaleEnemy(base, depth, isBoss) {
 }
 
 function spawnEnemy(depth, isBoss) {
-  var base = ENEMIES[Math.floor(Math.random() * ENEMIES.length)];
-  return scaleEnemy(base, depth, !!isBoss);
+  if (isBoss) {
+    var base = ENEMIES[Math.floor(Math.random() * ENEMIES.length)];
+    var e = scaleEnemy(base, depth, true);
+    return Object.assign({}, e, { image: base.image });
+  }
+  // Explore / rest-ambush: pick a random type, then a random image variant
+  var type    = EXPLORE_ENEMIES[Math.floor(Math.random() * EXPLORE_ENEMIES.length)];
+  var variant = type.variants[Math.floor(Math.random() * type.variants.length)];
+  var e = scaleEnemy(type, depth, false);
+  return Object.assign({}, e, { name: variant.name, image: variant.image, description: type.description });
 }

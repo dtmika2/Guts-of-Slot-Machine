@@ -1,6 +1,50 @@
 // Depends on: enemies.js (spawnEnemy), combatLog.js (logEntry),
 //             items.js (rollLoot, applyItem, getLootChance)
 
+var CORRIDOR_IMGS = [
+  'Assets/Exploration corridors/Corridor 1.png',
+  'Assets/Exploration corridors/Corridor 2.png',
+  'Assets/Exploration corridors/Corridor 3.png',
+  'Assets/Exploration corridors/Corridor 4.png',
+  'Assets/Exploration corridors/Corridor 10.png',
+  'Assets/Exploration corridors/Corridor 11.png',
+  'Assets/Exploration corridors/Corridor 12.png',
+  'Assets/Exploration corridors/Corridor 13.png',
+  'Assets/Exploration corridors/Corridor 14.png',
+  'Assets/Exploration corridors/Corridor 15.png',
+  'Assets/Exploration corridors/Corridor 16.png',
+  'Assets/Exploration corridors/Corridor 17.png',
+  'Assets/Exploration corridors/Corridor 18.png',
+  'Assets/Exploration corridors/Corridor 19.png',
+  'Assets/Exploration corridors/Corridor 20.png',
+  'Assets/Exploration corridors/Corridor 21.png',
+  'Assets/Exploration corridors/Corridor 22.png',
+  'Assets/Exploration corridors/Corridor 23.png',
+  'Assets/Exploration corridors/Corridor 24.png',
+  'Assets/Exploration corridors/Corridor 25.png',
+  'Assets/Exploration corridors/Corridor 26.png',
+  'Assets/Exploration corridors/Corridor 27.png',
+  'Assets/Exploration corridors/Corridor 31.png',
+  'Assets/Exploration corridors/Corridor 32.png',
+  'Assets/Exploration corridors/Corridor 33.png',
+  'Assets/Exploration corridors/Corridor 34.png',
+  'Assets/Exploration corridors/Corridor 35.png',
+  'Assets/Exploration corridors/Corridor 36.png',
+  'Assets/Exploration corridors/Corridor 37.png',
+  'Assets/Exploration corridors/Corridor 38.png',
+  'Assets/Exploration corridors/Corridor 39.png',
+  'Assets/Exploration corridors/Corridor 40.png',
+  'Assets/Exploration corridors/Corridor 41.png',
+  'Assets/Exploration corridors/Corridor 42.png',
+];
+
+var CHEST_IMGS = [
+  'Assets/Chests/Chest.png',   'Assets/Chests/Chest 2.png', 'Assets/Chests/Chest 3.png',
+  'Assets/Chests/Chest 4.png', 'Assets/Chests/Chest 5.png', 'Assets/Chests/Chest 6.png',
+  'Assets/Chests/Chest 7.png', 'Assets/Chests/Chest 8.png',
+];
+function pickChestImage() { return CHEST_IMGS[Math.floor(Math.random() * CHEST_IMGS.length)]; }
+
 var REVEAL_LOOT = [
   'Your wandering pays off. A chest sits against the wall, untouched. Who left it here?',
   'Something glints in the torchlight. A chest. Dusty. Suspicious. Yours.',
@@ -59,7 +103,7 @@ function resolveExplore(state) {
   if (r < 0.05) {
     pendingWitness = pickWitness();
   } else if (r < 0.05 + adjustedLootChance) {
-    outcome = { type: 'loot', item: rollLoot(state.depth) };
+    outcome = { type: 'loot', item: rollLoot(state.depth), chestImage: pickChestImage() };
   } else {
     var enemy = spawnEnemy(state.depth, false);
     if (state.witnessEffects && state.witnessEffects.slimyLawyer) {
@@ -68,11 +112,20 @@ function resolveExplore(state) {
     outcome = { type: 'combat', enemy: enemy };
   }
 
+  // Build a shuffled-then-cycled corridor image sequence for this run.
+  // Shuffle the full pool and tile it enough to cover all steps — no sequential order.
+  var shuffledCorridors = CORRIDOR_IMGS.slice().sort(function() { return Math.random() - 0.5; });
+  var corridorImages = [];
+  for (var ci = 0; ci < steps; ci++) {
+    corridorImages.push(shuffledCorridors[ci % shuffledCorridors.length]);
+  }
+
   return Object.assign({}, state, {
     phase: 'exploring',
     exploreSteps: steps,
     exploreStep: 0,
     exploreScenes: scenes,
+    exploreCorridorImages: corridorImages,
     exploreOutcome: outcome,
     pendingWitness: pendingWitness,
     combatLog: [],
@@ -114,6 +167,7 @@ function resolveExploreCommit(state) {
     exploreSteps: 0,
     exploreStep: 0,
     exploreScenes: [],
+    exploreCorridorImages: [],
     exploreOutcome: null,
     exploreRevealText: '',
   };
@@ -129,6 +183,7 @@ function resolveExploreCommit(state) {
       player: playerNoBuff,
       lootItem: outcome.item,
       lootStep: 'chest',
+      currentChestImage: outcome.chestImage || null,
       combatLog: [],
       coins: (state.coins || 0) + chestCoins,
       lastCoinsEarned: chestCoins,

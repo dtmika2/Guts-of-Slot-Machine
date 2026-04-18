@@ -124,13 +124,13 @@ function getLootChance(player) {
 
 // Slot → representative image path (used in inventory overlay and loot screen)
 var SLOT_IMAGES = {
-  lightSource: 'Assets/Item - light.png',
-  weapon:      'Assets/Item - shovel.png',
-  gloves:      'Assets/Item - gloves.png',
-  shield:      'Assets/Item - shield.png',
-  talisman:    'Assets/Item - helmet.png',
-  weaponBuff:  'Assets/Item - pouch.png',
-  shoes:       'Assets/Item - shoes.png',
+  lightSource: 'Assets/Loot/Item - light.png',
+  weapon:      'Assets/Loot/Item - shovel.png',
+  gloves:      'Assets/Loot/Item - gloves.png',
+  shield:      'Assets/Loot/Item - shield.png',
+  talisman:    'Assets/Loot/Item - helmet.png',
+  weaponBuff:  'Assets/Loot/Item - pouch.png',
+  shoes:       'Assets/Loot/Item - shoes.png',
 };
 
 // One-line stat description used in UI

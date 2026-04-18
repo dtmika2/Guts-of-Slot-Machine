@@ -4,7 +4,7 @@
 //             StatBar, CombatLog, CombatView, ActionButtons,
 //             DeathScreen, DecisionOverlay, CenterPanel
 
-function ExploreScene({ scene, step, steps, onContinue }) {
+function ExploreScene({ scene, step, steps, corridorImages, onContinue }) {
   var corridorRef = React.useRef(null);
   var leaving     = React.useRef(false); // prevents double-fire during glitch
 
@@ -27,7 +27,7 @@ function ExploreScene({ scene, step, steps, onContinue }) {
 
       {/* Image layer — fills all available space; button floats over it */}
       <div id="explore-image-layer" style={{ flex: 1, position: 'relative', overflow: 'hidden', minHeight: 0 }}>
-        <CorridorImage ref={corridorRef} step={step} />
+        <CorridorImage ref={corridorRef} step={step} images={corridorImages} />
         <button
           id="btn-keep-exploring"
           onClick={handleContinue}
@@ -447,6 +447,7 @@ function App() {
           scene={scene}
           step={exploreStep}
           steps={exploreSteps}
+          corridorImages={state.exploreCorridorImages}
           onContinue={function() { dispatch({ type: 'EXPLORE_STEP' }); }}
         />
       </div>
@@ -460,9 +461,10 @@ function App() {
         <StatBar player={player} depth={depth} coins={coins} playerDebuffs={playerDebuffs} />
         <div id="phase-explore-reveal" style={{ flex: 1, position: 'relative', overflow: 'hidden', minHeight: 0 }}>
           <OutcomeTransition
-            lastStep={exploreSteps - 1}
+            fromSrc={state.exploreCorridorImages[exploreSteps - 1]}
             outcomeType={exploreOutcome ? exploreOutcome.type : 'combat'}
-            enemyId={exploreOutcome && exploreOutcome.enemy ? exploreOutcome.enemy.id : 'metalhead'}
+            chestSrc={exploreOutcome && exploreOutcome.chestImage}
+            enemySrc={exploreOutcome && exploreOutcome.enemy ? exploreOutcome.enemy.image : null}
             onComplete={function() { dispatch({ type: 'EXPLORE_COMMIT' }); }}
           />
         </div>
@@ -479,6 +481,7 @@ function App() {
         <CenterPanel
           phase="loot"
           lootItem={lootItem}
+          chestSrc={state.currentChestImage}
           currentItemInSlot={currentInSlot}
           overlayTitle={'A chest. With an item and full of ' + lastCoinsEarned + ' coins!'}
           overlaySubtitle="This chest holds a secret in a hidden compartment. Most secrets are traps. Some, however, are not."
@@ -642,7 +645,9 @@ function App() {
           padding: '28px 32px',
         }}>
           <div id="combat-win-portrait" style={{ filter: 'grayscale(1) brightness(0.35)', lineHeight: 0 }}>
-            {def.id ? getEnemyPortrait(def.id, false) : <span style={{ fontSize: 56 }}>💀</span>}
+            {def.image
+              ? <img src={def.image} style={{ width: 120, height: 120, objectFit: 'cover', imageRendering: 'pixelated', display: 'block' }} />
+              : <span style={{ fontSize: 56 }}>💀</span>}
           </div>
           <div id="combat-win-info" style={{ textAlign: 'center' }}>
             <div style={{ color: '#6a1010', fontSize: 12, letterSpacing: 3, fontFamily: 'Georgia, serif', marginBottom: 6 }}>
@@ -692,7 +697,7 @@ function App() {
     return (
       <div id="app-shell" style={appShell}>
         <StatBar player={player} depth={depth} coins={coins} playerDebuffs={playerDebuffs} />
-        <div id="phase-fountain" style={{ flex: 1, position: 'relative', minHeight: 0 }}>
+        <SceneImage src={state.fountainImage}>
           <DecisionOverlay
             title="A fountain."
             subtitle="The water catches the torchlight. It might be safe. Most things down here aren't."
@@ -701,7 +706,27 @@ function App() {
               dispatch({ type: key === 'drink' ? 'FOUNTAIN_DRINK' : 'FOUNTAIN_SKIP' });
             }}
           />
-        </div>
+        </SceneImage>
+      </div>
+    );
+  }
+
+  // --- OPENING DOOR ---
+  if (phase === 'opening_door') {
+    return (
+      <div id="app-shell" style={appShell}>
+        <StatBar player={player} depth={depth} coins={coins} playerDebuffs={playerDebuffs} />
+        <SceneImage src={state.doorImage}>
+          <DecisionOverlay
+            options={[{
+              key: 'enter',
+              icon: '🚪',
+              label: 'Enter',
+              description: 'Step through. What waits on the other side is not interested in your hesitation.',
+            }]}
+            onDecide={function() { dispatch({ type: 'ENTER_DOOR' }); }}
+          />
+        </SceneImage>
       </div>
     );
   }

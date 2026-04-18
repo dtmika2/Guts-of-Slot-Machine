@@ -2,7 +2,8 @@
   "permissions": {
     "allow": [
       "Bash(xargs grep:*)",
-      "Bash(grep -E \"\\\\.\\(js|json|ts\\)$\")"
+      "Bash(grep -E \"\\\\.\\(js|json|ts\\)$\")",
+      "Bash(xxd \"/c/Users/DTMik/Documents/GitHub/Inside of a Slot Machine/Guts of Slot Machine/Assets/Exploration and rest enemies/New enemies guide.txt\")"
     ]
   }
 }

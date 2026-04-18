@@ -5,10 +5,10 @@
 // overlay prop: DecisionOverlay element injected as a child of the image wrapper,
 // so it is scoped to the exact image bounds and never covers surrounding UI.
 
-function CenterPanel({ phase, lootItem, currentItemInSlot, overlay, overlayTitle, overlaySubtitle }) {
+function CenterPanel({ phase, lootItem, chestSrc, currentItemInSlot, overlay, overlayTitle, overlaySubtitle }) {
   if (phase === 'loot' && lootItem) {
     return (
-      <SceneImage src="Assets/Chest.png">
+      <SceneImage src={chestSrc || 'Assets/Chests/Chest.png'}>
 
         {/* Overlay (buttons) sits above the image */}
         {overlay}
@@ -83,8 +83,8 @@ function CenterPanel({ phase, lootItem, currentItemInSlot, overlay, overlayTitle
         padding: '10px 22px 12px',
         zIndex: 10,
       }}>
-        <div style={{ fontSize: 36, filter: 'brightness(0.55)' }}>🕯</div>
-        <div style={{ color: '#2e2e2e', fontStyle: 'italic', fontSize: 13, textAlign: 'center', maxWidth: 240 }}>
+        <div style={{ fontSize: 36 }}>🕯</div>
+        <div style={{ color: '#ffffff', fontStyle: 'italic', fontSize: 13, textAlign: 'center', maxWidth: 240 }}>
           The dungeon stretches before you, damp and indifferent.
         </div>
       </div>

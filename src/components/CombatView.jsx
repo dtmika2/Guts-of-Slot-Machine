@@ -16,18 +16,6 @@ function enemyDebuffLabel(type, wb) {
   return type;
 }
 
-var ENEMY_IMG_MAP = {
-  metalhead: 'Assets/Enemy - Dead Metalhead Skeleton.png',
-  demon:     'Assets/Enemy - Demonic Bureaucrat.png',
-  imp:       'Assets/Enemy - Imp Casino Owner.png',
-  moose:     'Assets/Enemy - The Wailing Moose.png',
-  thing:     'Assets/Enemy - The Thing Behind The Wall.png',
-};
-
-function enemyImgSrc(enemyId) {
-  return ENEMY_IMG_MAP[enemyId] || 'Assets/Enemy - Dead Metalhead Skeleton.png';
-}
-
 // bossOverlay: { title, subtitle, options } — when present, DecisionOverlay covers the image
 // and its title/subtitle appear in the combat header instead of inside the overlay.
 function CombatView({ enemy, isBoss, bossState, enemyDebuffs, weaponBuff, combatLog, bossOverlay, onDecide }) {
@@ -37,7 +25,7 @@ function CombatView({ enemy, isBoss, bossState, enemyDebuffs, weaponBuff, combat
   const pct = enemy.maxHp > 0 ? Math.max(0, Math.min(100, (enemy.hp / enemy.maxHp) * 100)) : 0;
 
   return (
-    <SceneImage src={enemyImgSrc(enemy.id)}>
+    <SceneImage src={enemy.image}>
 
       {/* Decision overlay (buttons) — sits above the image */}
       {bossOverlay && (
@@ -67,6 +55,13 @@ function CombatView({ enemy, isBoss, bossState, enemyDebuffs, weaponBuff, combat
             </span>
           )}
         </div>
+
+        {/* Explore enemy description */}
+        {!isBoss && enemy.description && (
+          <div style={{ color: '#4a4a4a', fontSize: 11, fontStyle: 'italic', marginTop: 3 }}>
+            {enemy.description}
+          </div>
+        )}
 
         {/* Damage + boss status line */}
         <div style={{ color: '#484848', fontSize: 11, marginTop: 2 }}>

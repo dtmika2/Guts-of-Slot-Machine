@@ -7,20 +7,8 @@
 //                   • chest  : pixelate 0→max (1 s), swap image, max→0 (1 s)
 //                   • enemy  : glitch   0→max (1 s), swap image, max→0 (1 s)
 
-var CORRIDOR_IMGS = [
-  'Assets/Corridor 1.png',
-  'Assets/Corridor 2.png',
-  'Assets/Corridor 3.png',
-  'Assets/Corridor 4.png',
-];
-var CHEST_IMG  = 'Assets/Chest.png';
-var ENEMY_IMG_MAP_SC = {
-  metalhead: 'Assets/Enemy - Dead Metalhead Skeleton.png',
-  demon:     'Assets/Enemy - Demonic Bureaucrat.png',
-  imp:       'Assets/Enemy - Imp Casino Owner.png',
-  moose:     'Assets/Enemy - The Wailing Moose.png',
-  thing:     'Assets/Enemy - The Thing Behind The Wall.png',
-};
+// CORRIDOR_IMGS is defined globally in exploration.js (loaded earlier).
+// SceneCanvas uses it for WitnessTransition; CorridorImage uses per-run shuffled sequences from state.
 
 // Deterministic corridor pick for a given step — never two consecutive identical images.
 function corridorSrc(step) {
@@ -135,7 +123,7 @@ function sizeToContainer(canvas) {
 // — they receive position:absolute anchored to the image bounds.
 //
 // Usage:
-//   <SceneImage src="Assets/Chest.png">
+//   <SceneImage src="Assets/Chests/Chest.png">
 //     <div style={{ position:'absolute', bottom:0, ... }}>caption</div>
 //     <DecisionOverlay ... />      ← covers only the image, not the whole screen
 //   </SceneImage>
@@ -199,7 +187,9 @@ function SceneImage({ src, children }) {
 // Exposes glitchThenRun(callback) via ref so the parent can trigger the 20%
 // departure glitch right when the player clicks "Keep Exploring".
 
-var CorridorImage = React.forwardRef(function CorridorImage({ step }, ref) {
+// images: pre-shuffled array of corridor image paths from state.exploreCorridorImages.
+// Falls back to corridorSrc() if not provided (e.g. WitnessTransition last-step lookup).
+var CorridorImage = React.forwardRef(function CorridorImage({ step, images }, ref) {
   var canvasRef = React.useRef(null);
   var rafRef    = React.useRef(null);
   var imgRef    = React.useRef(null); // the currently loaded Image object
@@ -248,7 +238,7 @@ var CorridorImage = React.forwardRef(function CorridorImage({ step }, ref) {
       imgRef.current = img;
       drawFrame(canvas, img, null, 0);
     };
-    img.src = corridorSrc(step);
+    img.src = (images && images[step]) ? images[step] : corridorSrc(step);
 
     return function() {
       if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = null; }
@@ -350,12 +340,11 @@ function WitnessTransition({ lastStep, witnessSrc, onComplete }) {
 // ── OutcomeTransition ─────────────────────────────────────────────────────────
 // Auto-advancing 2-second transition; calls onComplete() when finished.
 
-function OutcomeTransition({ lastStep, outcomeType, enemyId, onComplete }) {
+// fromSrc: the exact corridor image the player last saw (passed from state).
+function OutcomeTransition({ fromSrc, outcomeType, chestSrc, enemySrc, onComplete }) {
   var canvasRef = React.useRef(null);
   var rafRef    = React.useRef(null);
   var doneRef   = React.useRef(false);
-
-  var enemySrc = ENEMY_IMG_MAP_SC[enemyId] || 'Assets/Enemy - Dead Metalhead Skeleton.png';
 
   React.useEffect(function() {
     var canvas = canvasRef.current;
@@ -363,8 +352,7 @@ function OutcomeTransition({ lastStep, outcomeType, enemyId, onComplete }) {
 
     sizeToContainer(canvas);
 
-    var fromSrc  = corridorSrc(lastStep);
-    var toSrc    = outcomeType === 'loot' ? CHEST_IMG : enemySrc;
+    var toSrc    = outcomeType === 'loot' ? (chestSrc || 'Assets/Chests/Chest.png') : (enemySrc || '');
     var effectFn = outcomeType === 'loot' ? applyPixelate : applyGlitch;
 
     var fromImg = new Image(), toImg = new Image(), loaded = 0;
