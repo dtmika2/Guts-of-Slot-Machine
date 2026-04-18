@@ -138,6 +138,18 @@ function resolveMooseLimb(state) {
   var log = [];
   var bs = s.bossState;
 
+  // Invisibility: consume for a free action — Moose does not retaliate this round
+  var wasInvisible = s.player.buffs.invisibilityActive;
+  if (wasInvisible) {
+    s = Object.assign({}, s, {
+      player: Object.assign({}, s.player, {
+        buffs: Object.assign({}, s.player.buffs, { invisibilityActive: false }),
+      }),
+      isAmbush: false,
+    });
+    log.push(logEntry('invisibility_strike', {}));
+  }
+
   // Player poison tick
   if (_hasDebuff(s.playerDebuffs, 'poison')) {
     s = Object.assign({}, s, { player: Object.assign({}, s.player, { hp: Math.max(0, s.player.hp - 1) }) });
@@ -172,8 +184,8 @@ function resolveMooseLimb(state) {
     if (s.currentEnemy.hp <= 0) return _combatVictory(s, log);
   }
 
-  // Enemy attacks (only if Moose did not just collapse this round)
-  if (!mooseCollapsed) {
+  // Enemy attacks (only if Moose did not just collapse AND player wasn't invisible)
+  if (!mooseCollapsed && !wasInvisible) {
     var et = _resolveEnemyTurn(s);
     s = et.state;
     log = log.concat(et.log);
@@ -192,6 +204,18 @@ function resolveThingLook(state) {
   var s = Object.assign({}, state);
   var log = [];
   var bs = s.bossState;
+
+  // Invisibility: consume for a free action — Thing does not retaliate this round
+  var wasInvisible = s.player.buffs.invisibilityActive;
+  if (wasInvisible) {
+    s = Object.assign({}, s, {
+      player: Object.assign({}, s.player, {
+        buffs: Object.assign({}, s.player.buffs, { invisibilityActive: false }),
+      }),
+      isAmbush: false,
+    });
+    log.push(logEntry('invisibility_strike', {}));
+  }
 
   var newLookCount = (bs.lookCount || 0) + 1;
   var newBossState = Object.assign({}, bs, { lookCount: newLookCount, rampFrozenRounds: 2 });
@@ -222,13 +246,15 @@ function resolveThingLook(state) {
     if (s.currentEnemy.hp <= 0) return _combatVictory(s, log);
   }
 
-  // Enemy attacks (Thing still attacks while player looks)
-  var et = _resolveEnemyTurn(s);
-  s = et.state;
-  log = log.concat(et.log);
-  if (s.player.hp <= 0) {
-    log.push(logEntry('death', {}));
-    return Object.assign({}, s, { combatLog: s.combatLog.concat(log), phase: 'game_over' });
+  // Enemy attacks (Thing attacks while player looks, unless player was invisible)
+  if (!wasInvisible) {
+    var et = _resolveEnemyTurn(s);
+    s = et.state;
+    log = log.concat(et.log);
+    if (s.player.hp <= 0) {
+      log.push(logEntry('death', {}));
+      return Object.assign({}, s, { combatLog: s.combatLog.concat(log), phase: 'game_over' });
+    }
   }
 
   // rampFrozenRounds is freshly set to 2 — resolveRound will decrement it on the next Strike.
