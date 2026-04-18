@@ -2,7 +2,7 @@
 // Reusable full-screen gamble overlay. Used for chest, fountain, boss mechanics.
 // Splits the screen into equal vertical panels, one per option.
 
-function DecisionOverlay({ title, subtitle, options, onDecide }) {
+function DecisionOverlay({ title, subtitle, prelude, options, onDecide }) {
   if (!options || options.length === 0) return null;
 
   return (
@@ -14,8 +14,13 @@ function DecisionOverlay({ title, subtitle, options, onDecide }) {
       flexDirection: 'column',
       zIndex: 10,
     }}>
-      {(title || subtitle) && (
+      {(title || subtitle || prelude) && (
         <div id="decision-header" style={{ padding: '18px 24px 0', textAlign: 'center', flexShrink: 0 }}>
+          {prelude && (
+            <div id="decision-prelude" style={{ color: '#888', fontSize: 11, fontStyle: 'italic', letterSpacing: 1, marginBottom: 8 }}>
+              {prelude}
+            </div>
+          )}
           {title && (
             <div id="decision-title" style={{ color: '#c9921a', fontSize: 20, fontFamily: 'Georgia, serif', letterSpacing: 2 }}>
               {title}
@@ -58,7 +63,7 @@ function DecisionOverlay({ title, subtitle, options, onDecide }) {
               <div style={{ fontSize: 18, fontWeight: 'bold', fontFamily: 'Georgia, serif', color: '#eee' }}>
                 {opt.label}
               </div>
-              <div style={{ fontSize: 12, color: '#555', maxWidth: 260, lineHeight: 1.7, textAlign: 'center' }}>
+              <div style={{ fontSize: 12, color: '#555', maxWidth: 260, lineHeight: 1.7, textAlign: 'center', whiteSpace: 'pre-line' }}>
                 {opt.description}
               </div>
             </button>

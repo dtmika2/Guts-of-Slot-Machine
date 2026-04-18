@@ -78,6 +78,7 @@ function applyGlitch(d, w, h, t) {
 
 // Draw the image contained (no stretch, no crop) inside the canvas,
 // centred, with the game background filling any letterbox bars.
+// Returns the image rect {dx, dy, dw, dh} so callers can report it.
 function drawContained(ctx, img, cw, ch) {
   var iw = img.naturalWidth  || img.width  || cw;
   var ih = img.naturalHeight || img.height || ch;
@@ -89,11 +90,13 @@ function drawContained(ctx, img, cw, ch) {
   ctx.fillStyle = '#111';
   ctx.fillRect(0, 0, cw, ch);
   ctx.drawImage(img, dx, dy, dw, dh);
+  return { dx: dx, dy: dy, dw: dw, dh: dh };
 }
 
-function drawFrame(canvas, img, effectFn, t) {
+function drawFrame(canvas, img, effectFn, t, onBounds) {
   var ctx = canvas.getContext('2d');
-  drawContained(ctx, img, canvas.width, canvas.height);
+  var bounds = drawContained(ctx, img, canvas.width, canvas.height);
+  if (onBounds) onBounds(bounds);
   if (effectFn && t > 0.015) {
     var id = ctx.getImageData(0, 0, canvas.width, canvas.height);
     effectFn(id.data, canvas.width, canvas.height, t);
@@ -189,7 +192,7 @@ function SceneImage({ src, children }) {
 
 // images: pre-shuffled array of corridor image paths from state.exploreCorridorImages.
 // Falls back to corridorSrc() if not provided (e.g. WitnessTransition last-step lookup).
-var CorridorImage = React.forwardRef(function CorridorImage({ step, images }, ref) {
+var CorridorImage = React.forwardRef(function CorridorImage({ step, images, onImageBounds }, ref) {
   var canvasRef = React.useRef(null);
   var rafRef    = React.useRef(null);
   var imgRef    = React.useRef(null); // the currently loaded Image object
@@ -236,7 +239,7 @@ var CorridorImage = React.forwardRef(function CorridorImage({ step, images }, re
     var img = new Image();
     img.onload = function() {
       imgRef.current = img;
-      drawFrame(canvas, img, null, 0);
+      drawFrame(canvas, img, null, 0, onImageBounds);
     };
     img.src = (images && images[step]) ? images[step] : corridorSrc(step);
 

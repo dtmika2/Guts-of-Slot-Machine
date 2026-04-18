@@ -5,8 +5,11 @@
 //             DeathScreen, DecisionOverlay, CenterPanel
 
 function ExploreScene({ scene, step, steps, corridorImages, onContinue }) {
-  var corridorRef = React.useRef(null);
-  var leaving     = React.useRef(false); // prevents double-fire during glitch
+  var corridorRef  = React.useRef(null);
+  var leaving      = React.useRef(false);
+  var _ib = React.useState(null);
+  var imageBounds    = _ib[0];
+  var setImageBounds = _ib[1];
 
   function handleContinue() {
     if (leaving.current) return;
@@ -27,7 +30,26 @@ function ExploreScene({ scene, step, steps, corridorImages, onContinue }) {
 
       {/* Image layer — fills all available space; button floats over it */}
       <div id="explore-image-layer" style={{ flex: 1, position: 'relative', overflow: 'hidden', minHeight: 0 }}>
-        <CorridorImage ref={corridorRef} step={step} images={corridorImages} />
+        <CorridorImage ref={corridorRef} step={step} images={corridorImages} onImageBounds={setImageBounds} />
+        {scene.text && imageBounds && (
+          <div id="explore-flavour-text" style={{
+            position: 'absolute',
+            top: imageBounds.dy,
+            left: imageBounds.dx,
+            width: imageBounds.dw,
+            padding: '10px 24px 12px',
+            background: 'linear-gradient(to bottom, rgba(0,0,0,0.62) 70%, rgba(0,0,0,0))',
+            color: '#888',
+            fontStyle: 'italic',
+            fontSize: 12,
+            textAlign: 'center',
+            lineHeight: 1.7,
+            pointerEvents: 'none',
+            boxSizing: 'border-box',
+          }}>
+            {scene.text}
+          </div>
+        )}
         <button
           id="btn-keep-exploring"
           onClick={handleContinue}
@@ -53,19 +75,6 @@ function ExploreScene({ scene, step, steps, corridorImages, onContinue }) {
         >
           Keep Exploring Further →
         </button>
-      </div>
-
-      {/* Flavor text — fixed footer below the image */}
-      <div id="explore-flavour-text" style={{
-        flexShrink: 0,
-        padding: '10px 32px 14px',
-        color: '#484848',
-        fontStyle: 'italic',
-        fontSize: 13,
-        textAlign: 'center',
-        lineHeight: 1.7,
-      }}>
-        {scene.text}
       </div>
 
     </div>
@@ -258,7 +267,7 @@ function WitnessScreen({ witness, isToggleOff, lastExploreStep, onRespond }) {
       key: 'accept',
       icon: isToggleOff ? '🔓' : '🤝',
       label: isToggleOff ? 'Turn it off' : 'Accept',
-      description: isToggleOff ? 'Revoke the deal. Effects removed.' : witness.upside + ' · ' + witness.downside,
+      description: isToggleOff ? 'Revoke the deal. Effects removed.' : witness.upside + '\nBut! ' + witness.downside,
     },
     {
       key: 'decline',
@@ -283,6 +292,7 @@ function WitnessScreen({ witness, isToggleOff, lastExploreStep, onRespond }) {
   return (
     <SceneImage src={witness.image}>
       <DecisionOverlay
+        prelude="You have encountered a Witness. Witness of the dungeon's truths. He has an offer."
         title={witness.name}
         subtitle={isToggleOff ? 'You\'ve met before. The deal holds — unless you\'d rather walk it back.' : witness.offer}
         options={options}
