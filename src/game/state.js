@@ -36,6 +36,16 @@ var initialState = {
   coins: 0,
   lastCoinsEarned: 0,
   combatSource: 'explore',
+  witnessEffects: {
+    ironGiant: false,
+    slimyLawyer: false,
+    knowableLich: false,
+    terribleBodybuilder: false,
+    bigHeadedBoy: false,
+  },
+  witnessesEncountered: [],
+  pendingWitness: null,
+  bodybuilderNextRestPenalty: false,
 };
 
 function gameReducer(state, action) {
@@ -57,6 +67,7 @@ function gameReducer(state, action) {
         enemyDebuffs: [],
         isAmbush: false,
         consecutiveRests: 0,
+        bodybuilderNextRestPenalty: false,
         combatSource: 'boss',
       });
     }
@@ -70,14 +81,16 @@ function gameReducer(state, action) {
         }),
       });
 
-    case 'USE_INVISIBILITY':
-      if (state.player.mana < 3 || state.player.buffs.invisibilityActive) return state;
+    case 'USE_INVISIBILITY': {
+      var invisiCost = (state.witnessEffects && state.witnessEffects.bigHeadedBoy) ? 1 : 3;
+      if (state.player.mana < invisiCost || state.player.buffs.invisibilityActive) return state;
       return Object.assign({}, state, {
         player: Object.assign({}, state.player, {
-          mana: state.player.mana - 3,
+          mana: state.player.mana - invisiCost,
           buffs: Object.assign({}, state.player.buffs, { invisibilityActive: true }),
         }),
       });
+    }
 
     case 'REST':
       return resolveRest(state);
@@ -186,28 +199,69 @@ function gameReducer(state, action) {
     case 'FOUNTAIN_DRINK': {
       if (state.phase !== 'fountain') return state;
       var healAmt = Math.max(1, Math.floor(state.player.maxHp * 0.20));
+      var drainAmt = (state.witnessEffects && state.witnessEffects.knowableLich) ? 6 : 5;
+      var bodybuilderPenalty = (state.witnessEffects && state.witnessEffects.terribleBodybuilder);
       if (Math.random() < 0.15) {
-        var drainedMana = Math.max(0, state.player.mana - 5);
+        var drainedMana = Math.max(0, state.player.mana - drainAmt);
         return Object.assign({}, state, {
           player: Object.assign({}, state.player, { mana: drainedMana }),
           phase: 'action_select',
-          combatLog: [{ text: 'Something sour. The fountain siphons 5 mana instead of healing. It takes, not gives.', type: 'death' }],
+          bodybuilderNextRestPenalty: bodybuilderPenalty ? true : state.bodybuilderNextRestPenalty,
+          combatLog: [{ text: 'Something sour. The fountain siphons ' + drainAmt + ' mana instead of healing. It takes, not gives.', type: 'death' }],
         });
       }
       var newHp = Math.min(state.player.maxHp, state.player.hp + healAmt);
       return Object.assign({}, state, {
         player: Object.assign({}, state.player, { hp: newHp }),
         phase: 'action_select',
+        bodybuilderNextRestPenalty: bodybuilderPenalty ? true : state.bodybuilderNextRestPenalty,
         combatLog: [{ text: 'The water is cold and strange. +' + (newHp - state.player.hp) + ' HP. You feel almost hopeful.', type: 'system' }],
       });
     }
 
-    case 'FOUNTAIN_SKIP':
+    case 'FOUNTAIN_SKIP': {
       if (state.phase !== 'fountain') return state;
-      return Object.assign({}, state, {
+      var skipState = Object.assign({}, state, {
         phase: 'action_select',
         combatLog: [{ text: 'You leave the fountain untouched. Discipline is its own reward. Probably.', type: 'system' }],
       });
+      if (state.witnessEffects && state.witnessEffects.terribleBodybuilder) {
+        skipState = Object.assign({}, skipState, {
+          player: Object.assign({}, skipState.player, { shield: skipState.player.shield + 2 }),
+          combatLog: [{ text: 'You walk away. The muscles approve. +2 armor.', type: 'system' }],
+        });
+      }
+      return skipState;
+    }
+
+    case 'WITNESS_RESPOND': {
+      var w = state.pendingWitness;
+      if (!w) return state;
+      var wasEncountered = state.witnessesEncountered.indexOf(w.id) !== -1;
+      var isActive = state.witnessEffects[w.id];
+      var accepted = action.accepted;
+      var newEffects = Object.assign({}, state.witnessEffects);
+      if (wasEncountered && isActive) {
+        // Re-encounter with active effect: "Turn it off" means accepted = true → disable
+        newEffects[w.id] = !accepted;
+      } else {
+        newEffects[w.id] = !!accepted;
+      }
+      var newEncountered = wasEncountered
+        ? state.witnessesEncountered
+        : state.witnessesEncountered.concat([w.id]);
+      // After witness, proceed to the normal explore reveal
+      var outcome = state.exploreOutcome;
+      var pool = outcome.type === 'loot' ? REVEAL_LOOT : REVEAL_COMBAT;
+      var revealText = pool[Math.floor(Math.random() * pool.length)];
+      return Object.assign({}, state, {
+        witnessEffects: newEffects,
+        witnessesEncountered: newEncountered,
+        pendingWitness: null,
+        phase: 'explore_reveal',
+        exploreRevealText: revealText,
+      });
+    }
 
     case 'RESTART':
       return Object.assign({}, initialState);

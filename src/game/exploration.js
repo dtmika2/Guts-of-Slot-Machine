@@ -54,8 +54,15 @@ function resolveExplore(state) {
   if (Math.random() < lootChance) {
     outcome = { type: 'loot', item: rollLoot(state.depth) };
   } else {
-    outcome = { type: 'combat', enemy: spawnEnemy(state.depth, false) };
+    var enemy = spawnEnemy(state.depth, false);
+    if (state.witnessEffects && state.witnessEffects.slimyLawyer) {
+      enemy = Object.assign({}, enemy, { hp: enemy.hp + 1, maxHp: enemy.maxHp + 1 });
+    }
+    outcome = { type: 'combat', enemy: enemy };
   }
+
+  // 5% chance to encounter a witness mid-corridor
+  var pendingWitness = (Math.random() < 0.05) ? pickWitness() : null;
 
   return Object.assign({}, state, {
     phase: 'exploring',
@@ -63,8 +70,10 @@ function resolveExplore(state) {
     exploreStep: 0,
     exploreScenes: scenes,
     exploreOutcome: outcome,
+    pendingWitness: pendingWitness,
     combatLog: [],
     consecutiveRests: 0, // exploring resets the ambush growth
+    bodybuilderNextRestPenalty: false,
   });
 }
 
@@ -77,7 +86,12 @@ function resolveExploreStep(state) {
     return Object.assign({}, state, { exploreStep: nextStep });
   }
 
-  // Last step done — show the reveal screen before the actual outcome
+  // Last step done — check for a witness encounter first
+  if (state.pendingWitness) {
+    return Object.assign({}, state, { exploreStep: nextStep, phase: 'witness' });
+  }
+
+  // Show the reveal screen before the actual outcome
   var outcome = state.exploreOutcome;
   var pool = outcome.type === 'loot' ? REVEAL_LOOT : REVEAL_COMBAT;
   var revealText = pool[Math.floor(Math.random() * pool.length)];
@@ -141,13 +155,19 @@ function resolveRest(state) {
   });
   var restLog = logEntry('rest', { hp: newHp - state.player.hp, mana: newMana - state.player.mana });
 
-  // Ambush chance: starts at 10%, grows +10% per consecutive rest, caps at 60%.
-  // Resets when the player explores or opens a door.
+  // Ambush chance: starts at base% per rest, caps at 60%.
+  // Lich effect reduces growth from 10% to 8% per rest.
+  // Bodybuilder penalty adds a flat +10% on the next rest after drinking the fountain.
   var newConsecutiveRests = (state.consecutiveRests || 0) + 1;
-  var ambushChance = Math.min(0.60, newConsecutiveRests * 0.10);
+  var baseGrowth = (state.witnessEffects && state.witnessEffects.knowableLich) ? 0.08 : 0.10;
+  var bodybuilderBonus = (state.bodybuilderNextRestPenalty) ? 0.10 : 0;
+  var ambushChance = Math.min(0.60, newConsecutiveRests * baseGrowth + bodybuilderBonus);
 
   if (Math.random() < ambushChance) {
     var enemy = spawnEnemy(state.depth, false);
+    if (state.witnessEffects && state.witnessEffects.slimyLawyer) {
+      enemy = Object.assign({}, enemy, { hp: enemy.hp + 1, maxHp: enemy.maxHp + 1 });
+    }
     return Object.assign({}, state, {
       player: newPlayer,
       phase: 'combat',
@@ -159,6 +179,7 @@ function resolveRest(state) {
       enemyDebuffs: [],
       isAmbush: true,
       consecutiveRests: 0,
+      bodybuilderNextRestPenalty: false,
       combatSource: 'rest',
     });
   }
@@ -180,8 +201,9 @@ function resolveChestLeave(state) {
 
 function resolveChestOpenCompartment(state) {
   var originalItem = state.lootItem;
+  var successChance = 0.50 + (state.witnessEffects && state.witnessEffects.slimyLawyer ? 0.10 : 0);
 
-  if (Math.random() < 0.50) {
+  if (Math.random() < successChance) {
     var bonusItem = rollLoot(state.depth, originalItem);
     return Object.assign({}, state, {
       lootedItems: [originalItem, bonusItem],

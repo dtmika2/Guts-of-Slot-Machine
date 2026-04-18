@@ -21,6 +21,10 @@
       0%   { opacity: 0; transform: translateY(3px); }
       100% { opacity: 1; transform: translateY(0); }
     }
+    @keyframes witnessReveal {
+      0%   { opacity: 0; transform: scale(0.93) translateY(14px); filter: brightness(0.2); }
+      100% { opacity: 1; transform: scale(1)    translateY(0);    filter: brightness(1);   }
+    }
   </style>
 </head>
 <body>
@@ -38,6 +42,7 @@
   <script src="src/game/combatLog.js"></script>
   <script src="src/game/combat.js"></script>
   <script src="src/game/items.js"></script>
+  <script src="src/game/witnesses.js"></script>
   <script src="src/game/exploration.js"></script>
   <script src="src/game/bossFight.js"></script>
   <script src="src/game/state.js"></script>

@@ -49,7 +49,8 @@ function _resolvePlayerTurn(state, damageMult) {
   }
 
   var weaponBonus = (player.equipment && player.equipment.weapon) ? player.equipment.weapon.bonusDamage : 0;
-  var dmg = player.baseDamage + weaponBonus;
+  var ironGiantBonus = (state.witnessEffects && state.witnessEffects.ironGiant && player.equipment && player.equipment.weapon) ? 2 : 0;
+  var dmg = player.baseDamage + weaponBonus + ironGiantBonus;
 
   if (_hasDebuff(playerDebuffs, 'fear')) {
     dmg = Math.floor(dmg * 0.67);
@@ -58,7 +59,8 @@ function _resolvePlayerTurn(state, damageMult) {
 
   var spellFired = false;
   if (player.buffs.spellActive) {
-    dmg = Math.round(dmg * 1.5);
+    var spellMult = (state.witnessEffects && state.witnessEffects.bigHeadedBoy) ? 1.2 : 1.5;
+    dmg = Math.round(dmg * spellMult);
     spellFired = true;
   }
 
@@ -137,6 +139,14 @@ function _resolveEnemyTurn(state, damageMult) {
   var newPlayerDebuffs = playerDebuffs.slice();
   if (hpDamageDealt > 0 && currentEnemy.debuffOnHit && newPlayerDebuffs.indexOf(currentEnemy.debuffOnHit) === -1) {
     newPlayerDebuffs.push(currentEnemy.debuffOnHit);
+  }
+
+  // Iron Giant: all enemies have 20% chance to apply Fear on a hit that deals HP damage
+  if (state.witnessEffects && state.witnessEffects.ironGiant
+      && hpDamageDealt > 0
+      && Math.random() < 0.20
+      && newPlayerDebuffs.indexOf('fear') === -1) {
+    newPlayerDebuffs.push('fear');
   }
 
   return {
