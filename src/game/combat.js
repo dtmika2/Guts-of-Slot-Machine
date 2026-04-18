@@ -130,8 +130,9 @@ function _resolveEnemyTurn(state, damageMult) {
   var hpDamageDealt = res.hpDamageDealt;
   var shieldAbsorbed = res.shieldAbsorbed;
 
+  var loggedDamage = hpDamageDealt + shieldAbsorbed;
   if (shieldAbsorbed > 0 && hpDamageDealt === 0) log.push(logEntry('shield_absorb_player', { damage: shieldAbsorbed }));
-  log.push(logEntry('enemy_hit', { enemy: currentEnemy.name, damage: dmg, enemyId: currentEnemy.id }));
+  log.push(logEntry('enemy_hit', { enemy: currentEnemy.name, damage: loggedDamage, enemyId: currentEnemy.id }));
 
   var newPlayerDebuffs = playerDebuffs.slice();
   if (hpDamageDealt > 0 && currentEnemy.debuffOnHit && newPlayerDebuffs.indexOf(currentEnemy.debuffOnHit) === -1) {
