@@ -49,9 +49,16 @@ function resolveExplore(state) {
   var shuffled = CORRIDOR_SCENES.slice().sort(function() { return Math.random() - 0.5; });
   var scenes = shuffled.slice(0, steps);
 
-  // Pre-roll the outcome now; reveal it only after all scenes are walked through
-  var outcome;
-  if (Math.random() < lootChance) {
+  // Single three-way roll: witness (5%) | loot | combat.
+  // Witness takes 2.5% from loot and 2.5% from combat — they never stack.
+  var r = Math.random();
+  var adjustedLootChance = Math.max(0, lootChance - 0.025);
+  var outcome = null;
+  var pendingWitness = null;
+
+  if (r < 0.05) {
+    pendingWitness = pickWitness();
+  } else if (r < 0.05 + adjustedLootChance) {
     outcome = { type: 'loot', item: rollLoot(state.depth) };
   } else {
     var enemy = spawnEnemy(state.depth, false);
@@ -60,9 +67,6 @@ function resolveExplore(state) {
     }
     outcome = { type: 'combat', enemy: enemy };
   }
-
-  // 5% chance to encounter a witness mid-corridor
-  var pendingWitness = (Math.random() < 0.05) ? pickWitness() : null;
 
   return Object.assign({}, state, {
     phase: 'exploring',

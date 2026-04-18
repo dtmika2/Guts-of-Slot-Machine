@@ -250,16 +250,12 @@ function gameReducer(state, action) {
       var newEncountered = wasEncountered
         ? state.witnessesEncountered
         : state.witnessesEncountered.concat([w.id]);
-      // After witness, proceed to the normal explore reveal
-      var outcome = state.exploreOutcome;
-      var pool = outcome.type === 'loot' ? REVEAL_LOOT : REVEAL_COMBAT;
-      var revealText = pool[Math.floor(Math.random() * pool.length)];
       return Object.assign({}, state, {
         witnessEffects: newEffects,
         witnessesEncountered: newEncountered,
         pendingWitness: null,
-        phase: 'explore_reveal',
-        exploreRevealText: revealText,
+        exploreOutcome: null,
+        phase: 'action_select',
       });
     }
 
