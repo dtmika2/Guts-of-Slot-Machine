@@ -189,7 +189,7 @@ const LOG_POOLS = {
 
   moose_limb_dodge: [
     () => `The Moose sways. Your attack grazes air. The limb survives.`,
-    () => `50/50. You lost. The limb escapes your grasp.`,
+    () => `You're unlucky. The limb escapes your grasp.`,
     () => `The limb flinches but holds. The Moose wails in defiance.`,
   ],
   moose_limb_hit: [

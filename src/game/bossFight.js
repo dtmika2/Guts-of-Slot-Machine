@@ -148,10 +148,10 @@ function resolveMooseLimb(state) {
     }
   }
 
-  // Limb attack: 50% dodge
+  // Limb attack: 20% dodge (80% hit chance)
   var limbsRemaining = bs.limbsRemaining;
   var mooseCollapsed = false;
-  if (Math.random() < 0.50) {
+  if (Math.random() < 0.20) {
     log.push(logEntry('moose_limb_dodge', {}));
   } else {
     limbsRemaining = Math.max(0, limbsRemaining - 1);
