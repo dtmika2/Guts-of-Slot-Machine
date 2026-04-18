@@ -13,10 +13,17 @@ function ExploreScene({ scene, step, steps, corridorImages, onContinue }) {
 
   function handleContinue() {
     if (leaving.current) return;
-    // 20% chance: glitch plays on the current image before advancing
+    var isLastStep = (step >= steps - 1);
+    // 20% chance: glitch (priority); otherwise dolly-zoom departure (skipped on last step)
     if (Math.random() < 0.20 && corridorRef.current) {
       leaving.current = true;
       corridorRef.current.glitchThenRun(function() {
+        leaving.current = false;
+        onContinue();
+      });
+    } else if (!isLastStep && corridorRef.current) {
+      leaving.current = true;
+      corridorRef.current.dollyThenRun(function() {
         leaving.current = false;
         onContinue();
       });

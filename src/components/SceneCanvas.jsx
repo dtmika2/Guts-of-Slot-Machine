@@ -74,6 +74,33 @@ function applyGlitch(d, w, h, t) {
   }
 }
 
+// ── Dolly-zoom transition ─────────────────────────────────────────────────────
+// Draws the image with a brief zoom-in + horizontal stretch that eases out.
+// progress 0→1: start (zoomed/stretched) → end (normal).
+// Bounds are not reported here — caller reports them via the final drawFrame call.
+function drawDollyZoom(canvas, img, progress) {
+  var ctx = canvas.getContext('2d');
+  var cw  = canvas.width, ch = canvas.height;
+  var iw  = img.naturalWidth  || img.width  || cw;
+  var ih  = img.naturalHeight || img.height || ch;
+  var sc  = Math.min(cw / iw, ch / ih);
+  var dw  = Math.round(iw * sc), dh = Math.round(ih * sc);
+  var dx  = Math.round((cw - dw) / 2), dy = Math.round((ch - dh) / 2);
+
+  // Cubic ease-out so the motion decelerates into the resting frame.
+  var ease     = 1 - Math.pow(1 - progress, 3);
+  var zoom     = 1.03 - ease * 0.03; // 1.03 → 1.00
+  var stretchX = 1.015 - ease * 0.015; // 1.015 → 1.00
+
+  ctx.fillStyle = '#111';
+  ctx.fillRect(0, 0, cw, ch);
+  ctx.save();
+  ctx.translate(dx + dw / 2, dy + dh / 2);
+  ctx.scale(zoom * stretchX, zoom);
+  ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+  ctx.restore();
+}
+
 // ── Canvas helpers ────────────────────────────────────────────────────────────
 
 // Draw the image contained (no stretch, no crop) inside the canvas,
@@ -197,9 +224,33 @@ var CorridorImage = React.forwardRef(function CorridorImage({ step, images, onIm
   var rafRef    = React.useRef(null);
   var imgRef    = React.useRef(null); // the currently loaded Image object
 
-  // Expose glitchThenRun to the parent via ref.
+  // Expose glitchThenRun and dollyThenRun to the parent via ref.
   React.useImperativeHandle(ref, function() {
     return {
+      // Dolly-zoom departure: image eases from normal into zoomed/stretched, then calls done().
+      dollyThenRun: function(done) {
+        var canvas = canvasRef.current;
+        var img    = imgRef.current;
+        if (!canvas || !img) { done(); return; }
+        if (rafRef.current) { cancelAnimationFrame(rafRef.current); }
+
+        var DUR = 350;
+        var t0  = null;
+        function tick(ts) {
+          if (!t0) t0 = ts;
+          var el = ts - t0;
+          if (el >= DUR) {
+            drawFrame(canvas, img, null, 0);
+            rafRef.current = null;
+            done();
+            return;
+          }
+          // progress 1→0: settled at start, fully zoomed/stretched at end
+          drawDollyZoom(canvas, img, 1 - (el / DUR));
+          rafRef.current = requestAnimationFrame(tick);
+        }
+        rafRef.current = requestAnimationFrame(tick);
+      },
       glitchThenRun: function(done) {
         var canvas = canvasRef.current;
         var img    = imgRef.current;
@@ -239,7 +290,35 @@ var CorridorImage = React.forwardRef(function CorridorImage({ step, images, onIm
     var img = new Image();
     img.onload = function() {
       imgRef.current = img;
-      drawFrame(canvas, img, null, 0, onImageBounds);
+
+      // Report bounds immediately so overlays appear from the first frame.
+      if (onImageBounds) {
+        var iw = img.naturalWidth  || img.width  || canvas.width;
+        var ih = img.naturalHeight || img.height || canvas.height;
+        var sc = Math.min(canvas.width / iw, canvas.height / ih);
+        var dw = Math.round(iw * sc), dh = Math.round(ih * sc);
+        onImageBounds({
+          dx: Math.round((canvas.width  - dw) / 2),
+          dy: Math.round((canvas.height - dh) / 2),
+          dw: dw, dh: dh,
+        });
+      }
+
+      // 150 ms dolly-zoom entry: zoomed/stretched → normal (reverse of departure).
+      var DUR = 150;
+      var t0  = null;
+      function tick(ts) {
+        if (!t0) t0 = ts;
+        var el = ts - t0;
+        if (el >= DUR) {
+          drawFrame(canvas, img, null, 0);
+          rafRef.current = null;
+          return;
+        }
+        drawDollyZoom(canvas, img, el / DUR);
+        rafRef.current = requestAnimationFrame(tick);
+      }
+      rafRef.current = requestAnimationFrame(tick);
     };
     img.src = (images && images[step]) ? images[step] : corridorSrc(step);
 
