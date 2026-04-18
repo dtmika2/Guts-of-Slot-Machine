@@ -63,6 +63,21 @@ function CombatLog({ combatLog, overlay }) {
         </div>
       ) : (
         combatLog.map(function(entry, i) {
+          if (entry.type === 'round_divider') {
+            var label = entry.round === 'ambush' ? 'ambush' : ('round ' + entry.round);
+            return (
+              <div key={i} style={{
+                display: 'flex',
+                alignItems: 'center',
+                margin: '4px 0 2px',
+                animation: i === combatLog.length - 1 ? 'logFadeIn 0.25s ease-out' : 'none',
+              }}>
+                <div style={{ flex: 1, height: 1, background: '#2a2a2a' }} />
+                <div style={{ fontSize: 10, color: '#3a3a3a', padding: '0 6px', whiteSpace: 'nowrap', letterSpacing: '0.05em' }}>{label}</div>
+                <div style={{ flex: 1, height: 1, background: '#2a2a2a' }} />
+              </div>
+            );
+          }
           return (
             <div key={i} style={{
               color: LOG_TYPE_COLOR[entry.type] || '#bbb',

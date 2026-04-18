@@ -53,7 +53,8 @@ function resolveDemonSign(state) {
     currentDamage: ((state.currentEnemy.currentDamage !== undefined)
       ? state.currentEnemy.currentDamage : state.currentEnemy.damage) + bonusPerSign,
   });
-  var log = [logEntry('demon_sign', { signed: signed })];
+  var demonRound = state.combatRound || 0;
+  var log = [{ type: 'round_divider', round: demonRound }, logEntry('demon_sign', { signed: signed })];
 
   if (signed >= 3) {
     if (Math.random() < 0.80) {
@@ -65,6 +66,7 @@ function resolveDemonSign(state) {
         phase: 'fountain',
         depth: state.depth + 1,
         combatLog: state.combatLog.concat(log),
+        combatRound: demonRound + 1,
       }));
     }
     log.push(logEntry('demon_fight_anyway', {}));
@@ -72,6 +74,7 @@ function resolveDemonSign(state) {
       currentEnemy: newEnemy,
       bossState: Object.assign({}, state.bossState, { papersSigned: signed, mustFight: true }),
       combatLog: state.combatLog.concat(log),
+      combatRound: demonRound + 1,
     });
   }
 
@@ -79,6 +82,7 @@ function resolveDemonSign(state) {
     currentEnemy: newEnemy,
     bossState: Object.assign({}, state.bossState, { papersSigned: signed }),
     combatLog: state.combatLog.concat(log),
+    combatRound: demonRound + 1,
   });
 }
 
@@ -135,7 +139,8 @@ function resolveImpFlip(state) {
 
 function resolveMooseLimb(state) {
   var s = Object.assign({}, state);
-  var log = [];
+  var mooseRound = s.combatRound || 0;
+  var log = [{ type: 'round_divider', round: mooseRound }];
   var bs = s.bossState;
 
   // Invisibility: consume for a free action — Moose does not retaliate this round
@@ -195,14 +200,15 @@ function resolveMooseLimb(state) {
     }
   }
 
-  return Object.assign({}, s, { combatLog: s.combatLog.concat(log) });
+  return Object.assign({}, s, { combatLog: s.combatLog.concat(log), combatRound: mooseRound + 1 });
 }
 
 // --- Thing: per-round "Look at it" ---
 
 function resolveThingLook(state) {
   var s = Object.assign({}, state);
-  var log = [];
+  var thingRound = s.combatRound || 0;
+  var log = [{ type: 'round_divider', round: thingRound }];
   var bs = s.bossState;
 
   // Invisibility: consume for a free action — Thing does not retaliate this round
@@ -260,5 +266,5 @@ function resolveThingLook(state) {
   // rampFrozenRounds is freshly set to 2 — resolveRound will decrement it on the next Strike.
   // No ramp increment this round.
 
-  return Object.assign({}, s, { combatLog: s.combatLog.concat(log) });
+  return Object.assign({}, s, { combatLog: s.combatLog.concat(log), combatRound: thingRound + 1 });
 }

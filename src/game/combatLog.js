@@ -3,46 +3,46 @@ const LOG_POOLS = {
   // ─── Generic combat ───────────────────────────────────────────────────────
 
   combat_start: [
-    ({ enemy }) => `The ${enemy} notices you. This is unfortunate.`,
-    ({ enemy }) => `A ${enemy} bars your path. It looks unfriendly.`,
-    ({ enemy }) => `You encounter a ${enemy}. It does not seem pleased.`,
-    ({ enemy }) => `The ${enemy} turns. It has been waiting.`,
-    ({ enemy }) => `A ${enemy} steps into the torchlight. Neither of you wanted this.`,
+    ({ enemy }) => `${enemy} notices you. This is unfortunate.`,
+    ({ enemy }) => `${enemy} bars your path. It looks unfriendly.`,
+    ({ enemy }) => `You encounter ${enemy}. Not pleased to see you.`,
+    ({ enemy }) => `${enemy} turns. It has been waiting.`,
+    ({ enemy }) => `${enemy} steps into the torchlight. Neither of you wanted this.`,
   ],
 
   player_hit: [
-    ({ enemy, damage }) => `You hit the ${enemy} for ${damage} damage. It's unimpressed.`,
-    ({ enemy, damage }) => `You strike the ${enemy}. ${damage} damage. Progress, technically.`,
-    ({ enemy, damage }) => `Your attack lands. ${damage} to the ${enemy}.`,
-    ({ enemy, damage }) => `${damage} damage. The ${enemy} takes note. Unfavorably.`,
-    ({ enemy, damage }) => `The ${enemy} staggers. ${damage} damage dealt.`,
-    ({ enemy, damage }) => `You swing. ${damage} damage to the ${enemy}. Neither of you are happy about this.`,
+    ({ enemy, damage }) => `You hit ${enemy} for ${damage} damage. Unimpressed.`,
+    ({ enemy, damage }) => `You strike ${enemy}. ${damage} damage. Progress, technically.`,
+    ({ enemy, damage }) => `Your attack lands. ${damage} to ${enemy}.`,
+    ({ enemy, damage }) => `${damage} damage. ${enemy} takes note. Unfavorably.`,
+    ({ enemy, damage }) => `${enemy} staggers. ${damage} damage dealt.`,
+    ({ enemy, damage }) => `You swing. ${damage} damage to ${enemy}. Neither of you are happy about this.`,
   ],
 
   player_spell_hit: [
-    ({ enemy, damage }) => `Spell-enhanced blow! ${damage} damage to the ${enemy}.`,
-    ({ enemy, damage }) => `The ${enemy} takes ${damage} damage. The spell crackles impressively.`,
-    ({ enemy, damage }) => `Mana discharged. ${damage} damage to the ${enemy}. Worth it.`,
+    ({ enemy, damage }) => `Spell-enhanced blow! ${damage} damage to ${enemy}.`,
+    ({ enemy, damage }) => `${enemy} takes ${damage} damage. The spell crackles impressively.`,
+    ({ enemy, damage }) => `Mana discharged. ${damage} damage to ${enemy}. Worth it.`,
   ],
 
   enemy_hit: [
-    ({ enemy, damage }) => `The ${enemy} hits you for ${damage} damage.`,
-    ({ enemy, damage }) => `${damage} damage from the ${enemy}. That'll leave a mark.`,
-    ({ enemy, damage }) => `Ouch. The ${enemy} deals ${damage} damage. Unpleasant.`,
-    ({ enemy, damage }) => `The ${enemy} connects. ${damage} damage. You were not ready.`,
-    ({ enemy, damage }) => `${damage} damage taken from the ${enemy}. This is going poorly.`,
+    ({ enemy, damage }) => `${enemy} hits you for ${damage} damage.`,
+    ({ enemy, damage }) => `${damage} damage from ${enemy}. That'll leave a mark.`,
+    ({ enemy, damage }) => `Ouch. ${enemy} deals ${damage} damage. Unpleasant.`,
+    ({ enemy, damage }) => `${enemy} connects. ${damage} damage. You were not ready.`,
+    ({ enemy, damage }) => `${damage} damage taken from ${enemy}. This is going poorly.`,
   ],
 
   player_dodge: [
-    ({ enemy }) => `You dodge the ${enemy}'s attack. Mostly by falling over.`,
-    ({ enemy }) => `The ${enemy} misses. You pretend this was intentional.`,
-    ({ enemy }) => `Somehow, you avoid it. The ${enemy} is annoyed.`,
+    ({ enemy }) => `You dodge ${enemy}'s attack. Mostly by falling over.`,
+    ({ enemy }) => `${enemy} misses. You pretend this was intentional.`,
+    ({ enemy }) => `Somehow, you avoid it. ${enemy} is annoyed.`,
   ],
 
   enemy_dodge: [
-    ({ enemy }) => `The ${enemy} sidesteps your attack. Smug about it.`,
-    ({ enemy }) => `Your attack misses the ${enemy}. Embarrassing.`,
-    ({ enemy }) => `It moves before you connect. The ${enemy} is faster than it looks.`,
+    ({ enemy }) => `${enemy} sidesteps your attack. Smug about it.`,
+    ({ enemy }) => `Your attack misses ${enemy}. Embarrassing.`,
+    ({ enemy }) => `It moves before you connect. ${enemy} is faster than it looks.`,
   ],
 
   shield_absorb_player: [
@@ -57,16 +57,16 @@ const LOG_POOLS = {
   ],
 
   combat_end: [
-    ({ enemy }) => `The ${enemy} collapses. You feel briefly victorious.`,
-    ({ enemy }) => `The ${enemy} is defeated. The dungeon is quiet for a moment.`,
+    ({ enemy }) => `${enemy} collapses. You feel briefly victorious.`,
+    ({ enemy }) => `${enemy} is defeated. The dungeon is quiet for a moment.`,
     ({ enemy }) => `You stand over the fallen ${enemy}. The dungeon doesn't care.`,
-    ({ enemy }) => `The ${enemy} goes down. Another obstacle cleared. Temporarily.`,
+    ({ enemy }) => `${enemy} goes down. Another obstacle cleared. Temporarily.`,
   ],
 
   boss_defeated: [
-    ({ enemy, depth }) => `The ${enemy} falls. The door ahead creaks open. Depth: ${depth}.`,
+    ({ enemy, depth }) => `${enemy} falls. The door ahead creaks open. Depth: ${depth}.`,
     ({ enemy, depth }) => `${enemy} is done. You descend. Depth ${depth}.`,
-    ({ enemy, depth }) => `The ${enemy} is defeated. The dungeon deepens. Depth ${depth}.`,
+    ({ enemy, depth }) => `${enemy} is defeated. The dungeon deepens. Depth ${depth}.`,
   ],
 
   depth_hp_gain: [
@@ -82,9 +82,9 @@ const LOG_POOLS = {
   ],
 
   poison_tick_enemy: [
-    ({ enemy }) => `Poison eats at the ${enemy}. -1 HP.`,
-    ({ enemy }) => `The ${enemy} looks poorly. The poison is working.`,
-    ({ enemy }) => `The ${enemy} writhes. Poison taking hold.`,
+    ({ enemy }) => `Poison eats at ${enemy}. -1 HP.`,
+    ({ enemy }) => `${enemy} looks poorly. The poison is working.`,
+    ({ enemy }) => `${enemy} writhes. Poison taking hold.`,
   ],
 
   fear_active: [
@@ -100,9 +100,9 @@ const LOG_POOLS = {
   ],
 
   dark_magic_skip_enemy: [
-    ({ enemy }) => `Dark magic scrambles the ${enemy}'s mind. It loses its turn.`,
-    ({ enemy }) => `The ${enemy} stares blankly. Dark magic claimed its turn.`,
-    ({ enemy }) => `The ${enemy} hesitates. Dark magic is doing something awful to it.`,
+    ({ enemy }) => `Dark magic scrambles ${enemy}'s mind. It loses its turn.`,
+    ({ enemy }) => `${enemy} stares blankly. Dark magic claimed its turn.`,
+    ({ enemy }) => `${enemy} hesitates. Dark magic is doing something awful to it.`,
   ],
 
   double_attack: [
@@ -119,9 +119,9 @@ const LOG_POOLS = {
   ],
 
   rest_ambush: [
-    ({ enemy }) => `Something stirs in the dark. A ${enemy} attacks while you rest!`,
-    ({ enemy }) => `Your nap is rudely interrupted by a ${enemy}. It goes first.`,
-    ({ enemy }) => `The ${enemy} found you. Resting here was a mistake.`,
+    ({ enemy }) => `Something stirs in the dark. ${enemy} attacks while you rest!`,
+    ({ enemy }) => `Your nap is rudely interrupted by ${enemy}. It goes first.`,
+    ({ enemy }) => `${enemy} found you. Resting here was a mistake.`,
   ],
 
   death: [

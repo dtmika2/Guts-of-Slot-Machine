@@ -200,13 +200,14 @@ function resolveRound(state, opts) {
 
   // Invisibility: player gets a free surprise strike — enemy does not retaliate this round
   if (state.player.buffs.invisibilityActive) {
+    var invRound = state.combatRound || 0;
     var s_inv = Object.assign({}, state, {
       player: Object.assign({}, state.player, {
         buffs: Object.assign({}, state.player.buffs, { invisibilityActive: false }),
       }),
       isAmbush: false,
     });
-    var log_inv = [logEntry('invisibility_strike', {})];
+    var log_inv = [{ type: 'round_divider', round: invRound }, logEntry('invisibility_strike', {})];
     if (_hasDebuff(s_inv.playerDebuffs, 'poison')) {
       s_inv = Object.assign({}, s_inv, { player: Object.assign({}, s_inv.player, { hp: Math.max(0, s_inv.player.hp - 1) }) });
       log_inv.push(logEntry('poison_tick_player', { damage: 1 }));
@@ -219,7 +220,7 @@ function resolveRound(state, opts) {
     s_inv = pt_inv.state;
     log_inv = log_inv.concat(pt_inv.log);
     if (s_inv.currentEnemy.hp <= 0) return _combatVictory(s_inv, log_inv);
-    return Object.assign({}, s_inv, { combatLog: s_inv.combatLog.concat(log_inv) });
+    return Object.assign({}, s_inv, { combatLog: s_inv.combatLog.concat(log_inv), combatRound: invRound + 1 });
   }
 
   // Ambush: enemy gets one free attack before the player's first turn
@@ -227,7 +228,7 @@ function resolveRound(state, opts) {
     var s0 = Object.assign({}, state, { isAmbush: false });
     var et0 = _resolveEnemyTurn(s0);
     s0 = et0.state;
-    var log0 = et0.log;
+    var log0 = [{ type: 'round_divider', round: 'ambush' }].concat(et0.log);
     if (s0.player.hp <= 0) {
       log0.push(logEntry('death', {}));
       return Object.assign({}, s0, { combatLog: s0.combatLog.concat(log0), phase: 'game_over' });
@@ -236,7 +237,8 @@ function resolveRound(state, opts) {
   }
 
   var s = Object.assign({}, state);
-  var log = [];
+  var curRound = s.combatRound || 0;
+  var log = [{ type: 'round_divider', round: curRound }];
 
   // Player poison tick
   if (_hasDebuff(s.playerDebuffs, 'poison')) {
@@ -285,7 +287,7 @@ function resolveRound(state, opts) {
     }
   }
 
-  return Object.assign({}, s, { combatLog: s.combatLog.concat(log) });
+  return Object.assign({}, s, { combatLog: s.combatLog.concat(log), combatRound: curRound + 1 });
 }
 
 function clearCombatDebuffs(state) {

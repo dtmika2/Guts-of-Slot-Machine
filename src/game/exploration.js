@@ -199,6 +199,7 @@ function resolveExploreCommit(state) {
     playerDebuffs: [],
     enemyDebuffs: [],
     isAmbush: false,
+    combatRound: 0,
     combatSource: 'explore',
   });
 }
@@ -237,6 +238,7 @@ function resolveRest(state) {
       playerDebuffs: [],
       enemyDebuffs: [],
       isAmbush: true,
+      combatRound: 0,
       consecutiveRests: 0,
       bodybuilderNextRestPenalty: false,
       combatSource: 'rest',

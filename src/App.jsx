@@ -340,6 +340,7 @@ function App() {
   var exploreOutcome    = state.exploreOutcome;
   var exploreRevealText = state.exploreRevealText;
   var consecutiveRests  = state.consecutiveRests;
+  var isAmbush          = state.isAmbush;
 
   // ─── Music ─────────────────────────────────────────────────────────────────
   var audioA     = React.useRef(new Audio());
@@ -765,6 +766,7 @@ function App() {
             weaponBuff={player.equipment && player.equipment.weaponBuff}
             bossOverlay={bossOverlay}
             onDecide={function(key) { dispatch({ type: key }); }}
+            isAmbush={isAmbush}
             onAttack={!bossOverlay ? function() { dispatch({ type: 'ATTACK' }); } : null}
           />
         </div>

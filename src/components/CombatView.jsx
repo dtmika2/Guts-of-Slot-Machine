@@ -18,7 +18,7 @@ function enemyDebuffLabel(type, wb) {
 
 // bossOverlay: { title, subtitle, options } — when present, DecisionOverlay covers the image
 // and its title/subtitle appear in the combat header instead of inside the overlay.
-function CombatView({ enemy, isBoss, bossState, enemyDebuffs, weaponBuff, combatLog, bossOverlay, onDecide, onAttack }) {
+function CombatView({ enemy, isBoss, bossState, enemyDebuffs, weaponBuff, combatLog, bossOverlay, isAmbush, onDecide, onAttack }) {
   if (!enemy) return null;
 
   const hpHidden = enemy.id === 'thing' && isBoss && !(bossState && bossState.hpRevealed);
@@ -155,7 +155,7 @@ function CombatView({ enemy, isBoss, bossState, enemyDebuffs, weaponBuff, combat
           onMouseEnter={function(e) { e.currentTarget.style.background = 'rgba(100, 20, 20, 0.85)'; }}
           onMouseLeave={function(e) { e.currentTarget.style.background = 'rgba(74, 12, 12, 0.72)'; }}
         >
-          ⚔ ATTACK
+          {isAmbush ? '⚡ WAKE UP' : '⚔ ATTACK'}
         </button>
       )}
 
