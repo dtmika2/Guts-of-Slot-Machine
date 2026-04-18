@@ -260,6 +260,93 @@ var CorridorImage = React.forwardRef(function CorridorImage({ step }, ref) {
   );
 });
 
+// ── WitnessTransition ────────────────────────────────────────────────────────
+// 3-second canvas transition: corridor image with oscillating threshold for 2 s,
+// then witness image with threshold fading out over 1 s, then calls onComplete().
+// Threshold effect: per-pixel luminance vs. a sweeping cutoff → dramatic stencil pulse.
+
+function drawFrameThreshold(canvas, img, threshold, strength) {
+  var ctx = canvas.getContext('2d');
+  drawContained(ctx, img, canvas.width, canvas.height);
+  if (strength < 0.01) return;
+  var id  = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  var d   = id.data;
+  for (var i = 0; i < d.length; i += 4) {
+    var lum = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+    var v   = lum > threshold ? 215 : 12;
+    d[i]     = Math.round(d[i]     * (1 - strength) + v * strength);
+    d[i + 1] = Math.round(d[i + 1] * (1 - strength) + v * strength);
+    d[i + 2] = Math.round(d[i + 2] * (1 - strength) + v * strength);
+  }
+  ctx.putImageData(id, 0, 0);
+}
+
+function WitnessTransition({ lastStep, witnessSrc, onComplete }) {
+  var canvasRef = React.useRef(null);
+  var rafRef    = React.useRef(null);
+  var doneRef   = React.useRef(false);
+
+  React.useEffect(function() {
+    var canvas = canvasRef.current;
+    if (!canvas || doneRef.current) return;
+
+    sizeToContainer(canvas);
+
+    var fromSrc  = corridorSrc(lastStep);
+    var fromImg  = new Image();
+    var toImg    = new Image();
+    var loaded   = 0;
+
+    function onBothLoaded() {
+      loaded++;
+      if (loaded < 2) return;
+
+      var PHASE1 = 2000; // corridor threshold oscillation
+      var PHASE2 = 1000; // witness threshold fade-out
+      var t0 = null;
+
+      function tick(ts) {
+        if (!t0) t0 = ts;
+        var el = ts - t0;
+
+        if (el < PHASE1) {
+          // 3 full oscillation cycles on the corridor image
+          var p1       = el / PHASE1;
+          var threshold = 0.5 + 0.32 * Math.sin(p1 * 3 * Math.PI * 2);
+          drawFrameThreshold(canvas, fromImg, threshold, 1.0);
+        } else if (el < PHASE1 + PHASE2) {
+          // 1.5 cycles on the witness image, effect fades to clean
+          var p2        = (el - PHASE1) / PHASE2;
+          var threshold2 = 0.5 + 0.32 * Math.sin(p2 * 1.5 * Math.PI * 2);
+          var strength   = 1 - p2;
+          drawFrameThreshold(canvas, toImg, threshold2, strength);
+        } else {
+          drawFrame(canvas, toImg, null, 0);
+          rafRef.current = null;
+          if (!doneRef.current) { doneRef.current = true; onComplete(); }
+          return;
+        }
+        rafRef.current = requestAnimationFrame(tick);
+      }
+      rafRef.current = requestAnimationFrame(tick);
+    }
+
+    fromImg.onload = onBothLoaded;
+    toImg.onload   = onBothLoaded;
+    fromImg.src    = fromSrc;
+    toImg.src      = witnessSrc;
+
+    return function() {
+      if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = null; }
+    };
+  }, []);
+
+  return (
+    <canvas id="witness-transition-canvas" ref={canvasRef}
+      style={{ display: 'block', width: '100%', height: '100%' }} />
+  );
+}
+
 // ── OutcomeTransition ─────────────────────────────────────────────────────────
 // Auto-advancing 2-second transition; calls onComplete() when finished.
 

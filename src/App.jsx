@@ -248,6 +248,50 @@ var MUSIC_TRACKS = [
   'Assets/Music/Reality is twisting.mp3',
 ];
 
+function WitnessScreen({ witness, isToggleOff, lastExploreStep, onRespond }) {
+  var _rev = React.useState(false);
+  var revealed    = _rev[0];
+  var setRevealed = _rev[1];
+
+  var options = [
+    {
+      key: 'accept',
+      icon: isToggleOff ? '🔓' : '🤝',
+      label: isToggleOff ? 'Turn it off' : 'Accept',
+      description: isToggleOff ? 'Revoke the deal. Effects removed.' : witness.upside,
+    },
+    {
+      key: 'decline',
+      icon: isToggleOff ? '🔒' : '🚶',
+      label: isToggleOff ? 'Keep it' : 'Decline',
+      description: isToggleOff ? 'The deal stands. Move on.' : witness.downside,
+    },
+  ];
+
+  if (!revealed) {
+    return (
+      <div id="witness-transition-wrap" style={{ flex: 1, position: 'relative', overflow: 'hidden', minHeight: 0 }}>
+        <WitnessTransition
+          lastStep={lastExploreStep}
+          witnessSrc={witness.image}
+          onComplete={function() { setRevealed(true); }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <SceneImage src={witness.image}>
+      <DecisionOverlay
+        title={witness.name}
+        subtitle={isToggleOff ? 'You\'ve met before. The deal holds — unless you\'d rather walk it back.' : witness.offer}
+        options={options}
+        onDecide={function(key) { onRespond(key === 'accept'); }}
+      />
+    </SceneImage>
+  );
+}
+
 function App() {
   var _ref = React.useReducer(gameReducer, initialState);
   var state = _ref[0];
@@ -699,107 +743,18 @@ function App() {
   // --- WITNESS ENCOUNTER ---
   if (phase === 'witness') {
     var w = state.pendingWitness;
-    var wasEncountered = (state.witnessesEncountered || []).indexOf(w.id) !== -1;
-    var isEffectActive = state.witnessEffects && state.witnessEffects[w.id];
-    var isToggleOff = wasEncountered && isEffectActive;
+    var wasEncounteredW = (state.witnessesEncountered || []).indexOf(w.id) !== -1;
+    var isEffectActiveW = state.witnessEffects && state.witnessEffects[w.id];
+    var isToggleOff = wasEncounteredW && isEffectActiveW;
     return (
       <div id="app-shell" style={appShell}>
         <StatBar player={player} depth={depth} coins={coins} playerDebuffs={playerDebuffs} />
-        <div id="phase-witness" style={{
-          flex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 22,
-          padding: '28px 36px',
-          animation: 'witnessReveal 0.65s ease-out',
-        }}>
-          <div id="witness-portrait" style={{
-            width: 170,
-            height: 170,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            border: '1px solid #2a2a2a',
-            borderRadius: 8,
-            overflow: 'hidden',
-            background: '#0a0a0a',
-          }}>
-            <img
-              src={w.image}
-              alt={w.name}
-              style={{ width: '100%', height: '100%', objectFit: 'contain', imageRendering: 'pixelated' }}
-            />
-          </div>
-          <div id="witness-name" style={{
-            color: '#c9921a',
-            fontSize: 16,
-            fontFamily: 'Georgia, serif',
-            textAlign: 'center',
-            letterSpacing: 1,
-          }}>
-            {w.name}
-          </div>
-          <div id="witness-offer" style={{
-            color: '#888',
-            fontSize: 13,
-            fontStyle: 'italic',
-            textAlign: 'center',
-            maxWidth: 370,
-            lineHeight: 1.9,
-          }}>
-            {isToggleOff
-              ? 'You\'ve met before. The deal still holds — unless you\'d rather walk it back.'
-              : w.offer}
-          </div>
-          {!isToggleOff && (
-            <div id="witness-tradeoff" style={{ display: 'flex', gap: 24, fontSize: 11, letterSpacing: 1 }}>
-              <div style={{ color: '#4a8a4a' }}>↑ {w.upside}</div>
-              <div style={{ color: '#8a3a3a' }}>↓ {w.downside}</div>
-            </div>
-          )}
-          <div id="witness-actions" style={{ display: 'flex', gap: 14, marginTop: 6 }}>
-            <button
-              id="btn-witness-accept"
-              onClick={function() { dispatch({ type: 'WITNESS_RESPOND', accepted: true }); }}
-              style={{
-                padding: '11px 28px',
-                background: '#0e2030',
-                color: '#88ccff',
-                border: '1px solid #1a5a9a',
-                borderRadius: 6,
-                fontSize: 13,
-                cursor: 'pointer',
-                letterSpacing: 1,
-                fontFamily: 'inherit',
-              }}
-              onMouseEnter={function(e) { e.currentTarget.style.background = '#142838'; }}
-              onMouseLeave={function(e) { e.currentTarget.style.background = '#0e2030'; }}
-            >
-              {isToggleOff ? 'Turn it off' : 'Accept'}
-            </button>
-            <button
-              id="btn-witness-decline"
-              onClick={function() { dispatch({ type: 'WITNESS_RESPOND', accepted: false }); }}
-              style={{
-                padding: '11px 28px',
-                background: '#1a1a1a',
-                color: '#666',
-                border: '1px solid #2a2a2a',
-                borderRadius: 6,
-                fontSize: 13,
-                cursor: 'pointer',
-                letterSpacing: 1,
-                fontFamily: 'inherit',
-              }}
-              onMouseEnter={function(e) { e.currentTarget.style.background = '#222'; e.currentTarget.style.color = '#888'; }}
-              onMouseLeave={function(e) { e.currentTarget.style.background = '#1a1a1a'; e.currentTarget.style.color = '#666'; }}
-            >
-              {isToggleOff ? 'Keep it' : 'Decline'}
-            </button>
-          </div>
-        </div>
+        <WitnessScreen
+          witness={w}
+          isToggleOff={isToggleOff}
+          lastExploreStep={exploreStep - 1}
+          onRespond={function(accepted) { dispatch({ type: 'WITNESS_RESPOND', accepted: accepted }); }}
+        />
       </div>
     );
   }
