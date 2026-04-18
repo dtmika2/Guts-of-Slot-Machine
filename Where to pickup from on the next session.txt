@@ -3,14 +3,26 @@ The amount scales with depth. So chest on depth 0 will give less than chest on d
 
 Funny coments at the end of the game like - you are dead, but your nice will inherit the fortune, thanks to your dungeon crawling.
 
-The rest chance of abush should reset after the rest ambus aswell. 
-
 New items/stat ideas - dexterity higher = lower chance of triggering trap in hidden chest department.
 
 
 Include the debuff states on enemy description to see it is under it influence and variate the buff/debuff description based on wether it is applied on enemy or player (fe. take +50% damage is unclear - if used everywhere, it should state - affected being takes +50% danage).
 
-Is the debuff broken? I had fire buff of tier C from an item and first damage i delt was 7 and second damage was also 7. 
-
-
 The rest enemies are too strong.
+
+
+
+
+
+
+New Witness system - on exploring, there is 5% chance to find a dungeon witness - a non-hostile creature who inhabits the dungeon. These creatures give player an offer - it has an upside aswell as downside. The image assets are already prepared in the fodler. If you find the same creature again, he can offer you to turn off the bonus if taken previously. Also apply some visul effect for transtition for finding a Witness.
+
+Creatures: The Iron Giant - offer: + 2 to damage if any weapon is carried (it is applied even in future if weapon is found). All enemies have a 20% chance to apply fear debuff on attacks. 
+
+Slimy Perverted Lawyer - offer: Will provide player with a disarm kit, making the odds of looting extra chest compartment higher by 10%. All exploration creatures have +1 base health.
+
+The Knowlagable Lich - offer: Will teach you how to be silent - rest grows ambus chance grows by 8% instead of 10. The fountain drains one more mana if drained.
+
+The Terrible Body-builder - offer: If you don't drink from the fountain, you gain +2 armor (walking away like a chad makes you grow some muscle armor). Drinking from the fountain makes the next rest ambus rate 10% higher (this resets on any kind of ambush reset) 
+
+Big Headed boy no one likes - offer: Invisibility spell costs only 1 mana. The normal spell gives 120% bonus only instead of 150%.
