@@ -71,6 +71,14 @@ action_select → (Rest) → ambush check → [combat] → action_select
 - Bottom: action buttons or combat log + Attack button
 - Decision overlays: full-screen semi-transparent split (50/50 for 2 options), force-covering the screen
 
+### Balance Constraint: Boss Survivability
+
+**Non-negotiable rule:** A player with no equipment (5 base damage, starting HP for the current depth) must always be able to kill every boss before dying, assuming the player attacks first each round and both sides deal flat damage every round.
+
+The check: `ceil(bossHP / 5) < ceil(playerHP / bossDmg)` must hold for every boss at every depth. If it fails for even one boss at a given depth, the scaling is broken.
+
+When adjusting boss HP or damage multipliers, run this check mentally before committing. High-HP, low-damage bosses (e.g. the Moose) are the most likely to fail it on the HP side — a boss multiplier that increases HP beyond ~1.0× of the explore variant will push high-baseHP enemies into unwinnable territory at mid/high depths even with weapons. Boss HP multipliers above 1.0× require careful per-enemy verification.
+
 ### Suggested Build Order
 
 1. **Phase 1:** Layout + stat bars + action buttons + basic combat loop + one enemy + death screen
