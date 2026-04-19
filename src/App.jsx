@@ -139,7 +139,7 @@ function getBossDecisionOverlayProps(enemy, bossState) {
       title: 'The Imp produces a coin.',
       subtitle: streakLabel + '. 3 wins: Imp surrenders. 3 losses: Imp fully heals.',
       options: [
-        { key: 'BOSS_IMP_FLIP', icon: '🪙', label: 'Flip the coin',       description: '50%: you deal double damage. 50%: Imp deals double damage.' },
+        { key: 'BOSS_IMP_FLIP', icon: '📀', label: 'Flip the coin',       description: '50%: you deal double damage. 50%: Imp deals double damage.' },
         { key: 'ATTACK',        icon: '⚔', label: "Don't press your luck", description: 'Normal attack, no multiplier. Your streak resets.' },
       ],
     };
