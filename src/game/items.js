@@ -3,33 +3,33 @@
 var ITEM_DATA = {
   weapon: [
     { name: 'Shovel',             tier: 'A', slot: 'weapon',      bonusDamage: 2 },
-    { name: 'Rusty Sword',        tier: 'B', slot: 'weapon',      bonusDamage: 4 },
-    { name: 'War Hammer',         tier: 'C', slot: 'weapon',      bonusDamage: 7 },
-    { name: 'Obsidian Greataxe',  tier: 'D', slot: 'weapon',      bonusDamage: 11 },
+    { name: 'Weak Hammer',        tier: 'B', slot: 'weapon',      bonusDamage: 4 },
+    { name: 'Chipped Blade',         tier: 'C', slot: 'weapon',      bonusDamage: 7 },
+    { name: 'Berserker Greataxe',  tier: 'D', slot: 'weapon',      bonusDamage: 11 },
   ],
   gloves: [
-    { name: 'Bandages',           tier: 'A', slot: 'gloves',      doubleAttackChance: 0.10 },
-    { name: 'Leather Gloves',     tier: 'B', slot: 'gloves',      doubleAttackChance: 0.18 },
-    { name: 'Gauntlets of Fury',  tier: 'C', slot: 'gloves',      doubleAttackChance: 0.28 },
-    { name: 'Berserker Wraps',    tier: 'D', slot: 'gloves',      doubleAttackChance: 0.40 },
+    { name: 'Boxer Gloves',           tier: 'A', slot: 'gloves',      doubleAttackChance: 0.10 },
+    { name: 'Biker Agile Gloves',     tier: 'B', slot: 'gloves',      doubleAttackChance: 0.18 },
+    { name: 'Skinned Hands',  tier: 'C', slot: 'gloves',      doubleAttackChance: 0.28 },
+    { name: 'Bandages of a dead man',    tier: 'D', slot: 'gloves',      doubleAttackChance: 0.40 },
   ],
   shield: [
     { name: "Skeleton's Ribcage", tier: 'A', slot: 'shield',      shieldPoints: 5 },
     { name: 'Turtle Shell',       tier: 'B', slot: 'shield',      shieldPoints: 8 },
-    { name: 'Tower Shield',       tier: 'C', slot: 'shield',      shieldPoints: 13 },
+    { name: 'Reliable Iron Shield',       tier: 'C', slot: 'shield',      shieldPoints: 13 },
     { name: 'Dragon Scale Aegis', tier: 'D', slot: 'shield',      shieldPoints: 20 },
   ],
   talisman: [
-    { name: 'Obsidian Crystal',   tier: 'A', slot: 'talisman',    manaPerDamage: 20 },
-    { name: 'Amber Pendant',      tier: 'B', slot: 'talisman',    manaPerDamage: 14 },
-    { name: 'Void Shard',         tier: 'C', slot: 'talisman',    manaPerDamage: 9 },
+    { name: 'Half Empty Booze',   tier: 'A', slot: 'talisman',    manaPerDamage: 20 },
+    { name: 'Obsidian Crystal',      tier: 'B', slot: 'talisman',    manaPerDamage: 14 },
+    { name: 'Tooth Necklace',         tier: 'C', slot: 'talisman',    manaPerDamage: 9 },
     { name: 'Eye of the Abyss',   tier: 'D', slot: 'talisman',    manaPerDamage: 5 },
   ],
   shoes: [
     { name: 'Sandals',            tier: 'A', slot: 'shoes',       dodgeChance: 0.10 },
-    { name: 'Leather Boots',      tier: 'B', slot: 'shoes',       dodgeChance: 0.16 },
-    { name: 'Shadow Steps',       tier: 'C', slot: 'shoes',       dodgeChance: 0.24 },
-    { name: 'Phantom Treads',     tier: 'D', slot: 'shoes',       dodgeChance: 0.35 },
+    { name: 'Sneakers',      tier: 'B', slot: 'shoes',       dodgeChance: 0.16 },
+    { name: "Cowboy 'Yeehaa' boots",       tier: 'C', slot: 'shoes',       dodgeChance: 0.24 },
+    { name: 'Roller skates',     tier: 'D', slot: 'shoes',       dodgeChance: 0.35 },
   ],
   weaponBuff: [
     // poison — debuffStrength = HP lost by enemy per round
