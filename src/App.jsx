@@ -568,7 +568,7 @@ function App() {
           {lootedItems.length > 0 && (
             <div id="loot-reveal-items" style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center' }}>
               {lootedItems.map(function(it, i) {
-                var imgSrc = SLOT_IMAGES[it.slot];
+                var imgSrc = it.image ? it.image : SLOT_IMAGES[it.slot];
                 return (
                   <div key={i} id={'loot-reveal-item-' + i} style={{
                     position: 'relative',

@@ -2,34 +2,34 @@
 
 var ITEM_DATA = {
   weapon: [
-    { name: 'Shovel',             tier: 'A', slot: 'weapon',      bonusDamage: 2 },
-    { name: 'Weak Hammer',        tier: 'B', slot: 'weapon',      bonusDamage: 4 },
-    { name: 'Chipped Blade',         tier: 'C', slot: 'weapon',      bonusDamage: 7 },
-    { name: 'Berserker Greataxe',  tier: 'D', slot: 'weapon',      bonusDamage: 11 },
+    { name: 'Shovel',             tier: 'A', slot: 'weapon', bonusDamage: 2,  image: 'Assets/Loot/Shovel.png' },
+    { name: 'Weak Hammer',        tier: 'B', slot: 'weapon', bonusDamage: 4,  image: 'Assets/Loot/Weak Hammer.png' },
+    { name: 'Chipped Blade',      tier: 'C', slot: 'weapon', bonusDamage: 7,  image: 'Assets/Loot/Chipped Blade.png' },
+    { name: 'Berserker Greataxe', tier: 'D', slot: 'weapon', bonusDamage: 11, image: 'Assets/Loot/Berserker Greataxe.png' },
   ],
   gloves: [
-    { name: 'Boxer Gloves',           tier: 'A', slot: 'gloves',      doubleAttackChance: 0.10 },
-    { name: 'Biker Agile Gloves',     tier: 'B', slot: 'gloves',      doubleAttackChance: 0.18 },
-    { name: 'Skinned Hands',  tier: 'C', slot: 'gloves',      doubleAttackChance: 0.28 },
-    { name: 'Bandages of a dead man',    tier: 'D', slot: 'gloves',      doubleAttackChance: 0.40 },
+    { name: 'Boxer Gloves',           tier: 'A', slot: 'gloves', doubleAttackChance: 0.10, image: 'Assets/Loot/Boxer Gloves.png' },
+    { name: 'Biker Agile Gloves',     tier: 'B', slot: 'gloves', doubleAttackChance: 0.18, image: 'Assets/Loot/Biker Agile Gloves.png' },
+    { name: 'Skinned Hands',          tier: 'C', slot: 'gloves', doubleAttackChance: 0.28, image: 'Assets/Loot/Skinned Hands.png' },
+    { name: 'Bandages of a dead man', tier: 'D', slot: 'gloves', doubleAttackChance: 0.40, image: 'Assets/Loot/Bandages of a Dead Man.png' },
   ],
   shield: [
-    { name: "Skeleton's Ribcage", tier: 'A', slot: 'shield',      shieldPoints: 5 },
-    { name: 'Turtle Shell',       tier: 'B', slot: 'shield',      shieldPoints: 8 },
-    { name: 'Reliable Iron Shield',       tier: 'C', slot: 'shield',      shieldPoints: 13 },
-    { name: 'Dragon Scale Aegis', tier: 'D', slot: 'shield',      shieldPoints: 20 },
+    { name: "Skeleton's Ribcage",  tier: 'A', slot: 'shield', shieldPoints: 5,  image: 'Assets/Loot/Skeletons Ribcage.png' },
+    { name: 'Turtle Shell',        tier: 'B', slot: 'shield', shieldPoints: 8,  image: 'Assets/Loot/Turtle Shell.png' },
+    { name: 'Reliable Iron Shield',tier: 'C', slot: 'shield', shieldPoints: 13, image: 'Assets/Loot/Reliable Iron Shield.png' },
+    { name: 'Dragon Scale Aegis',  tier: 'D', slot: 'shield', shieldPoints: 20, image: 'Assets/Loot/Dragon Scale Aegis.png' },
   ],
   talisman: [
-    { name: 'Half Empty Booze',   tier: 'A', slot: 'talisman',    manaPerDamage: 20 },
-    { name: 'Obsidian Crystal',      tier: 'B', slot: 'talisman',    manaPerDamage: 14 },
-    { name: 'Tooth Necklace',         tier: 'C', slot: 'talisman',    manaPerDamage: 9 },
-    { name: 'Eye of the Abyss',   tier: 'D', slot: 'talisman',    manaPerDamage: 5 },
+    { name: 'Half Empty Booze', tier: 'A', slot: 'talisman', manaPerDamage: 20, image: 'Assets/Loot/Half Empty Booze.png' },
+    { name: 'Obsidian Crystal', tier: 'B', slot: 'talisman', manaPerDamage: 14, image: 'Assets/Loot/Obsidian Crystal.png' },
+    { name: 'Tooth Necklace',   tier: 'C', slot: 'talisman', manaPerDamage: 9,  image: 'Assets/Loot/Tooth Necklace.png' },
+    { name: 'Eye of the Abyss', tier: 'D', slot: 'talisman', manaPerDamage: 5,  image: 'Assets/Loot/Eye of the Abyss.png' },
   ],
   shoes: [
-    { name: 'Sandals',            tier: 'A', slot: 'shoes',       dodgeChance: 0.10 },
-    { name: 'Sneakers',      tier: 'B', slot: 'shoes',       dodgeChance: 0.16 },
-    { name: "Cowboy 'Yeehaa' boots",       tier: 'C', slot: 'shoes',       dodgeChance: 0.24 },
-    { name: 'Roller skates',     tier: 'D', slot: 'shoes',       dodgeChance: 0.35 },
+    { name: 'Sandals',                 tier: 'A', slot: 'shoes', dodgeChance: 0.10, image: 'Assets/Loot/Sandals.png' },
+    { name: 'Sneakers',                tier: 'B', slot: 'shoes', dodgeChance: 0.16, image: 'Assets/Loot/Sneakers.png' },
+    { name: "Cowboy 'Yeehaa' boots",   tier: 'C', slot: 'shoes', dodgeChance: 0.24, image: 'Assets/Loot/Cowboy Yeehaa Boots.png' },
+    { name: 'Roller skates',           tier: 'D', slot: 'shoes', dodgeChance: 0.35, image: 'Assets/Loot/Roller Skates.png' },
   ],
   weaponBuff: [
     // poison — debuffStrength = HP lost by enemy per round
@@ -54,10 +54,10 @@ var ITEM_DATA = {
     { name: 'Soul Crusher',       tier: 'D', slot: 'weaponBuff', debuffType: 'fear',      debuffStrength: 0.30 },
   ],
   lightSource: [
-    { name: 'Matches',            tier: 'A', slot: 'lightSource', lootBonus: 0.05 },
-    { name: 'Torch',              tier: 'B', slot: 'lightSource', lootBonus: 0.10 },
-    { name: 'Lantern',            tier: 'C', slot: 'lightSource', lootBonus: 0.20 },
-    { name: 'Lighting Orb',       tier: 'D', slot: 'lightSource', lootBonus: 0.30 },
+    { name: 'Matches',      tier: 'A', slot: 'lightSource', lootBonus: 0.05, image: 'Assets/Loot/Matches.png' },
+    { name: 'Torch',        tier: 'B', slot: 'lightSource', lootBonus: 0.10, image: 'Assets/Loot/Torch.png' },
+    { name: 'Lantern',      tier: 'C', slot: 'lightSource', lootBonus: 0.20, image: 'Assets/Loot/Lantern.png' },
+    { name: 'Lighting Orb', tier: 'D', slot: 'lightSource', lootBonus: 0.30, image: 'Assets/Loot/Lighting Orb.png' },
   ],
 };
 
@@ -124,13 +124,13 @@ function getLootChance(player) {
 
 // Slot → representative image path (used in inventory overlay and loot screen)
 var SLOT_IMAGES = {
-  lightSource: 'Assets/Loot/Item - light.png',
-  weapon:      'Assets/Loot/Item - shovel.png',
-  gloves:      'Assets/Loot/Item - gloves.png',
-  shield:      'Assets/Loot/Item - shield.png',
-  talisman:    'Assets/Loot/Item - helmet.png',
-  weaponBuff:  'Assets/Loot/Item - pouch.png',
-  shoes:       'Assets/Loot/Item - shoes.png',
+  lightSource: 'Assets/Loot/Torch.png',
+  weapon:      'Assets/Loot/Shovel.png',
+  gloves:      'Assets/Loot/Boxer Gloves.png',
+  shield:      'Assets/Loot/Skeletons Ribcage.png',
+  talisman:    'Assets/Loot/Tooth Necklace.png',
+  weaponBuff:  'Assets/Loot/Pouch.png',
+  shoes:       'Assets/Loot/Sandals.png',
 };
 
 // One-line stat description used in UI

@@ -70,7 +70,7 @@ var SLOTS_LAYOUT = [
 
 function SlotSquare({ slotKey, item, emptyIcon, emptyLabel, top, left, rotate }) {
   var filled = !!item;
-  var imgSrc = SLOT_IMAGES[slotKey];
+  var imgSrc = (item && item.image) ? item.image : SLOT_IMAGES[slotKey];
   return (
     <div id={'inventory-slot-' + slotKey} style={{
       position: 'absolute',
