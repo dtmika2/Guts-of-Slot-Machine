@@ -76,44 +76,63 @@ function SlotSquare({ slotKey, item, emptyIcon, emptyLabel, top, left, rotate })
       position: 'absolute',
       top: top,
       left: left,
-      width: 101,
-      height: 72,
-      borderRadius: 6,
-      border: '1px solid ' + (filled ? '#1a4a7a' : '#282828'),
-      background: filled ? 'rgba(14,24,32,0.88)' : 'rgba(14,14,14,0.80)',
-      overflow: 'hidden',
+      transform: 'rotate(' + (rotate || '0deg') + ')',
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
-      justifyContent: 'center',
-      textAlign: 'center',
-      transform: 'rotate(' + (rotate || '0deg') + ')',
+      width: 122,
     }}>
-      {filled ? (
-        <React.Fragment>
-          {imgSrc && (
+      {/* Top card — always visible, image only */}
+      <div style={{
+        width: 122,
+        height: 108,
+        borderRadius: 8,
+        border: '2px solid ' + (filled ? '#c9921a' : '#2a2a2a'),
+        background: filled ? '#0e0e0e' : 'rgba(14,14,14,0.75)',
+        overflow: 'hidden',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0,
+      }}>
+        {filled ? (
+          imgSrc && (
             <img src={imgSrc} alt={slotKey} style={{
-              position: 'absolute',
-              inset: 0,
               width: '100%',
               height: '100%',
-              objectFit: 'contain',
+              objectFit: 'cover',
               imageRendering: 'pixelated',
-              opacity: 0.22,
             }} />
-          )}
-          <div style={{ position: 'relative', zIndex: 1, fontWeight: 'bold', fontSize: 10, color: '#c9921a', fontFamily: 'Georgia, serif', lineHeight: 1.2, padding: '0 4px' }}>
+          )
+        ) : (
+          <React.Fragment>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 24 }}><span className="em">{emptyIcon}</span></div>
+              <div style={{ fontSize: 10, color: '#383838', marginTop: 2 }}>{emptyLabel}</div>
+            </div>
+          </React.Fragment>
+        )}
+      </div>
+
+      {/* Bottom tag — only when item is equipped */}
+      {filled && (
+        <div style={{
+          width: 122,
+          marginTop: 4,
+          borderRadius: 6,
+          border: '2px solid #c9921a',
+          background: 'rgba(10,18,28,0.95)',
+          padding: '6px 10px',
+          textAlign: 'center',
+          flexShrink: 0,
+        }}>
+          <div style={{ fontWeight: 'bold', fontSize: 10, color: '#c9921a', fontFamily: 'Georgia, serif', lineHeight: 1.3 }}>
             {item.name}
           </div>
-          <div style={{ position: 'relative', zIndex: 1, fontSize: 9, color: '#c9921a', lineHeight: 1.2, marginTop: 2 }}>
+          <div style={{ fontSize: 9, color: '#7a6030', lineHeight: 1.3, marginTop: 1 }}>
             {itemStatLine(item)}
           </div>
-        </React.Fragment>
-      ) : (
-        <React.Fragment>
-          <div style={{ fontSize: 22 }}><span className="em">{emptyIcon}</span></div>
-          <div style={{ fontSize: 10, color: '#383838', marginTop: 2 }}>{emptyLabel}</div>
-        </React.Fragment>
+        </div>
       )}
     </div>
   );
@@ -206,7 +225,7 @@ function InventoryOverlay({ equipment, playerBuffs, playerDebuffs, witnessEffect
             backgroundPosition: 'center',
             backgroundColor: '#0e0e0e',
             borderRadius: 8,
-            overflow: 'hidden',
+            overflow: 'visible',
             flexShrink: 0,
           }}>
             {SLOTS_LAYOUT.map(function(slot) {
