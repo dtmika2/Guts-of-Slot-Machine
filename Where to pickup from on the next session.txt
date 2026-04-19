@@ -11,7 +11,82 @@ Include the debuff states on enemy description to see it is under it influence a
 The rest enemies are too strong.
 
 
+Big difficulty rebalance needed. Export tables per depth (with and without equipment - always assume lowest possible equipment tier for a depth, with 5/7 items gained, one item is of higher tier) for exploration enemies, boss enemies, and rest enemies (rest enemies get an extra turn). Render tables from depth 0 to depth 25 with 5 level gaps. Include stat bonuses from equipped items in the calculations. For each depth, create an examplar fight against a goat enemy - assume each round took place and apply buffs from items like gloves, fire buff, and precasted spell for the first round. Save this as a MD called ballancing guide. Include survivability checks. The goal is to asses some way of fiding a ballance for the game where player is niether too weak or too strong. The ideal goal is for the player to be able to kill every enemy if he is at 80% of health at any point of the game. Some situations, where he is between 50% and 80% of health can be lost. but still mostly won. When he is below 25%, it should be very lucky if player wins (dodge applies, gloves applies etc. or using boss abilites like signing papers, multiple lucky coin flips...). So basically, the player should always be ahead in rounds by 2-4 rounds in killing the enemy at full health. If enemy needs to kill the player in 9 rounds, player should by able to kill enemy in 5-7. This allignes with the previous sentiment about health.
 
+Key findings:
+- Once the player accumulates enough loot, they become unstoppable. Item scaling overwhelms enemy scaling.
+- Player HP growth from the depth crossing is too strong relative to boss damage - e.g. 150 HP vs bosses dealing ~5 dmg/round, making fights trivial.
+- Possible fix: depth crossing HP bonus should scale down per depth by HP increments (so it stays meaningful early but doesn't snowball late).
+- Also, the heal from the fountain could be smaller once per 5 depths by 2%, stopping at 20th depth. 
+
+
+
+- Imp Casino Owner is too weak in health - can be killed in two normal attacks, making the coin flip mechanic pointless. No reason to ever flip if you can just attack twice and win.
+- For example moose fight is neatly ballanced, ballance the imp same way:
+  Moose stats at depth 6 (from scaleEnemy):
+  - HP: Math.round(30 * (1 + 0.09×6) * 0.85) = 39
+  - Damage: Math.round((3 + floor(6×0.7)) * 0.65) = Math.round(7 × 0.65) = 5
+
+  ---
+  Your actual fight (limbs first):
+
+  ┌───────┬─────────────────────┬───────────────────────────┬───────────┐
+  │ Round │       Action        │       Moose attack?       │ Dmg taken │
+  ├───────┼─────────────────────┼───────────────────────────┼───────────┤
+  │ 0     │ Limb hit            │ Yes (+ poison applied)    │ 5         │
+  ├───────┼─────────────────────┼───────────────────────────┼───────────┤
+  │ 1     │ Limb hit            │ Yes                       │ 1+5=6     │
+  ├───────┼─────────────────────┼───────────────────────────┼───────────┤
+  │ 2     │ Limb hit            │ Yes                       │ 1+5=6     │
+  ├───────┼─────────────────────┼───────────────────────────┼───────────┤
+  │ 3     │ Limb hit → collapse │ No (collapses this round) │ 1         │
+  ├───────┼─────────────────────┼───────────────────────────┼───────────┤
+  │ 4–11  │ Body attack ×8      │ No (collapsed)            │ 8×1=8     │
+  ├───────┼─────────────────────┼───────────────────────────┼───────────┤
+  │ Total │                     │                           │ 26 damage │
+  └───────┴─────────────────────┴───────────────────────────┴───────────┘
+
+  Moose melee hits: 3. Poison ticks: 11.
+
+  ---
+  Strategy: straight body attacks
+
+  Round order is: poison tick → player attacks → if moose alive → moose attacks.
+
+  ┌───────┬──────────────────┬───────────────┬───────────┐
+  │ Round │ Player dmg total │ Moose attack? │ Dmg taken │
+  ├───────┼──────────────────┼───────────────┼───────────┤
+  │ 0     │ 5 (Moose 34 HP)  │ Yes (+poison) │ 5         │
+  ├───────┼──────────────────┼───────────────┼───────────┤
+  │ 1     │ 10 (29 HP)       │ Yes           │ 1+5=6     │
+  ├───────┼──────────────────┼───────────────┼───────────┤
+  │ 2     │ 15 (24 HP)       │ Yes           │ 1+5=6     │
+  ├───────┼──────────────────┼───────────────┼───────────┤
+  │ 3     │ 20 (19 HP)       │ Yes           │ 1+5=6     │
+  ├───────┼──────────────────┼───────────────┼───────────┤
+  │ 4     │ 25 (14 HP)       │ Yes           │ 1+5=6     │
+  ├───────┼──────────────────┼───────────────┼───────────┤
+  │ 5     │ 30 (9 HP)        │ Yes           │ 1+5=6     │
+  ├───────┼──────────────────┼───────────────┼───────────┤
+  │ 6     │ 35 (4 HP)        │ Yes           │ 1+5=6     │
+  ├───────┼──────────────────┼───────────────┼───────────┤
+  │ 7     │ 40 (dead)        │ No (dead)     │ 1         │
+  ├───────┼──────────────────┼───────────────┼───────────┤
+  │ Total │                  │               │ 42 damage │
+  └───────┴──────────────────┴───────────────┴───────────┘
+
+  Moose melee hits: 7. Poison ticks: 7.
+
+  ---
+  The math:
+
+  Limb strategy saves you 4 melee hits (20 damage) at the cost of 4 extra poison ticks (4 damage). Net: −16 damage.
+
+  Targeting limbs first was the correct play. The poison is a red herring in the decision: yes, it ticks 4 more times with the limb strategy, but eliminating the 5-damage melee for 8+ rounds dwarfs that.
+
+  The one caveat: this assumed perfect luck (4/4 limb hits, 80% chance each). With the expected ~5 limb rounds (one miss on average), you'd take slightly more — around 32 damage — but still well ahead of 42 from pure body.
+
+  TL;DR: Keep targeting limbs first. Every round the Moose can't attack saves 4 net damage (5 melee avoided minus 1 extra poison tick). With 39 HP to burn through at 5 damage/round, the melee-free grind phase is what makes the fight survivable.
 
 
 
