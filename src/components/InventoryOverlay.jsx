@@ -1,4 +1,4 @@
-// Depends on: React (global UMD), items.js (itemStatLine)
+// Depends on: React (global UMD), items.js (itemStatLine), witnesses.js (WITNESSES)
 
 var BUFF_DEFS = [
   { key: 'spellActive',        icon: '✨', label: 'Spell Ready',  desc: '+50% damage on next attack',                color: '#4a8aff' },
@@ -35,17 +35,40 @@ function StatusPill({ icon, label, desc, color, active }) {
   );
 }
 
+function WitnessCard({ name, upside, downside }) {
+  return (
+    <div style={{
+      background: '#0e0e10',
+      border: '1px solid #1e1e1e',
+      borderLeft: '2px solid #c9921a',
+      borderRadius: 4,
+      padding: '6px 8px',
+      flexShrink: 0,
+    }}>
+      <div style={{ color: '#c9921a', fontSize: 10, fontWeight: 'bold', letterSpacing: 0.5, marginBottom: 4, lineHeight: 1.2 }}>{name}</div>
+      <div style={{ display: 'flex', gap: 5, alignItems: 'flex-start', marginBottom: 2 }}>
+        <span style={{ color: '#3a8a3a', fontSize: 9, lineHeight: 1.5, flexShrink: 0 }}>●</span>
+        <span style={{ color: '#4a9a4a', fontSize: 9, lineHeight: 1.4 }}>{upside}</span>
+      </div>
+      <div style={{ display: 'flex', gap: 5, alignItems: 'flex-start' }}>
+        <span style={{ color: '#8a3a3a', fontSize: 9, lineHeight: 1.5, flexShrink: 0 }}>●</span>
+        <span style={{ color: '#9a4a4a', fontSize: 9, lineHeight: 1.4 }}>{downside}</span>
+      </div>
+    </div>
+  );
+}
+
 var SLOTS_LAYOUT = [
-  { key: 'lightSource', emptyIcon: '🕯',  emptyLabel: 'Light',    top:   8, left:  72 },
-  { key: 'weapon',      emptyIcon: '⚔️',  emptyLabel: 'Weapon',   top: 120, left: 152 },
-  { key: 'shield',      emptyIcon: '🛡️',  emptyLabel: 'Shield',   top: 120, left:  -8 },
-  { key: 'talisman',    emptyIcon: '🔮',  emptyLabel: 'Talisman', top: 130, left:  72 },
-  { key: 'gloves',      emptyIcon: '🖐️',  emptyLabel: 'Gloves',   top: 192, left:  72 },
-  { key: 'weaponBuff',  emptyIcon: '⚗️',  emptyLabel: 'Belt',     top: 230, left:  72 },
-  { key: 'shoes',       emptyIcon: '👟',  emptyLabel: 'Shoes',    top: 330, left:  72 },
+  { key: 'lightSource', emptyIcon: '🕯',  emptyLabel: 'Light',    top:  27, left:  48, rotate: '-4deg' },
+  { key: 'talisman',    emptyIcon: '🔮',  emptyLabel: 'Talisman', top:  21, left: 300, rotate:  '3deg' },
+  { key: 'shield',      emptyIcon: '🛡️',  emptyLabel: 'Shield',   top:  45, left: 555, rotate: '-6deg' },
+  { key: 'weapon',      emptyIcon: '⚔️',  emptyLabel: 'Weapon',   top: 210, left:  75, rotate:  '5deg' },
+  { key: 'gloves',      emptyIcon: '🖐️',  emptyLabel: 'Gloves',   top: 232, left: 307, rotate: '-3deg' },
+  { key: 'weaponBuff',  emptyIcon: '⚗️',  emptyLabel: 'Belt',     top: 222, left: 537, rotate:  '7deg' },
+  { key: 'shoes',       emptyIcon: '👟',  emptyLabel: 'Shoes',    top: 402, left: 165, rotate: '-5deg' },
 ];
 
-function SlotSquare({ slotKey, item, emptyIcon, emptyLabel, top, left }) {
+function SlotSquare({ slotKey, item, emptyIcon, emptyLabel, top, left, rotate }) {
   var filled = !!item;
   var imgSrc = SLOT_IMAGES[slotKey];
   return (
@@ -53,17 +76,18 @@ function SlotSquare({ slotKey, item, emptyIcon, emptyLabel, top, left }) {
       position: 'absolute',
       top: top,
       left: left,
-      width: 76,
-      height: 56,
+      width: 101,
+      height: 72,
       borderRadius: 6,
       border: '1px solid ' + (filled ? '#1a4a7a' : '#282828'),
-      background: filled ? '#0e1820' : '#0e0e0e',
+      background: filled ? 'rgba(14,24,32,0.88)' : 'rgba(14,14,14,0.80)',
       overflow: 'hidden',
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',
       justifyContent: 'center',
       textAlign: 'center',
+      transform: 'rotate(' + (rotate || '0deg') + ')',
     }}>
       {filled ? (
         <React.Fragment>
@@ -78,26 +102,30 @@ function SlotSquare({ slotKey, item, emptyIcon, emptyLabel, top, left }) {
               opacity: 0.22,
             }} />
           )}
-          <div style={{ position: 'relative', zIndex: 1, fontWeight: 'bold', fontSize: 9, color: '#c9921a', fontFamily: 'Georgia, serif', lineHeight: 1.2, padding: '0 4px' }}>
+          <div style={{ position: 'relative', zIndex: 1, fontWeight: 'bold', fontSize: 10, color: '#c9921a', fontFamily: 'Georgia, serif', lineHeight: 1.2, padding: '0 4px' }}>
             {item.name}
           </div>
-          <div style={{ position: 'relative', zIndex: 1, fontSize: 8, color: '#c9921a', lineHeight: 1.2, marginTop: 2 }}>
+          <div style={{ position: 'relative', zIndex: 1, fontSize: 9, color: '#c9921a', lineHeight: 1.2, marginTop: 2 }}>
             {itemStatLine(item)}
           </div>
         </React.Fragment>
       ) : (
         <React.Fragment>
-          <div style={{ fontSize: 18 }}><span className="em">{emptyIcon}</span></div>
-          <div style={{ fontSize: 9, color: '#383838', marginTop: 2 }}>{emptyLabel}</div>
+          <div style={{ fontSize: 22 }}><span className="em">{emptyIcon}</span></div>
+          <div style={{ fontSize: 10, color: '#383838', marginTop: 2 }}>{emptyLabel}</div>
         </React.Fragment>
       )}
     </div>
   );
 }
 
-function InventoryOverlay({ equipment, playerBuffs, playerDebuffs, onClose }) {
+function InventoryOverlay({ equipment, playerBuffs, playerDebuffs, witnessEffects, witnessesEncountered, onClose }) {
   function isBuffActive(key)   { return !!(playerBuffs && playerBuffs[key]); }
   function isDebuffActive(key) { return Array.isArray(playerDebuffs) && playerDebuffs.indexOf(key) !== -1; }
+
+  var effects = witnessEffects || {};
+  var activeWitnesses = WITNESSES.filter(function(w) { return effects[w.id] === true; });
+
   return (
     <div
       id="inventory-overlay"
@@ -108,7 +136,6 @@ function InventoryOverlay({ equipment, playerBuffs, playerDebuffs, onClose }) {
         background: 'rgba(0,0,0,0.88)',
         zIndex: 100,
         display: 'flex',
-        flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
       }}
@@ -121,92 +148,128 @@ function InventoryOverlay({ equipment, playerBuffs, playerDebuffs, onClose }) {
           background: '#0d0d0d',
           border: '1px solid #1e1e1e',
           borderRadius: 10,
-          padding: '16px 24px 24px',
           display: 'flex',
           flexDirection: 'column',
-          alignItems: 'center',
-          gap: 12,
-          minWidth: 300,
+          width: 1140,
+          maxWidth: '98vw',
         }}
       >
-        {/* Header */}
-        <div id="inventory-header" style={{ color: '#777', fontSize: 11, letterSpacing: 3, marginBottom: 4 }}>EQUIPMENT</div>
-
-        {/* Close button */}
-        <button
-          id="btn-inventory-close"
-          onClick={onClose}
-          style={{
-            position: 'absolute',
-            top: 12,
-            right: 14,
-            background: 'transparent',
-            color: '#444',
-            border: '1px solid #252525',
-            borderRadius: 4,
-            fontSize: 14,
-            width: 26,
-            height: 26,
-            cursor: 'pointer',
-            fontFamily: 'inherit',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            lineHeight: 1,
-          }}
-          onMouseEnter={function(e) { e.currentTarget.style.color = '#aaa'; }}
-          onMouseLeave={function(e) { e.currentTarget.style.color = '#444'; }}
-        >✕</button>
-
-        {/* Body silhouette with slot squares */}
-        <div id="inventory-body" style={{
-          position: 'relative',
-          width: 220,
-          height: 400,
-          overflow: 'visible',
+        {/* Header bar */}
+        <div id="inventory-header-bar" style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '10px 14px 8px 20px',
+          borderBottom: '1px solid #191919',
+          flexShrink: 0,
         }}>
-          {/* Decorative body silhouette */}
-          <div id="inventory-silhouette" style={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -54%)',
-            fontSize: 240,
-            opacity: 0.04,
-            lineHeight: 1,
-            userSelect: 'none',
-            pointerEvents: 'none',
-          }}><span className="em">🧍</span></div>
-
-          {/* Equipment slots */}
-          {SLOTS_LAYOUT.map(function(slot) {
-            return (
-              <SlotSquare
-                key={slot.key}
-                slotKey={slot.key}
-                item={equipment[slot.key]}
-                emptyIcon={slot.emptyIcon}
-                emptyLabel={slot.emptyLabel}
-                top={slot.top}
-                left={slot.left}
-              />
-            );
-          })}
+          <div id="inventory-header" style={{ color: '#777', fontSize: 11, letterSpacing: 3 }}>EQUIPMENT</div>
+          <button
+            id="btn-inventory-close"
+            onClick={onClose}
+            style={{
+              background: 'transparent',
+              color: '#444',
+              border: '1px solid #252525',
+              borderRadius: 4,
+              fontSize: 14,
+              width: 26,
+              height: 26,
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              lineHeight: 1,
+            }}
+            onMouseEnter={function(e) { e.currentTarget.style.color = '#aaa'; }}
+            onMouseLeave={function(e) { e.currentTarget.style.color = '#444'; }}
+          >✕</button>
         </div>
 
-        {/* Status effects — always visible as a reference guide; active ones are highlighted */}
-        <div id="inventory-status" style={{ width: '100%', marginTop: 4 }}>
-          <div style={{ color: '#333', fontSize: 9, letterSpacing: 3, marginBottom: 6, textAlign: 'center' }}>STATUS EFFECTS</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {BUFF_DEFS.map(function(b) {
-              return <StatusPill key={b.key} icon={b.icon} label={b.label} desc={b.desc} color={b.color} active={isBuffActive(b.key)} />;
-            })}
-            {DEBUFF_DEFS.map(function(d) {
-              return <StatusPill key={d.key} icon={d.icon} label={d.label} desc={d.desc} color={d.color} active={isDebuffActive(d.key)} />;
+        {/* Body: backpack canvas + sidebar */}
+        <div style={{
+          display: 'flex',
+          flexDirection: 'row',
+          gap: 0,
+          padding: '14px 14px 14px 14px',
+          alignItems: 'flex-start',
+        }}>
+
+          {/* Backpack canvas */}
+          <div id="inventory-body" style={{
+            position: 'relative',
+            width: 720,
+            height: 540,
+            backgroundImage: 'url(Assets/Backpack.png)',
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            backgroundColor: '#0e0e0e',
+            borderRadius: 8,
+            overflow: 'hidden',
+            flexShrink: 0,
+          }}>
+            {SLOTS_LAYOUT.map(function(slot) {
+              return (
+                <SlotSquare
+                  key={slot.key}
+                  slotKey={slot.key}
+                  item={equipment[slot.key]}
+                  emptyIcon={slot.emptyIcon}
+                  emptyLabel={slot.emptyLabel}
+                  top={slot.top}
+                  left={slot.left}
+                  rotate={slot.rotate}
+                />
+              );
             })}
           </div>
-        </div>
 
+          {/* Right sidebar */}
+          <div id="inventory-sidebar" style={{
+            flex: 1,
+            marginLeft: 14,
+            height: 540,
+            overflowY: 'auto',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+          }}>
+
+            {/* Status effects */}
+            <div id="inventory-status">
+              <div style={{ color: '#333', fontSize: 9, letterSpacing: 3, marginBottom: 6 }}>STATUS EFFECTS</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {BUFF_DEFS.map(function(b) {
+                  return <StatusPill key={b.key} icon={b.icon} label={b.label} desc={b.desc} color={b.color} active={isBuffActive(b.key)} />;
+                })}
+                {DEBUFF_DEFS.map(function(d) {
+                  return <StatusPill key={d.key} icon={d.icon} label={d.label} desc={d.desc} color={d.color} active={isDebuffActive(d.key)} />;
+                })}
+              </div>
+            </div>
+
+            {/* Divider */}
+            <div style={{ borderTop: '1px solid #191919', marginTop: 2 }} />
+
+            {/* Active witnesses */}
+            <div id="inventory-witnesses">
+              <div style={{ color: '#333', fontSize: 9, letterSpacing: 3, marginBottom: 6 }}>
+                {activeWitnesses.length === 0 ? '*@$%&*%!' : 'WITNESSES'}
+              </div>
+              {activeWitnesses.length === 0 ? (
+                <div style={{ color: '#2a2a2a', fontSize: 10, fontStyle: 'italic' }}>No active pacts.</div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {activeWitnesses.map(function(w) {
+                    return <WitnessCard key={w.id} name={w.name} upside={w.upside} downside={w.downside} />;
+                  })}
+                </div>
+              )}
+            </div>
+
+          </div>
+        </div>
       </div>
     </div>
   );

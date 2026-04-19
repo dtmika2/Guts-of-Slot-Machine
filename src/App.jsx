@@ -339,8 +339,10 @@ function App() {
   var exploreScenes    = state.exploreScenes;
   var exploreOutcome    = state.exploreOutcome;
   var exploreRevealText = state.exploreRevealText;
-  var consecutiveRests  = state.consecutiveRests;
-  var isAmbush          = state.isAmbush;
+  var consecutiveRests      = state.consecutiveRests;
+  var isAmbush              = state.isAmbush;
+  var witnessEffects        = state.witnessEffects;
+  var witnessesEncountered  = state.witnessesEncountered;
 
   // ─── Music ─────────────────────────────────────────────────────────────────
   var audioA     = React.useRef(new Audio());
@@ -809,6 +811,8 @@ function App() {
           equipment={player.equipment}
           playerBuffs={player.buffs}
           playerDebuffs={playerDebuffs}
+          witnessEffects={witnessEffects}
+          witnessesEncountered={witnessesEncountered}
           onClose={function() { setInventoryOpen(false); }}
         />
       )}

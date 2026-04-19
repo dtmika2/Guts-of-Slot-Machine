@@ -13,7 +13,7 @@ var EXPLORE_ENEMIES = [
     id: 'sp', emoji: '🎸',
     name: 'The Skeleton Punk',
     description: 'Died in 2003. Hasn\'t updated his look. Still thinks it\'s edgy.',
-    baseHp: 20, baseDamage: 7, dodgeChance: 0, debuffOnHit: null,
+    baseHp: 14, baseDamage: 6, dodgeChance: 0, debuffOnHit: null,
     variants: [
       { name: 'Pavel, The Skeleton Punk',  image: 'Assets/Exploration and rest enemies/SP.png'   },
       { name: 'Hank, The Skeleton Punk',   image: 'Assets/Exploration and rest enemies/SP 1.png' },
@@ -93,7 +93,7 @@ var EXPLORE_ENEMIES = [
 function scaleEnemy(base, depth, isBoss) {
   const hpMult      = isBoss ? 0.85 : 1;
   const dmgMult     = isBoss ? 0.65 : 1;
-  const dmgPerDepth = isBoss ? 0.7  : 0.5;
+  const dmgPerDepth = isBoss ? 0.7  : 0.3;
   const hp  = Math.round(base.baseHp * (1 + 0.09 * depth) * hpMult);
   const dmg = Math.round((base.baseDamage + Math.floor(depth * dmgPerDepth)) * dmgMult);
   return {
