@@ -104,7 +104,7 @@ function CombatView({ enemy, isBoss, bossState, enemyDebuffs, weaponBuff, combat
           <div style={{ background: '#1a1a1a', height: 10, borderRadius: 3, border: '1px solid #242424' }}>
             {hpHidden
               ? <div style={{ width: '100%', height: '100%', background: '#242424', borderRadius: 3 }} />
-              : <div style={{ width: pct + '%', height: '100%', background: '#7a1a1a', borderRadius: 3, transition: 'width 0.2s' }} />
+              : <div style={{ width: pct + '%', height: '100%', borderRadius: 3, transition: 'width 0.2s', backgroundImage: 'url("Assets/Bar textures/Health enemy.png")', backgroundRepeat: 'repeat', backgroundSize: 'auto 2500%', backgroundPosition: 'center' }} />
             }
           </div>
         </div>

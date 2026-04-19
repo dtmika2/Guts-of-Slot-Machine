@@ -55,7 +55,7 @@ var ITEM_DATA = {
   ],
   lightSource: [
     { name: 'Matches',      tier: 'A', slot: 'lightSource', lootBonus: 0.05, image: 'Assets/Loot/Matches.png' },
-    { name: 'Torch',        tier: 'B', slot: 'lightSource', lootBonus: 0.10, image: 'Assets/Loot/Torch.png' },
+    { name: 'Lighter',      tier: 'B', slot: 'lightSource', lootBonus: 0.10, image: 'Assets/Loot/Lighter.png' },
     { name: 'Lantern',      tier: 'C', slot: 'lightSource', lootBonus: 0.20, image: 'Assets/Loot/Lantern.png' },
     { name: 'Lighting Orb', tier: 'D', slot: 'lightSource', lootBonus: 0.30, image: 'Assets/Loot/Lighting Orb.png' },
   ],
@@ -124,7 +124,7 @@ function getLootChance(player) {
 
 // Slot → representative image path (used in inventory overlay and loot screen)
 var SLOT_IMAGES = {
-  lightSource: 'Assets/Loot/Torch.png',
+  lightSource: 'Assets/Loot/Lighter.png',
   weapon:      'Assets/Loot/Shovel.png',
   gloves:      'Assets/Loot/Boxer Gloves.png',
   shield:      'Assets/Loot/Skeletons Ribcage.png',

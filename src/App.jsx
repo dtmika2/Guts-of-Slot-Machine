@@ -201,12 +201,42 @@ function EquipPanel({ lootItem, currentItem, onEquip, onDiscard }) {
       gap: 20,
       padding: 28,
     }}>
-      <div id="equip-panel-icon" style={{ fontSize: 44 }}><span className="em">🎒</span></div>
-
       <div id="equip-panel-found" style={{ textAlign: 'center' }}>
         <div style={{ color: '#555', fontSize: 11, letterSpacing: 2, marginBottom: 10 }}>FOUND</div>
-        <div style={{ color: '#c9921a', fontSize: 18, fontFamily: 'Georgia, serif', fontWeight: 'bold' }}>{lootItem.name}</div>
-        <div style={{ color: '#666', fontSize: 12, marginTop: 3 }}>Tier {lootItem.tier} · {itemStatLine(lootItem)}</div>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 160 }}>
+          <div style={{
+            width: 160,
+            height: 140,
+            borderRadius: 8,
+            border: '2px solid #c9921a',
+            background: '#0e0e0e',
+            overflow: 'hidden',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}>
+            {(lootItem.image || SLOT_IMAGES[lootItem.slot]) && (
+              <img
+                src={lootItem.image ? lootItem.image : SLOT_IMAGES[lootItem.slot]}
+                alt={lootItem.slot}
+                style={{ width: '100%', height: '100%', objectFit: 'cover', imageRendering: 'pixelated' }}
+              />
+            )}
+          </div>
+          <div style={{
+            width: 160,
+            marginTop: 4,
+            borderRadius: 6,
+            border: '2px solid #c9921a',
+            background: 'rgba(10,18,28,0.95)',
+            padding: '6px 10px',
+            textAlign: 'center',
+          }}>
+            <div style={{ fontWeight: 'bold', fontSize: 12, color: '#c9921a', fontFamily: 'Georgia, serif', lineHeight: 1.3 }}>{lootItem.name}</div>
+            <div style={{ fontSize: 10, color: '#7a6030', lineHeight: 1.3, marginTop: 1 }}>{itemStatLine(lootItem)}</div>
+          </div>
+        </div>
       </div>
 
       {currentItem && (
@@ -566,42 +596,53 @@ function App() {
             {revealText}
           </div>
           {lootedItems.length > 0 && (
-            <div id="loot-reveal-items" style={{ display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center' }}>
+            <div id="loot-reveal-items" style={{ display: 'flex', flexDirection: 'row', gap: 20, alignItems: 'flex-start', justifyContent: 'center' }}>
               {lootedItems.map(function(it, i) {
                 var imgSrc = it.image ? it.image : SLOT_IMAGES[it.slot];
                 return (
                   <div key={i} id={'loot-reveal-item-' + i} style={{
-                    position: 'relative',
-                    width: 220,
-                    height: 160,
-                    borderRadius: 8,
-                    overflow: 'hidden',
-                    border: '1px solid #1a4a7a',
-                    background: '#0a1520',
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 6,
+                    width: 160,
                   }}>
-                    {imgSrc && (
-                      <img
-                        src={imgSrc}
-                        alt={it.slot}
-                        style={{
-                          position: 'absolute',
-                          inset: 0,
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'contain',
-                          imageRendering: 'pixelated',
-                          opacity: 0.18,
-                        }}
-                      />
-                    )}
-                    <div style={{ position: 'relative', zIndex: 1, color: '#c9921a', fontSize: 20, fontFamily: 'Georgia, serif', fontWeight: 'bold', textAlign: 'center', padding: '0 16px' }}>{it.name}</div>
-                    <div style={{ position: 'relative', zIndex: 1, color: '#4a7aaa', fontSize: 11, letterSpacing: 2 }}>TIER {it.tier}</div>
-                    <div style={{ position: 'relative', zIndex: 1, color: '#666', fontSize: 13 }}>{itemStatLine(it)}</div>
+                    <div style={{
+                      width: 160,
+                      height: 140,
+                      borderRadius: 8,
+                      border: '2px solid #c9921a',
+                      background: '#0e0e0e',
+                      overflow: 'hidden',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}>
+                      {imgSrc && (
+                        <img
+                          src={imgSrc}
+                          alt={it.slot}
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover',
+                            imageRendering: 'pixelated',
+                          }}
+                        />
+                      )}
+                    </div>
+                    <div style={{
+                      width: 160,
+                      marginTop: 4,
+                      borderRadius: 6,
+                      border: '2px solid #c9921a',
+                      background: 'rgba(10,18,28,0.95)',
+                      padding: '6px 10px',
+                      textAlign: 'center',
+                    }}>
+                      <div style={{ fontWeight: 'bold', fontSize: 12, color: '#c9921a', fontFamily: 'Georgia, serif', lineHeight: 1.3 }}>{it.name}</div>
+                      <div style={{ fontSize: 10, color: '#7a6030', lineHeight: 1.3, marginTop: 1 }}>{itemStatLine(it)}</div>
+                    </div>
                   </div>
                 );
               })}
