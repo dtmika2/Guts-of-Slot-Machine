@@ -1,15 +1,7 @@
-New score system: Coins - each exploration fight gives coins, medium amount, each chest gives coins, big amount, each boss gives coins, small amount. 
-The amount scales with depth. So chest on depth 0 will give less than chest on depth 5.
-
-Funny coments at the end of the game like - you are dead, but your nice will inherit the fortune, thanks to your dungeon crawling.
-
 New items/stat ideas - dexterity higher = lower chance of triggering trap in hidden chest department.
 
 
 Include the debuff states on enemy description to see it is under it influence and variate the buff/debuff description based on wether it is applied on enemy or player (fe. take +50% damage is unclear - if used everywhere, it should state - affected being takes +50% danage).
-
-The rest enemies are too strong.
-
 
 Big difficulty rebalance needed. Export tables per depth (with and without equipment - always assume lowest possible equipment tier for a depth, with 5/7 items gained, one item is of higher tier) for exploration enemies, boss enemies, and rest enemies (rest enemies get an extra turn). Render tables from depth 0 to depth 25 with 5 level gaps. Include stat bonuses from equipped items in the calculations. For each depth, create an examplar fight against a goat enemy - assume each round took place and apply buffs from items like gloves, fire buff, and precasted spell for the first round. Save this as a MD called ballancing guide. Include survivability checks. The goal is to asses some way of fiding a ballance for the game where player is niether too weak or too strong. The ideal goal is for the player to be able to kill every enemy if he is at 80% of health at any point of the game. Some situations, where he is between 50% and 80% of health can be lost. but still mostly won. When he is below 25%, it should be very lucky if player wins (dodge applies, gloves applies etc. or using boss abilites like signing papers, multiple lucky coin flips...). So basically, the player should always be ahead in rounds by 2-4 rounds in killing the enemy at full health. If enemy needs to kill the player in 9 rounds, player should by able to kill enemy in 5-7. This allignes with the previous sentiment about health.
 
@@ -90,14 +82,23 @@ Key findings:
 
 
 
-New Witness system - on exploring, there is 5% chance to find a dungeon witness - a non-hostile creature who inhabits the dungeon. These creatures give player an offer - it has an upside aswell as downside. The image assets are already prepared in the fodler. If you find the same creature again, he can offer you to turn off the bonus if taken previously. Also apply some visul effect for transtition for finding a Witness.
 
-Creatures: The Iron Giant - offer: + 2 to damage if any weapon is carried (it is applied even in future if weapon is found). All enemies have a 20% chance to apply fear debuff on attacks. 
-
-Slimy Perverted Lawyer - offer: Will provide player with a disarm kit, making the odds of looting extra chest compartment higher by 10%. All exploration creatures have +1 base health.
-
-The Knowlagable Lich - offer: Will teach you how to be silent - rest grows ambus chance grows by 8% instead of 10. The fountain drains one more mana if drained.
-
-The Terrible Body-builder - offer: If you don't drink from the fountain, you gain +2 armor (walking away like a chad makes you grow some muscle armor). Drinking from the fountain makes the next rest ambus rate 10% higher (this resets on any kind of ambush reset) 
-
-Big Headed boy no one likes - offer: Invisibility spell costs only 1 mana. The normal spell gives 120% bonus only instead of 150%.
+- create a new boss who drains mana 
+- let the mana gain from rest be 0-3 instead of 2, with 0=25%, 1=40% 2=25% 3=10%. 
+- strach the loot tier distribution for 20+ depth (fill in every second row as new entry - so the current 10+ depth is new 20+ depth).
+- design an item durability system - something alongside "boss fight destroy equipment, other fights don't. This enforces that player will just not simply skim through 7 boss fights in a row, as they are less difficult than exploration fights. Also, each durability can go lower by normal attacks, but the special boss options will not take down durability, making them again more lucrative."
+	- or introduce a gear destroying boss - so the items aren't broken by boss fights, but there is a chance of 1 specific boss fight which will break items
+- is bonus from fire and spell additive or multiplicative?
+- fix talisman so it is not applied retroactively (if it is currently)
+- change fire buff to masochism - damage taken converts to bonus damage dealt. Resets after combat - the formula should be something like - 5 damage taken = +1 dmg, 50 damage taken + 15 damage - this is just a ballpark guess, it should reflect how much the player and enemy scales on higher levels. Also ballance the tiers accordingaly.
+- change gloves bonuses to: 10%, 14%, 20%, 28%.
+- change light source bonus to: 5, 7, 13, 18 
+- cursed luck items system: you have a 5% chance to find a cursed luck variant item instead of the base item. If you already own an item, the chance is 15%. (so if you own shovel and you should find a shovel in a chest, the chance is 15%). What cursed items do is that they behave as item tier above (for tier D create an aditional column "tier E"). But all random odds against you are +/-1%. So for example, the chance fountain will drain mana is 1% higher. The chance imp coin toss will be a loss is 1% higher. The chance exploration will result in combat etc. With each cursed item the odds rises - always +1% per owned cursed luck item. The tooltips of these items must reflect the bonus. The names should change from "Item name" to "Cursed luck "Item name"". The image of that item in loot result menu and inventory should have a purple overlay.
+- Give goat a masochism debuff instead of poison, give pope fear debuff, give worm poison - also scale the debuffs with each 5 depths to next tier
+- Let The Thing behind a wall have a randomized healthpool, where the randomness is +-15% of current base health.
+- Expose the chance of succesful chest/loot find on the exploration button. Decrease the success chance by 3% with each chest found. "Your presence can be smelled and creatures start to notice you." Increase the chance by 6% after every exploration combat. "you must be close, the loot must be around the corner!" This prevents the player from overlooting on depth 0 and than gliding through the rest of the game. The durability mechanic should, on the other hand, prevent player from simply going from depth to depth. 
+	- (how hard would it be to create a procedural mini-map, which resets on each depth? It should work grid based like a dnd map, when exploring through corridors, it should draw a path, when chest or combat is encountered, it should draw a room. The room must always have two entrypoints, if player explores again. Cross roads can generate when player goes through corridors, but are purely cosmetic. The visible grid should be around 20x20 blocks big. Each movement should be 3-6 steps (block). The sight distance should be 3 blocks. The map is purly a cosmetic feature and does not represent a reality. It should be infinite. 
+- the goal ballance we should achieve is not about player being able to kill a d25+ boss naked, but about the player's ability to risk the fight on 60% with a chance of close winning tie with 3-4 items equiped, while the fact wether the items are equiped is part of the ballance (through loot chances, durability etc.). If the ideal is K ≤ S − 2 on 85% hp, how to achieve this is true for each depth? The risk factor should be "am I strong enough to pass to next level with current equip or should I explore once more?" So the naked rule should apply only to around depth 5, form depth 5 onwards we should assume atleast a weapon, shoes and one buff. If we would be about to follow the naked rule to all depths, why would player even explore, if the only necesities would be to fight and rest?
+- try to figure out how to translate to the player through game notions that bosses are weaker than exploration enemies in terms of HP&DMG - the core idea was that the spell will be always used effectively against the boss, but not as needed, while during the exploration, it's needed more but a big chance it will go to waste - how to transalte this into game mechanic or a description? 
+	- Maybe rename them from bosses to porter/doorman/gate-keeper - and the exploration and rest enemies should be something like "feral threat" - so this way, we communicate, that the doormans are just what let's you pass from dangerzone to dangerzone. It also matches the "byroctatic" aspect of the bosses. - The button should say instead of face the boss "Comply with the doorman’s conditions & gain access to the lower depths." The door enemies should not have a boss tag in UI but doorman UI. Also effectively change the description before facing the door enemy on before screen. Change tags of exploration enemies to "freal threat"
+- from the ballance guide I agree with Fix 1, Fix 2. Postpone: Fix 3, Fix 4. 
