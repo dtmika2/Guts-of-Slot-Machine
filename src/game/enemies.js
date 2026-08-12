@@ -54,7 +54,9 @@ var EXPLORE_ENEMIES = [
     id: 'goat', emoji: '🐐',
     name: 'A Goat',
     description: 'Just a Goat... A tad bit mad.',
-    baseHp: 30, baseDamage: 3, dodgeChance: 0, debuffOnHit: 'poison',
+    // Innate masochism, not an inflicted debuff — the Goat's own missing HP boosts its own
+    // damage, same formula as the player's masochism weaponBuff but a lower ceiling.
+    baseHp: 30, baseDamage: 3, dodgeChance: 0, debuffOnHit: null, masochismStrength: 1.15,
     variants: [
       { name: 'Aurek, A Goat', image: 'Assets/Exploration and rest enemies/Goat.png'   },
       { name: 'Brona, A Goat', image: 'Assets/Exploration and rest enemies/Goat 2.png' },
@@ -80,7 +82,7 @@ var EXPLORE_ENEMIES = [
     id: 'worm', emoji: '🪱',
     name: 'Snarky Worm Therapeut',
     description: 'He will listen to your unfortunate fate. And then he will give just a bad advice.',
-    baseHp: 16, baseDamage: 3, dodgeChance: 0, debuffOnHit: 'fear',
+    baseHp: 16, baseDamage: 3, dodgeChance: 0, debuffOnHit: 'poison',
     variants: [
       { name: 'Pankraz, Snarky Worm Therapeut', image: 'Assets/Exploration and rest enemies/Worm.png'   },
       { name: 'Slavek, Snarky Worm Therapeut',  image: 'Assets/Exploration and rest enemies/Worm 1.png' },
@@ -105,6 +107,7 @@ function scaleEnemy(base, depth, isBoss) {
     damage: dmg, currentDamage: dmg,
     dodgeChance: base.dodgeChance,
     debuffOnHit: base.debuffOnHit,
+    masochismStrength: base.masochismStrength,
     isBossVariant: !!isBoss,
   };
 }
