@@ -42,11 +42,12 @@ var ITEM_DATA = {
     { name: 'Shadow Hex',         tier: 'B', slot: 'weaponBuff', debuffType: 'darkMagic', debuffStrength: 0.10 },
     { name: 'Void Rune',          tier: 'C', slot: 'weaponBuff', debuffType: 'darkMagic', debuffStrength: 0.18 },
     { name: 'Eldritch Tome',      tier: 'D', slot: 'weaponBuff', debuffType: 'darkMagic', debuffStrength: 0.28 },
-    // fire — debuffStrength = incoming damage multiplier on enemy
-    { name: 'Hellfire Resin',     tier: 'A', slot: 'weaponBuff', debuffType: 'fire',      debuffStrength: 1.20 },
-    { name: 'Ember Phial',        tier: 'B', slot: 'weaponBuff', debuffType: 'fire',      debuffStrength: 1.35 },
-    { name: 'Inferno Flask',      tier: 'C', slot: 'weaponBuff', debuffType: 'fire',      debuffStrength: 1.50 },
-    { name: 'Dragonfire Core',    tier: 'D', slot: 'weaponBuff', debuffType: 'fire',      debuffStrength: 1.70 },
+    // masochism — debuffStrength = ceiling multiplier on the wearer's own outgoing damage,
+    // reached at 20% HP remaining (see _masochismMultiplier in combat.js)
+    { name: 'Split Knuckles',     tier: 'A', slot: 'weaponBuff', debuffType: 'masochism', debuffStrength: 1.20 },
+    { name: 'Old Scar Tissue',    tier: 'B', slot: 'weaponBuff', debuffType: 'masochism', debuffStrength: 1.35 },
+    { name: "Martyr's Girdle",    tier: 'C', slot: 'weaponBuff', debuffType: 'masochism', debuffStrength: 1.50 },
+    { name: 'Broken Halo',        tier: 'D', slot: 'weaponBuff', debuffType: 'masochism', debuffStrength: 1.70 },
     // fear — debuffStrength = enemy outgoing damage multiplier (lower = more reduced)
     { name: 'Eldritch Ichor',     tier: 'A', slot: 'weaponBuff', debuffType: 'fear',      debuffStrength: 0.75 },
     { name: 'Dread Shard',        tier: 'B', slot: 'weaponBuff', debuffType: 'fear',      debuffStrength: 0.60 },
@@ -91,7 +92,7 @@ function rollTier(depth) {
 }
 
 function rollLoot(depth, exclude) {
-  var debuffTypes = ['poison', 'darkMagic', 'fire', 'fear'];
+  var debuffTypes = ['poison', 'darkMagic', 'masochism', 'fear'];
   var item;
   do {
     var tier = rollTier(depth);
@@ -144,7 +145,7 @@ function itemStatLine(item) {
   if (item.slot === 'weaponBuff') {
     if (item.debuffType === 'poison')    return 'enemy bleeds ' + item.debuffStrength + ' HP/rnd on hit';
     if (item.debuffType === 'darkMagic') return 'enemy skips ' + Math.round(item.debuffStrength * 100) + '% of turns on hit';
-    if (item.debuffType === 'fire')      return 'enemy takes +' + Math.round((item.debuffStrength - 1) * 100) + '% dmg on hit';
+    if (item.debuffType === 'masochism') return '+dmg as your HP drops below 80% (up to +' + Math.round((item.debuffStrength - 1) * 100) + '% at 20% HP or lower)';
     if (item.debuffType === 'fear')      return 'enemy deals -' + Math.round((1 - item.debuffStrength) * 100) + '% dmg on hit';
   }
   if (item.slot === 'lightSource') return '+' + Math.round(item.lootBonus * 100) + '% loot chance';

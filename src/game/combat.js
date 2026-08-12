@@ -15,9 +15,17 @@ function _weaponBuffStrength(player, debuffType, fallback) {
   return (wb && wb.debuffType === debuffType) ? wb.debuffStrength : fallback;
 }
 
-function _applyDamage(target, rawDamage, targetDebuffs, fireMultiplier) {
-  fireMultiplier = (fireMultiplier !== undefined) ? fireMultiplier : 1.2;
-  var dmg = _hasDebuff(targetDebuffs, 'fire') ? Math.round(rawDamage * fireMultiplier) : rawDamage;
+// Self-effect only: boosts the holder's own outgoing damage based on their own missing HP.
+// No bonus above 80% HP remaining; ramps linearly to `strength` by 20% HP remaining, then flat.
+function _masochismMultiplier(hp, maxHp, strength) {
+  var missingPct = maxHp > 0 ? (maxHp - hp) / maxHp : 0;
+  var deadzone = 0.20, cap = 0.80;
+  var growth = Math.max(0, Math.min(1, (missingPct - deadzone) / (cap - deadzone)));
+  return 1 + growth * (strength - 1);
+}
+
+function _applyDamage(target, rawDamage) {
+  var dmg = rawDamage;
   var shield = target.shield || 0;
   var hp = target.hp;
   var shieldAbsorbed = 0;
@@ -57,6 +65,15 @@ function _resolvePlayerTurn(state, damageMult) {
     log.push(logEntry('fear_active', {}));
   }
 
+  var weaponBuff = player.equipment && player.equipment.weaponBuff;
+  if (weaponBuff && weaponBuff.debuffType === 'masochism') {
+    var moMult = _masochismMultiplier(player.hp, player.maxHp, weaponBuff.debuffStrength);
+    if (moMult > 1) {
+      dmg = Math.round(dmg * moMult);
+      log.push(logEntry('masochism_active', {}));
+    }
+  }
+
   var spellFired = false;
   if (player.buffs.spellActive) {
     var spellMult = (state.witnessEffects && state.witnessEffects.bigHeadedBoy) ? 1.2 : 1.5;
@@ -78,8 +95,7 @@ function _resolvePlayerTurn(state, damageMult) {
     return { state: Object.assign({}, state, { player: p1 }), log: log };
   }
 
-  var fireMultiplier = _weaponBuffStrength(player, 'fire', 1.2);
-  var res = _applyDamage(currentEnemy, dmg, enemyDebuffs, fireMultiplier);
+  var res = _applyDamage(currentEnemy, dmg);
   var updatedEnemy = res.target;
   var hpDamageDealt = res.hpDamageDealt;
   var shieldAbsorbed = res.shieldAbsorbed;
@@ -89,8 +105,8 @@ function _resolvePlayerTurn(state, damageMult) {
   log.push(logEntry(spellFired ? 'player_spell_hit' : 'player_hit', { enemy: currentEnemy.name, damage: loggedDamage, enemyId: currentEnemy.id }));
 
   var newEnemyDebuffs = enemyDebuffs.slice();
-  var weaponBuff = player.equipment && player.equipment.weaponBuff;
-  if (hpDamageDealt > 0 && weaponBuff && newEnemyDebuffs.indexOf(weaponBuff.debuffType) === -1) {
+  if (hpDamageDealt > 0 && weaponBuff && weaponBuff.debuffType !== 'masochism'
+      && newEnemyDebuffs.indexOf(weaponBuff.debuffType) === -1) {
     newEnemyDebuffs.push(weaponBuff.debuffType);
   }
 
@@ -135,6 +151,13 @@ function _resolveEnemyTurn(state, damageMult) {
     dmg = Math.floor(dmg * _weaponBuffStrength(state.player, 'fear', 0.67));
   }
 
+  // Innate enemy trait, independent of the player's own masochism weaponBuff — no enemy
+  // currently sets this, but it's a ready hook for a future "wounded enemy hits harder" type.
+  if (currentEnemy.masochismStrength) {
+    var enemyMoMult = _masochismMultiplier(currentEnemy.hp, currentEnemy.maxHp, currentEnemy.masochismStrength);
+    if (enemyMoMult > 1) dmg = Math.round(dmg * enemyMoMult);
+  }
+
   var dodgeChance = (player.equipment && player.equipment.shoes) ? player.equipment.shoes.dodgeChance : 0;
 
   if (Math.random() < dodgeChance) {
@@ -142,7 +165,7 @@ function _resolveEnemyTurn(state, damageMult) {
     return { state: state, log: log };
   }
 
-  var res = _applyDamage(player, dmg, playerDebuffs);
+  var res = _applyDamage(player, dmg);
   var updatedPlayer = res.target;
   var hpDamageDealt = res.hpDamageDealt;
   var shieldAbsorbed = res.shieldAbsorbed;

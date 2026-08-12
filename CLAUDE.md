@@ -48,7 +48,8 @@ action_select → (Rest) → ambush check → [combat] → action_select
 ### Key Design Rules (non-negotiable from GDD)
 
 - **Shield blocks debuffs:** If an attack's damage is fully absorbed by shield (zero HP damage), the debuff is not applied.
-- **Debuffs are symmetric:** All debuffs (Poison, Dark Magic, Fire, Fear) work identically on player and enemies. All clear when combat ends.
+- **Debuffs are symmetric:** All inflicted debuffs (Poison, Dark Magic, Fear) work identically on player and enemies. All clear when combat ends. Masochism is the one exception — it's a self-effect, not an inflicted debuff (see below); it's never pushed onto the other side of a hit.
+- **Masochism** (weaponBuff, replaced Fire): a self-effect only. While equipped, the wearer's own outgoing damage is boosted based on the wearer's own missing HP — never inflicted on whoever they hit. No bonus above 80% HP remaining; ramps linearly to the tier ceiling (1.20/1.35/1.50/1.70) by 20% HP remaining, then flat (`_masochismMultiplier` in `combat.js`). An enemy can independently carry its own innate version via `currentEnemy.masochismStrength` (own HP boosts own damage) — scaffolded but not assigned to any enemy yet.
 - **No player leveling:** All stat progression is item-only. Base stats never change.
 - **Exploration enemies are stronger** than boss enemies at the same depth (~30–40% more raw stats). Boss danger comes from mechanics.
 - **Enemy HP scaling:** `round(base_hp * (1 + 0.09 * depth) * hpMult)`, where `hpMult` is 0.85 for boss variants, 1 for explore/rest (`scaleEnemy` in `enemies.js`).

@@ -65,7 +65,7 @@ var EXPLORE_ENEMIES = [
     id: 'pope', emoji: '🍷',
     name: 'Drunken dead pope',
     description: 'When he gets drunk, he gets annoying. Sadly, he\'s drunk since he died. ...Centuries ago.',
-    baseHp: 20, baseDamage: 6, dodgeChance: 0, debuffOnHit: 'fire',
+    baseHp: 20, baseDamage: 6, dodgeChance: 0, debuffOnHit: 'fear',
     variants: [
       { name: 'Gannet, Drunken dead pope',   image: 'Assets/Exploration and rest enemies/Pope.png'   },
       { name: 'Florijan, Drunken dead pope', image: 'Assets/Exploration and rest enemies/Pope 1.png' },

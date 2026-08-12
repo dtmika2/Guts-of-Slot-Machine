@@ -2,7 +2,6 @@
 
 const DEBUFF_STYLE = {
   poison:    { bg: '#1a2e1a', color: '#7bc47f', label: 'Poison · 1 HP/rnd' },
-  fire:      { bg: '#2e1a0a', color: '#e8733a', label: 'Fire · take +20% dmg' },
   darkMagic: { bg: '#1a0a2e', color: '#a07adc', label: 'Dark Magic · 1% skip' },
   fear:      { bg: '#1e1e1e', color: '#888',    label: 'Fear · deal -33% dmg' },
 };

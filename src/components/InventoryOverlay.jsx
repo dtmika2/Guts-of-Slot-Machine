@@ -8,7 +8,6 @@ var BUFF_DEFS = [
 var DEBUFF_DEFS = [
   { key: 'poison',    icon: '☠️', label: 'Poison',     desc: '-1 HP per round',             color: '#4aaa44' },
   { key: 'darkMagic', icon: '🌑', label: 'Dark Magic', desc: '1% chance to skip your turn', color: '#8855cc' },
-  { key: 'fire',      icon: '🔥', label: 'Fire',       desc: '+20% incoming damage',         color: '#cc5522' },
   { key: 'fear',      icon: '😨', label: 'Fear',       desc: '-33% damage dealt',            color: '#8899aa' },
 ];
 

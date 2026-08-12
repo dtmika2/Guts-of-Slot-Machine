@@ -93,6 +93,12 @@ const LOG_POOLS = {
     () => `Hands trembling. Your strike is weaker than usual.`,
   ],
 
+  masochism_active: [
+    () => `Pain sharpens you. The next hit lands harder.`,
+    () => `It hurts. You swing harder because of it.`,
+    () => `Something in you breaks a little further. The blow lands heavier for it.`,
+  ],
+
   dark_magic_skip_player: [
     () => `Dark magic clouds your mind. You lose your turn.`,
     () => `You try to act. You can't. Dark magic. Rude.`,

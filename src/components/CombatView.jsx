@@ -2,7 +2,6 @@
 
 const DEBUFF_COLOR_CV = {
   poison:    '#7bc47f',
-  fire:      '#e8733a',
   darkMagic: '#a07adc',
   fear:      '#888',
 };
@@ -10,7 +9,6 @@ const DEBUFF_COLOR_CV = {
 function enemyDebuffLabel(type, wb) {
   var hasWb = wb && wb.debuffType === type;
   if (type === 'poison')    return { icon: '☠',  text: 'Poison · ' + (hasWb ? wb.debuffStrength : 1) + ' HP/rnd' };
-  if (type === 'fire')      return { icon: '🔥', text: 'Fire · enemy takes +' + (hasWb ? Math.round((wb.debuffStrength - 1) * 100) : 20) + '% dmg' };
   if (type === 'darkMagic') return { icon: '🔮', text: 'Dark Magic · ' + (hasWb ? Math.round(wb.debuffStrength * 100) : 1) + '% skip' };
   if (type === 'fear')      return { icon: '😨', text: 'Fear · deals -' + (hasWb ? Math.round((1 - wb.debuffStrength) * 100) : 33) + '% dmg' };
   return { icon: '', text: type };
