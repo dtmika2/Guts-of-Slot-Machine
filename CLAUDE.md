@@ -6,16 +6,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Crypt of Greed** — an endless dungeon crawler web game where every action is a hidden gamble. The full design spec is in `Inside of a Slot Machine.md`.
 
-**Current state:** Design-only. No code exists yet.
+**Current state:** Implemented and playable. Game logic lives in `src/game/*.js`, UI in `src/components/*.jsx` and `src/App.jsx`, all loaded via plain `<script>` tags from `index.html` (React 18 + Babel Standalone via CDN — no bundler). Serve with `npx serve .` or VS Code Live Server. Live backlog and balance notes are tracked in `Where to pickup from on the next session.txt` and `balancing_guide.md`.
 
-## Target Implementation
+## Implementation Notes
 
-- **Single-file React app** (`.jsx`) or single HTML file — no build tooling required
+- **No build tooling**: React 18 + ReactDOM + Babel Standalone via CDN `<script>` tags; game logic in `src/game/*.js`, UI in `src/components/*.jsx`, loaded in dependency order from `index.html`
 - All game state via `useState`/`useReducer` — no localStorage, no backend
 - All randomness via `Math.random()`
-- SVG pixel-art enemy portraits embedded directly in the component
+- SVG pixel-art boss portraits in `src/assets/portraits/*.jsx`; explore/rest enemies and items use PNG assets from `Assets/`
 
-## Architecture (when implementation begins)
+## Architecture
 
 ### State Shape
 
@@ -23,7 +23,7 @@ The suggested top-level state (from the GDD):
 
 ```javascript
 {
-  player: { hp, maxHp, mana, maxMana, shield, baseDamage, equipment, buffs },
+  player: { hp, maxHp, mana, maxMana, shield, baseDamage, equipment, buffs, talismanProgress },
   depth: 0,
   phase: 'action_select', // action_select | combat | loot | fountain | game_over
   combatLog: [],
@@ -34,6 +34,8 @@ The suggested top-level state (from the GDD):
   enemyDebuffs: []
 }
 ```
+
+`talismanProgress` accumulates damage dealt while a talisman is equipped; it converts to +1 mana every time it crosses the item's `manaPerDamage` threshold (see `_resolvePlayerTurn` in `combat.js`).
 
 ### Phase Flow
 
@@ -49,9 +51,14 @@ action_select → (Rest) → ambush check → [combat] → action_select
 - **Debuffs are symmetric:** All debuffs (Poison, Dark Magic, Fire, Fear) work identically on player and enemies. All clear when combat ends.
 - **No player leveling:** All stat progression is item-only. Base stats never change.
 - **Exploration enemies are stronger** than boss enemies at the same depth (~30–40% more raw stats). Boss danger comes from mechanics.
-- **Enemy HP scaling:** `base_hp * (1 + 0.15 * depth)`. Boss stats use ~70% of the regular variant's scaled stats.
-- **Enemy damage scaling:** `base_damage + floor(depth * 0.8)`.
-- **Explore loot chance:** `30% + light_source_bonus`. Base is 30% loot / 70% combat.
+- **Enemy HP scaling:** `round(base_hp * (1 + 0.09 * depth) * hpMult)`, where `hpMult` is 0.85 for boss variants, 1 for explore/rest (`scaleEnemy` in `enemies.js`).
+- **Enemy damage scaling:** `round((base_damage + floor(depth * dmgPerDepth)) * dmgMult)`, where `dmgPerDepth`/`dmgMult` are 0.7/0.65 for bosses and 0.3/1 for explore/rest.
+- **The Thing Behind The Wall** additionally randomizes its scaled HP by ±15% per encounter.
+- **Explore loot chance:** `min(1, 0.70 + light_source_bonus)`. Base is 70% loot / 30% combat (`getLootChance` in `items.js`).
+- **Player max HP per depth crossing (boss kill):** diminishing step, not flat — `step = max(1, 5 - floor(newDepth / 5))`; `newMaxHp = prevMaxHp + step`. Keeps late-game HP from snowballing past boss damage (`_combatVictory` in `combat.js`).
+- **Fountain heal %** decreases with depth: `max(0.12, 0.20 - 0.02 * floor(depth / 5))` of max HP, instead of a flat 20% (`FOUNTAIN_DRINK` in `state.js`).
+- **Talisman:** converts damage dealt into mana — +1 mana every `manaPerDamage` points of damage dealt while equipped, tracked via `player.talismanProgress`.
+- **Rest mana gain:** weighted random 0–3 instead of a flat amount (0=25%, 1=40%, 2=25%, 3=10%) via `_rollRestMana()` in `exploration.js`.
 
 ### Boss Mechanics Summary
 

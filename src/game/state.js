@@ -19,6 +19,7 @@ var initialState = {
     mana: 10, maxMana: 10,
     shield: 0,
     baseDamage: 5,
+    talismanProgress: 0,
     equipment: {
       weapon: null, gloves: null, shield: null,
       talisman: null, shoes: null, weaponBuff: null, lightSource: null,
@@ -231,7 +232,8 @@ function gameReducer(state, action) {
 
     case 'FOUNTAIN_DRINK': {
       if (state.phase !== 'fountain') return state;
-      var healAmt = Math.max(1, Math.floor(state.player.maxHp * 0.20));
+      var healPct = Math.max(0.12, 0.20 - 0.02 * Math.floor(state.depth / 5));
+      var healAmt = Math.max(1, Math.floor(state.player.maxHp * healPct));
       var drainAmt = (state.witnessEffects && state.witnessEffects.knowableLich) ? 6 : 5;
       var bodybuilderPenalty = (state.witnessEffects && state.witnessEffects.terribleBodybuilder);
       if (Math.random() < 0.15) {

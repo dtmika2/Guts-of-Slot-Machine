@@ -94,7 +94,22 @@ function _resolvePlayerTurn(state, damageMult) {
     newEnemyDebuffs.push(weaponBuff.debuffType);
   }
 
-  var p2 = spellFired ? Object.assign({}, player, { buffs: Object.assign({}, player.buffs, { spellActive: false }) }) : player;
+  var p2 = spellFired ? Object.assign({}, player, { buffs: Object.assign({}, player.buffs, { spellActive: false }) }) : Object.assign({}, player);
+
+  var talisman = player.equipment && player.equipment.talisman;
+  if (talisman && loggedDamage > 0) {
+    var progress = (p2.talismanProgress || 0) + loggedDamage;
+    var gainedMana = 0;
+    while (progress >= talisman.manaPerDamage) {
+      progress -= talisman.manaPerDamage;
+      gainedMana++;
+    }
+    p2 = Object.assign({}, p2, {
+      talismanProgress: progress,
+      mana: Math.min(p2.maxMana, p2.mana + gainedMana),
+    });
+  }
+
   return {
     state: Object.assign({}, state, { player: p2, currentEnemy: updatedEnemy, enemyDebuffs: newEnemyDebuffs }),
     log: log,
@@ -169,7 +184,8 @@ function _combatVictory(s, log) {
   // Scale player max HP when depth increases (boss kill)
   var updatedPlayer = s.player;
   if (s.isBoss) {
-    var newMaxHp = 30 + newDepth * 5;
+    var step = Math.max(1, 5 - Math.floor(newDepth / 5));
+    var newMaxHp = s.player.maxHp + step;
     var hpGain = Math.max(0, newMaxHp - s.player.maxHp);
     updatedPlayer = Object.assign({}, s.player, {
       maxHp: newMaxHp,

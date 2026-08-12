@@ -9,9 +9,9 @@ var ITEM_DATA = {
   ],
   gloves: [
     { name: 'Boxer Gloves',           tier: 'A', slot: 'gloves', doubleAttackChance: 0.10, image: 'Assets/Loot/Boxer Gloves.png' },
-    { name: 'Biker Agile Gloves',     tier: 'B', slot: 'gloves', doubleAttackChance: 0.18, image: 'Assets/Loot/Biker Agile Gloves.png' },
-    { name: 'Skinned Hands',          tier: 'C', slot: 'gloves', doubleAttackChance: 0.28, image: 'Assets/Loot/Skinned Hands.png' },
-    { name: 'Bandages of a dead man', tier: 'D', slot: 'gloves', doubleAttackChance: 0.40, image: 'Assets/Loot/Bandages of a Dead Man.png' },
+    { name: 'Biker Agile Gloves',     tier: 'B', slot: 'gloves', doubleAttackChance: 0.14, image: 'Assets/Loot/Biker Agile Gloves.png' },
+    { name: 'Skinned Hands',          tier: 'C', slot: 'gloves', doubleAttackChance: 0.20, image: 'Assets/Loot/Skinned Hands.png' },
+    { name: 'Bandages of a dead man', tier: 'D', slot: 'gloves', doubleAttackChance: 0.28, image: 'Assets/Loot/Bandages of a Dead Man.png' },
   ],
   shield: [
     { name: "Skeleton's Ribcage",  tier: 'A', slot: 'shield', shieldPoints: 5,  image: 'Assets/Loot/Skeletons Ribcage.png' },
@@ -55,9 +55,9 @@ var ITEM_DATA = {
   ],
   lightSource: [
     { name: 'Matches',      tier: 'A', slot: 'lightSource', lootBonus: 0.05, image: 'Assets/Loot/Matches.png' },
-    { name: 'Lighter',      tier: 'B', slot: 'lightSource', lootBonus: 0.10, image: 'Assets/Loot/Lighter.png' },
-    { name: 'Lantern',      tier: 'C', slot: 'lightSource', lootBonus: 0.20, image: 'Assets/Loot/Lantern.png' },
-    { name: 'Lighting Orb', tier: 'D', slot: 'lightSource', lootBonus: 0.30, image: 'Assets/Loot/Lighting Orb.png' },
+    { name: 'Lighter',      tier: 'B', slot: 'lightSource', lootBonus: 0.07, image: 'Assets/Loot/Lighter.png' },
+    { name: 'Lantern',      tier: 'C', slot: 'lightSource', lootBonus: 0.13, image: 'Assets/Loot/Lantern.png' },
+    { name: 'Lighting Orb', tier: 'D', slot: 'lightSource', lootBonus: 0.18, image: 'Assets/Loot/Lighting Orb.png' },
   ],
 };
 

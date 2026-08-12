@@ -204,10 +204,19 @@ function resolveExploreCommit(state) {
   });
 }
 
+// Weighted 0-3 mana roll: 0=25%, 1=40%, 2=25%, 3=10%
+function _rollRestMana() {
+  var r = Math.random();
+  if (r < 0.25) return 0;
+  if (r < 0.65) return 1;
+  if (r < 0.90) return 2;
+  return 3;
+}
+
 function resolveRest(state) {
   var healAmt = Math.max(1, Math.floor(state.player.maxHp * 0.1));
   var newHp   = Math.min(state.player.maxHp,   state.player.hp   + healAmt);
-  var newMana = Math.min(state.player.maxMana, state.player.mana + 2);
+  var newMana = Math.min(state.player.maxMana, state.player.mana + _rollRestMana());
   var newPlayer = Object.assign({}, state.player, {
     hp: newHp,
     mana: newMana,
