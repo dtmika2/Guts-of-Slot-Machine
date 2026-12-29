@@ -1,6 +1,9 @@
 /*
   BOSS MECHANICS — src/game/bosses.js
 
+  Early design notes, not loaded by the game. The real logic is in bossFight.js, the numbers
+  in balance.js, and the current rules (including the Toll Collector and Repossessor) in CLAUDE.md.
+
   State machines and resolution logic for each boss encounter's unique mechanic.
 
   Role:

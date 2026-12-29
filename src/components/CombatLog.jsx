@@ -17,6 +17,13 @@ const LOG_TYPE_COLOR = {
   dark_magic_skip_enemy:  '#a07adc',
   double_attack:          '#ffcc44',
   rest:                   '#77bb77',
+  item_broken:            '#e8733a',
+  shield_broken:          '#e8733a',
+  gear_worn:              '#e8733a',
+  mana_drained:           '#5aadff',
+  toll_paid:              '#5aadff',
+  loot_scent:             '#a87c2a',
+  loot_closer:            '#a87c2a',
   death:                  '#ff3333',
   system:                 '#444',
 };

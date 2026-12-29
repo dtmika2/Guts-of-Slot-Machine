@@ -1,4 +1,4 @@
-// Depends on: enemies.js, combat.js, combatLog.js, items.js, exploration.js, bossFight.js
+// Depends on: balance.js, enemies.js, combat.js, combatLog.js, items.js, exploration.js, bossFight.js
 
 var DOOR_IMGS = [
   'Assets/Opened Doors/Door.png',   'Assets/Opened Doors/Door 1.png',
@@ -50,6 +50,8 @@ var initialState = {
   exploreRevealText: '',
   currentChestImage: null,
   consecutiveRests: 0,
+  lootModifier: 0,        // see getExploreOdds; resets at each new depth
+  peacefulWin: false,     // the last doorman stepped aside instead of dying
   coins: 0,
   lastCoinsEarned: 0,
   combatSource: 'explore',
@@ -67,6 +69,10 @@ var initialState = {
   doorImage: null,
   fountainImage: null,
 };
+
+function getFountainHealPct(depth) {
+  return Math.max(0.12, 0.20 - 0.02 * Math.floor(depth / 5));
+}
 
 function gameReducer(state, action) {
   switch (action.type) {
@@ -88,12 +94,13 @@ function gameReducer(state, action) {
       var e = state.pendingBossEnemy;
       return Object.assign({}, state, {
         phase: 'combat',
+        player: readyShield(state.player),
         currentEnemy: e,
         pendingBossEnemy: null,
         doorImage: null,
         defeatedEnemy: null,
         isBoss: true,
-        bossState: initBossState(e.id),
+        bossState: initBossState(e.id, state.player),
         combatLog: [logEntry('combat_start', { enemy: e.name, enemyId: e.id })],
         playerDebuffs: [],
         enemyDebuffs: [],
@@ -138,7 +145,7 @@ function gameReducer(state, action) {
 
     case 'ATTACK': {
       if (state.phase !== 'combat') return state;
-      var attackResult = resolveRound(state);
+      var attackResult = refreshDemand(resolveRound(state, { wear: true }));
       // Imp: reset win/loss streak when player opts for a normal attack instead of flipping
       if (state.isBoss && state.currentEnemy && state.currentEnemy.id === 'imp'
           && attackResult.phase === 'combat' && attackResult.currentEnemy) {
@@ -228,15 +235,23 @@ function gameReducer(state, action) {
       if (state.phase !== 'combat') return state;
       return resolveThingLook(state);
 
+    case 'BOSS_TOLL_PAY':
+      if (state.phase !== 'combat') return state;
+      return resolveTollPay(state);
+
+    case 'BOSS_REPO_HAND_OVER':
+      if (state.phase !== 'combat') return state;
+      return resolveRepoHandOver(state);
+
     // --- Fountain ---
 
     case 'FOUNTAIN_DRINK': {
       if (state.phase !== 'fountain') return state;
-      var healPct = Math.max(0.12, 0.20 - 0.02 * Math.floor(state.depth / 5));
+      var healPct = getFountainHealPct(state.depth);
       var healAmt = Math.max(1, Math.floor(state.player.maxHp * healPct));
       var drainAmt = (state.witnessEffects && state.witnessEffects.knowableLich) ? 6 : 5;
       var bodybuilderPenalty = (state.witnessEffects && state.witnessEffects.terribleBodybuilder);
-      if (Math.random() < 0.15) {
+      if (Math.random() < oddsAgainst(state.player, BALANCE.fountainDrainChance)) {
         var drainedMana = Math.max(0, state.player.mana - drainAmt);
         return Object.assign({}, state, {
           player: Object.assign({}, state.player, { mana: drainedMana }),

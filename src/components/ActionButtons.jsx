@@ -1,15 +1,28 @@
-// Depends on: React (global UMD)
+// Depends on: React (global UMD), items.js (getExploreOdds), exploration.js (getAmbushChance)
 
 const ACTIONS_DEF = [
   { key: 'EXPLORE',         label: 'Explore',      cost: 'Free',   manaCost: 0, desc: 'Venture into the dark. Combat or loot awaits.',     buffKey: null },
-  { key: 'OPEN_DOOR',       label: 'Open Door',    cost: 'Free',   manaCost: 0, desc: 'Face a boss. Advance depth by 1.',                  buffKey: null },
+  { key: 'OPEN_DOOR',       label: 'Open Door',    cost: 'Free',   manaCost: 0, desc: 'Comply with the doorman\'s conditions & gain access to the lower depths.',                  buffKey: null },
   { key: 'CAST_SPELL',      label: 'Cast Spell',   cost: '1 Mana · concentration lost when looting or resting', manaCost: 1, desc: 'Next attack deals 150% damage.',   buffKey: 'spellActive' },
   { key: 'USE_INVISIBILITY', label: 'Invisibility', cost: '3 Mana · concentration lost when looting or resting', manaCost: 3, desc: 'Free surprise turn in next combat.', buffKey: 'invisibilityActive' },
-  { key: 'REST',             label: 'Rest',         cost: 'Free · will loose spell concentration', manaCost: 0, desc: 'Heal 10% HP + 2 mana. 20% ambush risk.',            buffKey: null },
+  { key: 'REST',             label: 'Rest',         cost: 'Free · will lose spell concentration', manaCost: 0, desc: '',            buffKey: null },
 ];
 
-function ActionButtons({ player, consecutiveRests, onAction, onOpenInventory }) {
-  consecutiveRests = consecutiveRests || 0;
+function ActionButtons({ state, onAction, onOpenInventory }) {
+  const player = state.player;
+  const invisCost = state.witnessEffects.bigHeadedBoy ? 1 : 3;
+  const spellPct = state.witnessEffects.bigHeadedBoy ? 120 : 150;
+  const pct = function(p) { return Math.round(p * 100) + '%'; };
+  const odds = getExploreOdds(state);
+
+  // Live numbers, so the buttons always tell the truth
+  function describe(action) {
+    if (action.key === 'EXPLORE') return pct(odds.loot) + ' chest, ' + pct(odds.combat) + ' feral threat. Something else may find you.';
+    if (action.key === 'REST') return 'Heal 10% HP + 0-3 mana. ' + pct(getAmbushChance(state)) + ' ambush risk.';
+    if (action.key === 'CAST_SPELL') return 'Next attack deals ' + spellPct + '% damage.';
+    return action.desc;
+  }
+
   return (
     <div id="action-buttons" style={{
       display: 'flex',
@@ -22,14 +35,12 @@ function ActionButtons({ player, consecutiveRests, onAction, onOpenInventory }) 
     }}>
       {ACTIONS_DEF.map(function(action) {
         const alreadyActive = action.buffKey && player.buffs[action.buffKey];
-        const notEnoughMana = action.manaCost > player.mana;
+        const manaCost = action.key === 'USE_INVISIBILITY' ? invisCost : action.manaCost;
+        const notEnoughMana = manaCost > player.mana;
         const disabled = !!(notEnoughMana || alreadyActive);
 
-        // Show live ambush % for Rest button
-        var nextRestChance = Math.min(60, (consecutiveRests + 1) * 10);
-        var desc = action.key === 'REST'
-          ? 'Heal 10% HP + 2 mana. ' + nextRestChance + '% ambush risk.'
-          : action.desc;
+        const desc = describe(action);
+        const cost = action.key === 'USE_INVISIBILITY' ? action.cost.replace('3 Mana', invisCost + ' Mana') : action.cost;
 
         return (
           <button
@@ -53,7 +64,7 @@ function ActionButtons({ player, consecutiveRests, onAction, onOpenInventory }) 
               {action.label}
               {alreadyActive && <span style={{ color: '#4a9adf', fontSize: 9 }}>●</span>}
             </div>
-            <div style={{ fontSize: 10, color: disabled ? '#252525' : '#555', marginBottom: 1 }}>{action.cost}</div>
+            <div style={{ fontSize: 10, color: disabled ? '#252525' : '#555', marginBottom: 1 }}>{cost}</div>
             <div style={{ fontSize: 10, color: disabled ? '#1e1e1e' : '#484848', lineHeight: 1.3 }}>{desc}</div>
           </button>
         );

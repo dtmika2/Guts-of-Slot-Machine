@@ -1,4 +1,5 @@
-// Depends on: React (global UMD), items.js (itemStatLine), witnesses.js (WITNESSES)
+// Depends on: React (global UMD), items.js (itemStatLine, getDexterity, getCompartmentChance),
+//             ItemVisuals (CurseTint, ItemNotes, itemColor), combat.js (playerDebuffText), witnesses.js (WITNESSES)
 
 var BUFF_DEFS = [
   { key: 'spellActive',        icon: '✨', label: 'Spell Ready',  desc: '+50% damage on next attack',                color: '#4a8aff' },
@@ -6,9 +7,9 @@ var BUFF_DEFS = [
 ];
 
 var DEBUFF_DEFS = [
-  { key: 'poison',    icon: '☠️', label: 'Poison',     desc: '-1 HP per round',             color: '#4aaa44' },
-  { key: 'darkMagic', icon: '🌑', label: 'Dark Magic', desc: '1% chance to skip your turn', color: '#8855cc' },
-  { key: 'fear',      icon: '😨', label: 'Fear',       desc: '-33% damage dealt',            color: '#8899aa' },
+  { key: 'poison',    icon: '☠️', label: 'Poison',     color: '#4aaa44' },
+  { key: 'darkMagic', icon: '🌑', label: 'Dark Magic', color: '#8855cc' },
+  { key: 'fear',      icon: '😨', label: 'Fear',       color: '#8899aa' },
 ];
 
 function StatusPill({ icon, label, desc, color, active }) {
@@ -61,13 +62,13 @@ var SLOTS_LAYOUT = [
   { key: 'lightSource', emptyIcon: '🕯',  emptyLabel: 'Light',    top:  27, left:  48, rotate: '-4deg' },
   { key: 'talisman',    emptyIcon: '🔮',  emptyLabel: 'Talisman', top:  21, left: 300, rotate:  '3deg' },
   { key: 'shield',      emptyIcon: '🛡️',  emptyLabel: 'Shield',   top:  45, left: 555, rotate: '-6deg' },
-  { key: 'weapon',      emptyIcon: '⚔️',  emptyLabel: 'Weapon',   top: 210, left:  75, rotate:  '5deg' },
-  { key: 'gloves',      emptyIcon: '🖐️',  emptyLabel: 'Gloves',   top: 232, left: 307, rotate: '-3deg' },
+  { key: 'weapon',      emptyIcon: '⚔️',  emptyLabel: 'Weapon',   top: 210, left:  38, rotate:  '5deg' },
+  { key: 'gloves',      emptyIcon: '🖐️',  emptyLabel: 'Gloves',   top: 200, left: 370, rotate: '-3deg' },
   { key: 'weaponBuff',  emptyIcon: '⚗️',  emptyLabel: 'Belt',     top: 222, left: 537, rotate:  '7deg' },
-  { key: 'shoes',       emptyIcon: '👟',  emptyLabel: 'Shoes',    top: 402, left: 165, rotate: '-5deg' },
+  { key: 'shoes',       emptyIcon: '👟',  emptyLabel: 'Shoes',    top: 352, left: 205, rotate: '-5deg' },
 ];
 
-function SlotSquare({ slotKey, item, emptyIcon, emptyLabel, top, left, rotate }) {
+function SlotSquare({ slotKey, item, shield, emptyIcon, emptyLabel, top, left, rotate }) {
   var filled = !!item;
   var imgSrc = (item && item.image) ? item.image : SLOT_IMAGES[slotKey];
   return (
@@ -86,7 +87,8 @@ function SlotSquare({ slotKey, item, emptyIcon, emptyLabel, top, left, rotate })
         width: 122,
         height: 108,
         borderRadius: 8,
-        border: '2px solid ' + (filled ? '#c9921a' : '#2a2a2a'),
+        position: 'relative',
+        border: '2px solid ' + (filled ? itemColor(item) : '#2a2a2a'),
         background: filled ? '#0e0e0e' : 'rgba(14,14,14,0.75)',
         overflow: 'hidden',
         display: 'flex',
@@ -111,33 +113,38 @@ function SlotSquare({ slotKey, item, emptyIcon, emptyLabel, top, left, rotate })
             </div>
           </React.Fragment>
         )}
+        <CurseTint item={item} />
       </div>
 
       {/* Bottom tag — only when item is equipped */}
       {filled && (
         <div style={{
-          width: 122,
+          width: 150,
           marginTop: 4,
           borderRadius: 6,
-          border: '2px solid #c9921a',
+          border: '2px solid ' + itemColor(item),
           background: 'rgba(10,18,28,0.95)',
-          padding: '6px 10px',
+          padding: '5px 7px',
           textAlign: 'center',
           flexShrink: 0,
         }}>
-          <div style={{ fontWeight: 'bold', fontSize: 10, color: '#c9921a', fontFamily: 'Georgia, serif', lineHeight: 1.3 }}>
+          <div style={{ fontWeight: 'bold', fontSize: 10, color: itemColor(item), fontFamily: 'Georgia, serif', lineHeight: 1.3 }}>
             {item.name}
           </div>
           <div style={{ fontSize: 9, color: '#7a6030', lineHeight: 1.3, marginTop: 1 }}>
             {itemStatLine(item)}
           </div>
+          <ItemNotes item={item} shield={shield} fontSize={9} />
         </div>
       )}
     </div>
   );
 }
 
-function InventoryOverlay({ equipment, playerBuffs, playerDebuffs, witnessEffects, witnessesEncountered, onClose }) {
+function InventoryOverlay({ player, depth, playerDebuffs, witnessEffects, onClose }) {
+  var equipment = player.equipment;
+  var playerBuffs = player.buffs;
+  var dexterity = getDexterity(player);
   function isBuffActive(key)   { return !!(playerBuffs && playerBuffs[key]); }
   function isDebuffActive(key) { return Array.isArray(playerDebuffs) && playerDebuffs.indexOf(key) !== -1; }
 
@@ -233,6 +240,7 @@ function InventoryOverlay({ equipment, playerBuffs, playerDebuffs, witnessEffect
                   key={slot.key}
                   slotKey={slot.key}
                   item={equipment[slot.key]}
+                  shield={player.shield}
                   emptyIcon={slot.emptyIcon}
                   emptyLabel={slot.emptyLabel}
                   top={slot.top}
@@ -254,6 +262,18 @@ function InventoryOverlay({ equipment, playerBuffs, playerDebuffs, witnessEffect
             gap: 10,
           }}>
 
+            {/* Dexterity */}
+            <div id="inventory-dexterity">
+              <div style={{ color: '#333', fontSize: 9, letterSpacing: 3, marginBottom: 6 }}>DEXTERITY</div>
+              <div style={{ color: '#c9921a', fontSize: 15, fontWeight: 'bold' }}>{dexterity} / {BALANCE.dexterity.base}</div>
+              <div style={{ color: '#555', fontSize: 10, marginTop: 2, lineHeight: 1.4 }}>
+                {Math.round(getCompartmentChance(player, witnessEffects) * 100)}% to open hidden chest compartments safely. Everything you wear weighs you down, shields and weapons the most.
+              </div>
+            </div>
+
+            {/* Divider */}
+            <div style={{ borderTop: '1px solid #191919', marginTop: 2 }} />
+
             {/* Status effects */}
             <div id="inventory-status">
               <div style={{ color: '#333', fontSize: 9, letterSpacing: 3, marginBottom: 6 }}>STATUS EFFECTS</div>
@@ -262,7 +282,7 @@ function InventoryOverlay({ equipment, playerBuffs, playerDebuffs, witnessEffect
                   return <StatusPill key={b.key} icon={b.icon} label={b.label} desc={b.desc} color={b.color} active={isBuffActive(b.key)} />;
                 })}
                 {DEBUFF_DEFS.map(function(d) {
-                  return <StatusPill key={d.key} icon={d.icon} label={d.label} desc={d.desc} color={d.color} active={isDebuffActive(d.key)} />;
+                  return <StatusPill key={d.key} icon={d.icon} label={d.label} desc={playerDebuffText(d.key, depth)} color={d.color} active={isDebuffActive(d.key)} />;
                 })}
               </div>
             </div>

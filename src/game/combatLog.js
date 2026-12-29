@@ -82,7 +82,7 @@ const LOG_POOLS = {
   ],
 
   poison_tick_enemy: [
-    ({ enemy }) => `Poison eats at ${enemy}. -1 HP.`,
+    ({ enemy, damage }) => `Poison eats at ${enemy}. -${damage} HP.`,
     ({ enemy }) => `${enemy} looks poorly. The poison is working.`,
     ({ enemy }) => `${enemy} writhes. Poison taking hold.`,
   ],
@@ -138,6 +138,24 @@ const LOG_POOLS = {
     () => `Dead. The depth stands as your epitaph.`,
   ],
 
+  // ─── Gear and loot odds ───────────────────────────────────────────────────
+
+  item_broken: [
+    ({ item }) => `${item} breaks. It had one job left. It declined.`,
+    ({ item }) => `${item} falls apart in your hands. Gone.`,
+    ({ item }) => `That was the last of ${item}. The dungeon keeps the pieces.`,
+  ],
+  shield_broken: [
+    ({ item }) => `${item} is broken. What's left covers about an elbow.`,
+    ({ item }) => `${item} cracks. It will still stop something. Not much.`,
+  ],
+  loot_scent: [
+    () => `Your presence can be smelled and creatures start to notice you.`,
+  ],
+  loot_closer: [
+    () => `You must be close, the loot must be around the corner!`,
+  ],
+
   // ─── Boss mechanics ───────────────────────────────────────────────────────
 
   metalhead_play_success: [
@@ -173,9 +191,9 @@ const LOG_POOLS = {
   ],
 
   imp_flip_win: [
-    () => `Heads. Your coin, your rules. Double damage this round.`,
-    () => `The flip favors you. The Imp scowls. 2x damage.`,
-    () => `Heads. The Imp's face falls. You deal double damage.`,
+    () => `Heads. Your coin, your rules. Double damage, and he forfeits his turn.`,
+    () => `The flip favors you. The Imp scowls and keeps his hands to himself. 2x damage.`,
+    () => `Heads. The Imp's face falls. You deal double damage while he recounts his chips.`,
   ],
   imp_flip_loss: [
     () => `Tails. The house always wins. The Imp deals double damage.`,
@@ -210,13 +228,35 @@ const LOG_POOLS = {
   ],
 
   thing_look: [
-    ({ lookCount }) => `You look at it. Your mind reels. The ramp freezes. (${lookCount}/3 looks)`,
-    ({ lookCount }) => `You gaze into the dark. Something gazes back. Ramp frozen. ${lookCount}/3.`,
-    ({ lookCount }) => `You peer behind the wall. You wish you hadn't. Ramp frozen. ${lookCount}/3 looks.`,
+    ({ lookCount }) => `You look at it. It holds perfectly still. Its rage starts over. (${lookCount}/3 looks)`,
+    ({ lookCount }) => `You gaze into the dark. Something gazes back, but does not strike. ${lookCount}/3.`,
+    ({ lookCount }) => `You peer behind the wall. You wish you hadn't. It calms down. ${lookCount}/3 looks.`,
   ],
   thing_reveal: [
     () => `Three looks. The shape resolves. You can see its HP now. You wish you couldn't.`,
     () => `You've looked too long. It becomes real. The HP bar appears. That's not good.`,
+  ],
+
+  toll_paid: [
+    ({ paid }) => `Mana leaves you, one jar at a time. ${paid}/3 paid. He does not say thank you.`,
+    ({ paid }) => `The Toll Collector weighs your mana. "Acceptable." ${paid}/3 paid.`,
+    ({ paid }) => `He stamps your hand. ${paid}/3 paid. It does not wash off.`,
+  ],
+  toll_pass: [
+    () => `Paid in full. The barrier lifts. No receipt.`,
+    () => `"Next," says the Toll Collector. There is nobody behind you.`,
+  ],
+  mana_drained: [
+    ({ amount }) => `He pockets ${amount} of your mana. A processing fee.`,
+    ({ amount }) => `-${amount} mana. "Late payment," he explains.`,
+  ],
+  gear_worn: [
+    ({ item, amount }) => `He pries at ${item}. -${amount} durability.`,
+    ({ item, amount }) => `The crowbar finds ${item}. -${amount} durability.`,
+  ],
+  repo_hand_over: [
+    ({ item }) => `You hand over ${item}. He ticks a box and steps aside.`,
+    ({ item }) => `${item} joins the collection on his coat. "Pleasure doing business."`,
   ],
 
   invisibility_strike: [
@@ -254,6 +294,17 @@ const LOG_POOLS = {
     () => `You peer into the dark. The dark peers back. Neither of you blink.`,
     () => `There's something there. You can feel it. You almost see it. Don't look.`,
     () => `The wall shifts. Something breathes behind it. You're not sure it's breathing.`,
+  ],
+
+  combat_start_toll: [
+    () => `The booth light flickers on. "Exact change only," says the Toll Collector.`,
+    () => `A palm slides out of the booth. It is not offering to shake hands.`,
+    () => `The Toll Collector points at a sign. The sign says PAY. It has no other words.`,
+  ],
+  combat_start_repossessor: [
+    () => `"You are four hundred years behind on payments," says the Repossessor.`,
+    () => `The Repossessor looks at your gear, then at his clipboard. Then at your gear.`,
+    () => `A tall man in a coat full of other people's things. He has room for more.`,
   ],
 
   // ─── Enemy-specific: player_hit ───────────────────────────────────────────

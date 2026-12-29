@@ -45,7 +45,7 @@ function CenterPanel({ phase, lootItem, chestSrc, currentItemInSlot, overlay, ov
           textAlign: 'center',
           zIndex: 20,
         }}>
-          <div style={{ color: '#c9921a', fontSize: 18, fontFamily: 'Georgia, serif', fontWeight: 'bold' }}>
+          <div style={{ color: itemColor(lootItem), fontSize: 18, fontFamily: 'Georgia, serif', fontWeight: 'bold' }}>
             {lootItem.name}
           </div>
           <div style={{ color: '#555', fontSize: 11, marginTop: 2, letterSpacing: 1 }}>
@@ -54,6 +54,7 @@ function CenterPanel({ phase, lootItem, chestSrc, currentItemInSlot, overlay, ov
           <div style={{ color: '#888', fontSize: 13, marginTop: 3 }}>
             {itemStatLine(lootItem)}
           </div>
+          <ItemNotes item={lootItem} fontSize={11} />
           {currentItemInSlot && (
             <div style={{ color: '#3a3a3a', fontSize: 11, fontStyle: 'italic', marginTop: 4 }}>
               Currently: {currentItemInSlot.name} ({itemStatLine(currentItemInSlot)})

@@ -1,5 +1,5 @@
 // Depends on: enemies.js (spawnEnemy), combatLog.js (logEntry),
-//             items.js (rollLoot, applyItem, getLootChance)
+//             items.js (rollLoot, applyItem, getExploreOdds), combat.js (readyShield)
 
 var CORRIDOR_IMGS = [
   'Assets/Exploration corridors/Corridor 1.png',
@@ -86,24 +86,22 @@ var CORRIDOR_SCENES = [
 ];
 
 function resolveExplore(state) {
-  var lootChance = getLootChance(state.player);
+  var odds = getExploreOdds(state);
 
   // Pick 2-5 corridor scenes (shuffle pool, take first N, no repeats)
   var steps = 2 + Math.floor(Math.random() * 4);
   var shuffled = CORRIDOR_SCENES.slice().sort(function() { return Math.random() - 0.5; });
   var scenes = shuffled.slice(0, steps);
 
-  // Single three-way roll: witness (5%) | loot | combat.
-  // Witness takes 2.5% from loot and 2.5% from combat — they never stack.
+  // Single three-way roll: witness | loot | combat.
   var r = Math.random();
-  var adjustedLootChance = Math.max(0, lootChance - 0.025);
   var outcome = null;
   var pendingWitness = null;
 
-  if (r < 0.05) {
+  if (r < odds.witness) {
     pendingWitness = pickWitness();
-  } else if (r < 0.05 + adjustedLootChance) {
-    outcome = { type: 'loot', item: rollLoot(state.depth), chestImage: pickChestImage() };
+  } else if (r < odds.witness + odds.loot) {
+    outcome = { type: 'loot', item: rollLoot(state.depth, null, state.player), chestImage: pickChestImage() };
   } else {
     var enemy = spawnEnemy(state.depth, false);
     if (state.witnessEffects && state.witnessEffects.slimyLawyer) {
@@ -185,6 +183,7 @@ function resolveExploreCommit(state) {
       lootStep: 'chest',
       currentChestImage: outcome.chestImage || null,
       combatLog: [],
+      lootModifier: (state.lootModifier || 0) + BALANCE.loot.perChest,
       coins: (state.coins || 0) + chestCoins,
       lastCoinsEarned: chestCoins,
     });
@@ -192,6 +191,7 @@ function resolveExploreCommit(state) {
 
   return Object.assign({}, state, clean, {
     phase: 'combat',
+    player: readyShield(state.player),
     currentEnemy: outcome.enemy,
     isBoss: false,
     bossState: {},
@@ -213,8 +213,17 @@ function _rollRestMana() {
   return 3;
 }
 
+// Ambush chance of the next rest: grows with every rest in a row, caps at 60%.
+// Lich effect reduces growth from 10% to 8% per rest.
+// Bodybuilder penalty adds a flat +10% on the next rest after drinking the fountain.
+function getAmbushChance(state) {
+  var growth = (state.witnessEffects && state.witnessEffects.knowableLich) ? 0.08 : 0.10;
+  var bodybuilderBonus = state.bodybuilderNextRestPenalty ? 0.10 : 0;
+  return oddsAgainst(state.player, Math.min(0.60, ((state.consecutiveRests || 0) + 1) * growth + bodybuilderBonus));
+}
+
 function resolveRest(state) {
-  var healAmt = Math.max(1, Math.floor(state.player.maxHp * 0.1));
+  var healAmt = Math.max(1, Math.floor(state.player.maxHp * BALANCE.restHeal));
   var newHp   = Math.min(state.player.maxHp,   state.player.hp   + healAmt);
   var newMana = Math.min(state.player.maxMana, state.player.mana + _rollRestMana());
   var newPlayer = Object.assign({}, state.player, {
@@ -224,13 +233,8 @@ function resolveRest(state) {
   });
   var restLog = logEntry('rest', { hp: newHp - state.player.hp, mana: newMana - state.player.mana });
 
-  // Ambush chance: starts at base% per rest, caps at 60%.
-  // Lich effect reduces growth from 10% to 8% per rest.
-  // Bodybuilder penalty adds a flat +10% on the next rest after drinking the fountain.
   var newConsecutiveRests = (state.consecutiveRests || 0) + 1;
-  var baseGrowth = (state.witnessEffects && state.witnessEffects.knowableLich) ? 0.08 : 0.10;
-  var bodybuilderBonus = (state.bodybuilderNextRestPenalty) ? 0.10 : 0;
-  var ambushChance = Math.min(0.60, newConsecutiveRests * baseGrowth + bodybuilderBonus);
+  var ambushChance = getAmbushChance(state);
 
   if (Math.random() < ambushChance) {
     var enemy = spawnEnemy(state.depth, false);
@@ -238,7 +242,7 @@ function resolveRest(state) {
       enemy = Object.assign({}, enemy, { hp: enemy.hp + 1, maxHp: enemy.maxHp + 1 });
     }
     return Object.assign({}, state, {
-      player: newPlayer,
+      player: readyShield(newPlayer),
       phase: 'combat',
       currentEnemy: enemy,
       isBoss: false,
@@ -271,10 +275,10 @@ function resolveChestLeave(state) {
 
 function resolveChestOpenCompartment(state) {
   var originalItem = state.lootItem;
-  var successChance = 0.50 + (state.witnessEffects && state.witnessEffects.slimyLawyer ? 0.10 : 0);
+  var successChance = getCompartmentChance(state.player, state.witnessEffects);
 
   if (Math.random() < successChance) {
-    var bonusItem = rollLoot(state.depth, originalItem);
+    var bonusItem = rollLoot(state.depth, originalItem, state.player);
     return Object.assign({}, state, {
       lootedItems: [originalItem, bonusItem],
       lootRevealTrap: false,
@@ -291,6 +295,7 @@ function resolveChestOpenCompartment(state) {
 
 // Called after the reveal screen to apply lootedItems one by one.
 // Auto-equips items whose slot is free; stops at the first item needing a decision.
+// Cursed luck items always ask, because wearing them has a price.
 function processLootedItems(state) {
   var items = state.lootedItems.slice();
   var player = state.player;
@@ -298,7 +303,7 @@ function processLootedItems(state) {
 
   while (items.length > 0) {
     var item = items[0];
-    if (!player.equipment[item.slot]) {
+    if (!player.equipment[item.slot] && !item.cursed) {
       player = applyItem(player, item);
       logs.push({ text: item.name + ' equipped.', type: 'system' });
       items.shift();
@@ -319,6 +324,6 @@ function processLootedItems(state) {
     lootItem: null,
     lootStep: 'chest',
     phase: 'action_select',
-    combatLog: logs,
+    combatLog: logs.concat([logEntry('loot_scent', {})]),
   });
 }

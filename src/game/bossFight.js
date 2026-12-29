@@ -1,16 +1,21 @@
-// Depends on: combatLog.js (logEntry), combat.js (resolveRound, _hasDebuff,
-//             _applyDamage, _resolveEnemyTurn, _combatVictory, clearCombatDebuffs)
+// Depends on: balance.js, combatLog.js (logEntry), items.js (oddsFor, oddsAgainst, itemWorth),
+//             combat.js (resolveRound, _tickPlayerPoison, _tickEnemyPoison, _consumeInvisibility,
+//             _resolveEnemyTurn, _combatVictory, _passDoorPeacefully, _gameOver)
+//
+// Doorman options never wear gear down. Only direct attacks do (ATTACK in state.js).
 
 // --- Boss state initialization ---
 
-function initBossState(enemyId) {
+function initBossState(enemyId, player) {
   switch (enemyId) {
-    case 'metalhead': return { soloResolved: false };
-    case 'demon':     return { papersSigned: 0, mustFight: false };
-    case 'imp':       return { streak: 0 };  // positive = player wins, negative = imp wins
-    case 'moose':     return { limbsRemaining: 4, mooseCollapsed: false };
-    case 'thing':     return { lookCount: 0, rampFrozenRounds: 0, hpRevealed: false };
-    default:          return {};
+    case 'metalhead':   return { soloResolved: false };
+    case 'demon':       return { papersSigned: 0, mustFight: false };
+    case 'imp':         return { streak: 0 };  // positive = player wins, negative = imp wins
+    case 'moose':       return { limbsRemaining: 4, mooseCollapsed: false };
+    case 'thing':       return { lookCount: 0, rampFrozenRounds: 0, hpRevealed: false };
+    case 'toll':        return { paid: 0 };
+    case 'repossessor': return { demandedSlot: pickDemandedSlot(player) };
+    default:            return {};
   }
 }
 
@@ -18,7 +23,7 @@ function initBossState(enemyId) {
 
 function resolveMetalheadPlay(state) {
   var newBossState = Object.assign({}, state.bossState, { soloResolved: true });
-  if (Math.random() < 0.80) {
+  if (Math.random() < oddsFor(state.player, BALANCE.metalhead.playSuccess)) {
     var newPlayer = Object.assign({}, state.player, { mana: state.player.maxMana });
     return Object.assign({}, state, {
       bossState: newBossState,
@@ -45,89 +50,68 @@ function resolveMetalheadRefuse(state) {
 
 // --- Demon: per-round signing negotiation ---
 
+function demonSignBonus(enemy) {
+  return Math.max(1, Math.round((enemy.baseDamage || enemy.damage) * BALANCE.demon.damagePerSign));
+}
+
 function resolveDemonSign(state) {
   var signed = (state.bossState.papersSigned || 0) + 1;
-  var bonusPerSign = 2;
-  var newEnemy = Object.assign({}, state.currentEnemy, {
-    damage: state.currentEnemy.damage + bonusPerSign,
-    currentDamage: ((state.currentEnemy.currentDamage !== undefined)
-      ? state.currentEnemy.currentDamage : state.currentEnemy.damage) + bonusPerSign,
-  });
+  var bonus = demonSignBonus(state.currentEnemy);
   var demonRound = state.combatRound || 0;
   var log = [{ type: 'round_divider', round: demonRound }, logEntry('demon_sign', { signed: signed })];
-
-  if (signed >= 3) {
-    if (Math.random() < 0.80) {
-      log.push(logEntry('demon_escape', {}));
-      return clearCombatDebuffs(Object.assign({}, state, {
-        bossState: {},
-        currentEnemy: null,
-        isBoss: false,
-        phase: 'fountain',
-        depth: state.depth + 1,
-        combatLog: state.combatLog.concat(log),
-        combatRound: demonRound + 1,
-      }));
-    }
-    log.push(logEntry('demon_fight_anyway', {}));
-    return Object.assign({}, state, {
-      currentEnemy: newEnemy,
-      bossState: Object.assign({}, state.bossState, { papersSigned: signed, mustFight: true }),
-      combatLog: state.combatLog.concat(log),
-      combatRound: demonRound + 1,
-    });
-  }
-
-  return Object.assign({}, state, {
-    currentEnemy: newEnemy,
+  var s = Object.assign({}, state, {
+    currentEnemy: Object.assign({}, state.currentEnemy, {
+      baseDamage: state.currentEnemy.baseDamage || state.currentEnemy.damage,
+      damage: state.currentEnemy.damage + bonus,
+      currentDamage: state.currentEnemy.currentDamage + bonus,
+    }),
     bossState: Object.assign({}, state.bossState, { papersSigned: signed }),
-    combatLog: state.combatLog.concat(log),
     combatRound: demonRound + 1,
   });
+
+  if (signed >= 3) {
+    if (Math.random() < oddsFor(s.player, BALANCE.demon.passChance)) {
+      log.push(logEntry('demon_escape', {}));
+      return _passDoorPeacefully(s, log);
+    }
+    log.push(logEntry('demon_fight_anyway', {}));
+    s = Object.assign({}, s, { bossState: Object.assign({}, s.bossState, { mustFight: true }) });
+  }
+
+  return Object.assign({}, s, { combatLog: s.combatLog.concat(log) });
 }
 
 // --- Imp: per-round coin flip ---
+// Win: double damage and the Imp loses his turn. Loss: the Imp deals double damage.
 
 function resolveImpFlip(state) {
-  var playerWon = Math.random() < 0.50;
+  var playerWon = Math.random() < oddsFor(state.player, BALANCE.imp.winChance);
   var log = [logEntry(playerWon ? 'imp_flip_win' : 'imp_flip_loss', {})];
   var preState = Object.assign({}, state, { combatLog: state.combatLog.concat(log) });
 
-  var roundResult = resolveRound(preState, {
-    playerDamageMult: playerWon ? 2 : 1,
-    enemyDamageMult:  playerWon ? 1 : 2,
-  });
+  var result = resolveRound(preState, playerWon
+    ? { playerDamageMult: 2, skipEnemyTurn: true }
+    : { enemyDamageMult: 2 });
 
-  if (roundResult.phase !== 'combat') return roundResult;
+  if (result.phase !== 'combat') return result;
 
   var streak = state.bossState.streak || 0;
   streak = playerWon
     ? (streak >= 0 ? streak + 1 : 1)
     : (streak <= 0 ? streak - 1 : -1);
 
-  var newBossState = Object.assign({}, roundResult.bossState, { streak: streak });
-  var result = Object.assign({}, roundResult, { bossState: newBossState });
+  result = Object.assign({}, result, { bossState: Object.assign({}, result.bossState, { streak: streak }) });
 
-  if (streak >= 3) {
-    return clearCombatDebuffs(Object.assign({}, result, {
-      phase: 'fountain',
-      depth: result.depth + 1,
-      currentEnemy: null,
-      isBoss: false,
-      bossState: {},
-      combatLog: result.combatLog.concat([logEntry('imp_surrender', {})]),
-    }));
-  }
+  if (streak >= 3) return _passDoorPeacefully(result, [logEntry('imp_surrender', {})]);
 
   if (streak <= -3) {
-    var boostedImp = Object.assign({}, result.currentEnemy, {
-      hp: result.currentEnemy.maxHp,
-      damage: result.currentEnemy.damage + 2,
-      currentDamage: (result.currentEnemy.currentDamage || result.currentEnemy.damage) + 2,
-    });
     return Object.assign({}, result, {
-      currentEnemy: boostedImp,
-      bossState: Object.assign({}, newBossState, { streak: 0 }),
+      currentEnemy: Object.assign({}, result.currentEnemy, {
+        hp: result.currentEnemy.maxHp,
+        damage: result.currentEnemy.damage + 2,
+        currentDamage: result.currentEnemy.currentDamage + 2,
+      }),
+      bossState: Object.assign({}, result.bossState, { streak: 0 }),
       combatLog: result.combatLog.concat([logEntry('imp_heal', {})]),
     });
   }
@@ -136,39 +120,20 @@ function resolveImpFlip(state) {
 }
 
 // --- Moose: per-round limb targeting ---
+// Every destroyed limb takes a quarter off his damage. Without limbs he cannot attack.
 
 function resolveMooseLimb(state) {
-  var s = Object.assign({}, state);
-  var mooseRound = s.combatRound || 0;
+  var mooseRound = state.combatRound || 0;
   var log = [{ type: 'round_divider', round: mooseRound }];
-  var bs = s.bossState;
+  var invisible = state.player.buffs.invisibilityActive;
+  var s = invisible ? _consumeInvisibility(state, log) : state;
 
-  // Invisibility: consume for a free action — Moose does not retaliate this round
-  var wasInvisible = s.player.buffs.invisibilityActive;
-  if (wasInvisible) {
-    s = Object.assign({}, s, {
-      player: Object.assign({}, s.player, {
-        buffs: Object.assign({}, s.player.buffs, { invisibilityActive: false }),
-      }),
-      isAmbush: false,
-    });
-    log.push(logEntry('invisibility_strike', {}));
-  }
+  s = _tickPlayerPoison(s, log);
+  if (s.player.hp <= 0) return _gameOver(s, log);
 
-  // Player poison tick
-  if (_hasDebuff(s.playerDebuffs, 'poison')) {
-    s = Object.assign({}, s, { player: Object.assign({}, s.player, { hp: Math.max(0, s.player.hp - 1) }) });
-    log.push(logEntry('poison_tick_player', { damage: 1 }));
-    if (s.player.hp <= 0) {
-      log.push(logEntry('death', {}));
-      return Object.assign({}, s, { combatLog: s.combatLog.concat(log), phase: 'game_over' });
-    }
-  }
-
-  // Limb attack: 20% dodge (80% hit chance)
-  var limbsRemaining = bs.limbsRemaining;
+  var limbsRemaining = s.bossState.limbsRemaining;
   var mooseCollapsed = false;
-  if (Math.random() < 0.20) {
+  if (Math.random() < oddsAgainst(s.player, BALANCE.moose.limbDodge)) {
     log.push(logEntry('moose_limb_dodge', {}));
   } else {
     limbsRemaining = Math.max(0, limbsRemaining - 1);
@@ -178,93 +143,104 @@ function resolveMooseLimb(state) {
       log.push(logEntry('moose_collapse', {}));
     }
   }
+  s = Object.assign({}, s, {
+    bossState: Object.assign({}, s.bossState, { limbsRemaining: limbsRemaining, mooseCollapsed: mooseCollapsed }),
+    currentEnemy: Object.assign({}, s.currentEnemy, { currentDamage: Math.round(s.currentEnemy.damage * limbsRemaining / 4) }),
+  });
 
-  var newBossState = Object.assign({}, bs, { limbsRemaining: limbsRemaining, mooseCollapsed: mooseCollapsed });
-  s = Object.assign({}, s, { bossState: newBossState });
+  s = _tickEnemyPoison(s, log);
+  if (s.currentEnemy.hp <= 0) return _combatVictory(s, log);
 
-  // Enemy poison tick
-  if (_hasDebuff(s.enemyDebuffs, 'poison')) {
-    s = Object.assign({}, s, { currentEnemy: Object.assign({}, s.currentEnemy, { hp: Math.max(0, s.currentEnemy.hp - 1) }) });
-    log.push(logEntry('poison_tick_enemy', { enemy: s.currentEnemy.name }));
-    if (s.currentEnemy.hp <= 0) return _combatVictory(s, log);
-  }
-
-  // Enemy attacks (only if Moose did not just collapse AND player wasn't invisible)
-  if (!mooseCollapsed && !wasInvisible) {
+  if (!mooseCollapsed && !invisible) {
     var et = _resolveEnemyTurn(s);
     s = et.state;
     log = log.concat(et.log);
-    if (s.player.hp <= 0) {
-      log.push(logEntry('death', {}));
-      return Object.assign({}, s, { combatLog: s.combatLog.concat(log), phase: 'game_over' });
-    }
+    if (s.player.hp <= 0) return _gameOver(s, log);
   }
 
   return Object.assign({}, s, { combatLog: s.combatLog.concat(log), combatRound: mooseRound + 1 });
 }
 
 // --- Thing: per-round "Look at it" ---
+// It does not strike while watched. Its damage falls back to the start and stays there for a while.
 
 function resolveThingLook(state) {
-  var s = Object.assign({}, state);
-  var thingRound = s.combatRound || 0;
+  var thingRound = state.combatRound || 0;
   var log = [{ type: 'round_divider', round: thingRound }];
-  var bs = s.bossState;
+  var s = state;
 
-  // Invisibility: consume for a free action — Thing does not retaliate this round
-  var wasInvisible = s.player.buffs.invisibilityActive;
-  if (wasInvisible) {
-    s = Object.assign({}, s, {
-      player: Object.assign({}, s.player, {
-        buffs: Object.assign({}, s.player.buffs, { invisibilityActive: false }),
-      }),
-      isAmbush: false,
-    });
-    log.push(logEntry('invisibility_strike', {}));
-  }
-
-  var newLookCount = (bs.lookCount || 0) + 1;
-  var newBossState = Object.assign({}, bs, { lookCount: newLookCount, rampFrozenRounds: 2 });
-  if (newLookCount >= 3 && !bs.hpRevealed) {
-    newBossState = Object.assign({}, newBossState, { hpRevealed: true });
+  var lookCount = (s.bossState.lookCount || 0) + 1;
+  var newBossState = Object.assign({}, s.bossState, { lookCount: lookCount, rampFrozenRounds: BALANCE.thing.freezeRounds });
+  if (lookCount >= 3 && !newBossState.hpRevealed) {
+    newBossState.hpRevealed = true;
     log.push(logEntry('thing_reveal', {}));
   }
-  log.push(logEntry('thing_look', { lookCount: newLookCount }));
+  log.push(logEntry('thing_look', { lookCount: Math.min(3, lookCount) }));
 
-  s = Object.assign({}, s, { bossState: newBossState });
+  s = Object.assign({}, s, {
+    bossState: newBossState,
+    currentEnemy: Object.assign({}, s.currentEnemy, { currentDamage: s.currentEnemy.damage }),
+  });
 
-  // Player poison tick (skips attack but still vulnerable to poison)
-  if (_hasDebuff(s.playerDebuffs, 'poison')) {
-    s = Object.assign({}, s, { player: Object.assign({}, s.player, { hp: Math.max(0, s.player.hp - 1) }) });
-    log.push(logEntry('poison_tick_player', { damage: 1 }));
-    if (s.player.hp <= 0) {
-      log.push(logEntry('death', {}));
-      return Object.assign({}, s, { combatLog: s.combatLog.concat(log), phase: 'game_over' });
-    }
-  }
+  s = _tickPlayerPoison(s, log);
+  if (s.player.hp <= 0) return _gameOver(s, log);
 
-  // No player attack (looking, not fighting)
-
-  // Enemy poison tick
-  if (_hasDebuff(s.enemyDebuffs, 'poison')) {
-    s = Object.assign({}, s, { currentEnemy: Object.assign({}, s.currentEnemy, { hp: Math.max(0, s.currentEnemy.hp - 1) }) });
-    log.push(logEntry('poison_tick_enemy', { enemy: s.currentEnemy.name }));
-    if (s.currentEnemy.hp <= 0) return _combatVictory(s, log);
-  }
-
-  // Enemy attacks (Thing attacks while player looks, unless player was invisible)
-  if (!wasInvisible) {
-    var et = _resolveEnemyTurn(s);
-    s = et.state;
-    log = log.concat(et.log);
-    if (s.player.hp <= 0) {
-      log.push(logEntry('death', {}));
-      return Object.assign({}, s, { combatLog: s.combatLog.concat(log), phase: 'game_over' });
-    }
-  }
-
-  // rampFrozenRounds is freshly set to 2 — resolveRound will decrement it on the next Strike.
-  // No ramp increment this round.
+  s = _tickEnemyPoison(s, log);
+  if (s.currentEnemy.hp <= 0) return _combatVictory(s, log);
 
   return Object.assign({}, s, { combatLog: s.combatLog.concat(log), combatRound: thingRound + 1 });
+}
+
+// --- Toll Collector: pay mana instead of fighting ---
+
+function resolveTollPay(state) {
+  var cost = BALANCE.toll.cost;
+  if (state.player.mana < cost) return state;
+  var tollRound = state.combatRound || 0;
+  var paid = (state.bossState.paid || 0) + 1;
+  var log = [{ type: 'round_divider', round: tollRound }, logEntry('toll_paid', { paid: paid })];
+  var s = Object.assign({}, state, {
+    player: Object.assign({}, state.player, { mana: state.player.mana - cost }),
+    bossState: Object.assign({}, state.bossState, { paid: paid }),
+    combatRound: tollRound + 1,
+  });
+  if (paid >= BALANCE.toll.payments) {
+    log.push(logEntry('toll_pass', {}));
+    return _passDoorPeacefully(s, log);
+  }
+  return Object.assign({}, s, { combatLog: s.combatLog.concat(log) });
+}
+
+// --- Repossessor: give up your best item and he lets you pass ---
+
+function pickDemandedSlot(player) {
+  var best = null, bestWorth = -1;
+  Object.keys(player.equipment).forEach(function(slot) {
+    var item = player.equipment[slot];
+    if (!item) return;
+    var worth = itemWorth(item, player);
+    if (worth > bestWorth) { best = slot; bestWorth = worth; }
+  });
+  return best;
+}
+
+// The demanded item may have broken during the fight. He then points at the next best thing.
+function refreshDemand(state) {
+  if (!state.currentEnemy || state.currentEnemy.id !== 'repossessor') return state;
+  var slot = state.bossState.demandedSlot;
+  if (slot && state.player.equipment[slot]) return state;
+  return Object.assign({}, state, {
+    bossState: Object.assign({}, state.bossState, { demandedSlot: pickDemandedSlot(state.player) }),
+  });
+}
+
+function resolveRepoHandOver(state) {
+  var slot = state.bossState.demandedSlot;
+  var item = slot && state.player.equipment[slot];
+  if (!item) return state;
+  var equipment = Object.assign({}, state.player.equipment);
+  equipment[slot] = null;
+  var player = Object.assign({}, state.player, { equipment: equipment });
+  if (slot === 'shield') player.shield = 0;
+  return _passDoorPeacefully(Object.assign({}, state, { player: player }), [logEntry('repo_hand_over', { item: item.name })]);
 }

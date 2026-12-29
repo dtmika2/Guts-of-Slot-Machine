@@ -39,6 +39,7 @@
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
   <!-- 4. Game logic — plain JS, loaded in dependency order -->
+  <script src="src/game/balance.js"></script>
   <script src="src/game/enemies.js"></script>
   <script src="src/game/combatLog.js"></script>
   <script src="src/game/combat.js"></script>
@@ -47,8 +48,11 @@
   <script src="src/game/exploration.js"></script>
   <script src="src/game/bossFight.js"></script>
   <script src="src/game/state.js"></script>
+  <script src="src/game/minimap.js"></script>
 
   <!-- 5. React components — JSX, loaded in dependency order -->
+  <script type="text/babel" src="src/components/ItemVisuals.jsx"></script>
+  <script type="text/babel" src="src/components/MiniMap.jsx"></script>
   <script type="text/babel" src="src/components/StatBar.jsx"></script>
   <script type="text/babel" src="src/components/CombatLog.jsx"></script>
   <script type="text/babel" src="src/components/ActionButtons.jsx"></script>

@@ -1,4 +1,4 @@
-// Depends on: nothing
+// Depends on: balance.js
 
 var ITEM_DATA = {
   weapon: [
@@ -62,7 +62,24 @@ var ITEM_DATA = {
   ],
 };
 
-// Depth-based tier probabilities (GDD table, capped at depth 10+)
+// Tier E exists only as cursed luck versions of tier D items. Same fields as ITEM_DATA.
+var TIER_E = {
+  weapon:      { bonusDamage: 16 },
+  gloves:      { doubleAttackChance: 0.36 },
+  shield:      { shieldPoints: 28 },
+  talisman:    { manaPerDamage: 3 },
+  shoes:       { dodgeChance: 0.42 },
+  lightSource: { lootBonus: 0.24 },
+  weaponBuff:  {
+    poison:    { debuffStrength: 7 },
+    darkMagic: { debuffStrength: 0.36 },
+    masochism: { debuffStrength: 1.90 },
+    fear:      { debuffStrength: 0.20 },
+  },
+};
+
+// Tier odds by depth, one row every 2 depths (0, 2, 4 ... 20+). Odd depths take the average
+// of their neighbours, so the best odds arrive at depth 20.
 var LOOT_TABLE = [
   { A: 1.00, B: 0.00, C: 0.00, D: 0.00 },
   { A: 0.80, B: 0.20, C: 0.00, D: 0.00 },
@@ -81,17 +98,85 @@ var TIERS = ['A', 'B', 'C', 'D'];
 var SLOTS = Object.keys(ITEM_DATA);
 
 function rollTier(depth) {
-  var row = LOOT_TABLE[Math.min(depth, 10)];
+  var pos = Math.min(depth, 20) / 2;
+  var lo = LOOT_TABLE[Math.floor(pos)], hi = LOOT_TABLE[Math.ceil(pos)];
   var r = Math.random();
   var cum = 0;
   for (var i = 0; i < TIERS.length; i++) {
-    cum += row[TIERS[i]];
+    cum += (lo[TIERS[i]] + hi[TIERS[i]]) / 2;
     if (r < cum) return TIERS[i];
   }
   return 'A';
 }
 
-function rollLoot(depth, exclude) {
+function _findItem(slot, tier, debuffType) {
+  return ITEM_DATA[slot].filter(function(i) { return i.tier === tier && (!debuffType || i.debuffType === debuffType); })[0];
+}
+
+// Turns an ITEM_DATA entry into an item the player can hold: full durability, maybe cursed.
+// A cursed luck item keeps its look but has the stats of the tier above.
+function forgeItem(base, cursed) {
+  var item = Object.assign({}, base, { baseName: base.name });
+  if (cursed) {
+    var next = TIERS[TIERS.indexOf(base.tier) + 1];
+    var better = next ? _findItem(base.slot, next, base.debuffType)
+      : (base.slot === 'weaponBuff' ? TIER_E.weaponBuff[base.debuffType] : TIER_E[base.slot]);
+    item = Object.assign({}, item, better, {
+      name: 'Cursed luck "' + base.name + '"',
+      baseName: base.name,
+      image: base.image,
+      tier: next || 'E',
+      cursed: true,
+    });
+  }
+  if (item.slot !== 'shield') {
+    item.maxDurability = BALANCE.durability[item.tier];
+    item.durability = item.maxDurability;
+  }
+  return item;
+}
+
+// ─── Cursed luck: every cursed item worn tips all odds against the player ───
+
+function cursedCount(player) {
+  return Object.keys(player.equipment).filter(function(k) { return player.equipment[k] && player.equipment[k].cursed; }).length;
+}
+// Chance of something the player wants. Things that cannot happen stay at zero.
+function oddsFor(player, p) {
+  return p > 0 ? Math.max(0, p - cursedCount(player) * BALANCE.curse.oddsPerItem) : 0;
+}
+// Chance of something the player does not want.
+function oddsAgainst(player, p) {
+  return p > 0 ? Math.min(1, p + cursedCount(player) * BALANCE.curse.oddsPerItem) : 0;
+}
+
+// ─── Dexterity: the less you wear, the more nimble you are ──────────────────
+
+function getDexterity(player) {
+  var d = BALANCE.dexterity.base;
+  Object.keys(player.equipment).forEach(function(k) { if (player.equipment[k]) d -= BALANCE.dexterity.weight[k]; });
+  return Math.max(0, d);
+}
+
+// Chance that the hidden chest compartment pays off instead of springing its trap.
+function getCompartmentChance(player, witnessEffects) {
+  var d = BALANCE.dexterity;
+  var p = d.compartmentBase + d.compartmentPerPoint * getDexterity(player)
+    + (witnessEffects && witnessEffects.slimyLawyer ? 0.10 : 0);
+  return oddsFor(player, p);
+}
+
+// Rough value of an item right now: tier, scaled by the condition it is in.
+function itemWorth(item, player) {
+  var tier = 'ABCDE'.indexOf(item.tier) + 1;
+  var condition = item.slot === 'shield'
+    ? (item.broken ? 0 : Math.min(1, player.shield / item.shieldPoints))
+    : item.durability / item.maxDurability;
+  return tier * (0.3 + 0.7 * condition);
+}
+
+// player is optional; it only matters for the higher curse chance on items you already wear.
+function rollLoot(depth, exclude, player) {
   var debuffTypes = ['poison', 'darkMagic', 'masochism', 'fear'];
   var item;
   do {
@@ -103,8 +188,10 @@ function rollLoot(depth, exclude) {
     } else {
       item = ITEM_DATA[slot][TIERS.indexOf(tier)];
     }
-  } while (exclude && item.name === exclude.name);
-  return item;
+  } while (exclude && item.name === exclude.baseName);
+  var worn = player && player.equipment[item.slot];
+  var owned = worn && worn.baseName === item.name;
+  return forgeItem(item, Math.random() < (owned ? BALANCE.curse.ownedChance : BALANCE.curse.chance));
 }
 
 // Equip an item onto the player. Returns updated player state.
@@ -117,10 +204,15 @@ function applyItem(player, item) {
   return newPlayer;
 }
 
-function getLootChance(player) {
-  var bonus = (player.equipment && player.equipment.lightSource)
-    ? player.equipment.lightSource.lootBonus : 0;
-  return Math.min(1, 0.70 + bonus); // base 70% loot / 30% combat
+// What the next exploration can bring. state.lootModifier drops with every chest found and
+// rises with every exploration fight. A witness takes its share evenly from loot and combat.
+function getExploreOdds(state) {
+  var L = BALANCE.loot;
+  var light = state.player.equipment.lightSource;
+  var chance = L.base + (light ? light.lootBonus : 0) + (state.lootModifier || 0);
+  chance = oddsFor(state.player, Math.max(L.min, Math.min(L.max, chance)));
+  var loot = Math.max(0, chance - L.witness / 2);
+  return { witness: L.witness, loot: loot, combat: 1 - L.witness - loot };
 }
 
 // Slot → representative image path (used in inventory overlay and loot screen)
@@ -145,9 +237,24 @@ function itemStatLine(item) {
   if (item.slot === 'weaponBuff') {
     if (item.debuffType === 'poison')    return 'enemy bleeds ' + item.debuffStrength + ' HP/rnd on hit';
     if (item.debuffType === 'darkMagic') return 'enemy skips ' + Math.round(item.debuffStrength * 100) + '% of turns on hit';
-    if (item.debuffType === 'masochism') return '+dmg as your HP drops below 80% (up to +' + Math.round((item.debuffStrength - 1) * 100) + '% at 20% HP or lower)';
+    if (item.debuffType === 'masochism') return 'up to +' + Math.round((item.debuffStrength - 1) * 100) + '% dmg as your HP falls from 80% to 20%';
     if (item.debuffType === 'fear')      return 'enemy deals -' + Math.round((1 - item.debuffStrength) * 100) + '% dmg on hit';
   }
   if (item.slot === 'lightSource') return '+' + Math.round(item.lootBonus * 100) + '% loot chance';
   return '';
+}
+
+// Condition of an item. Pass currentShield (player.shield) for a shield that is being worn.
+function itemConditionLine(item, currentShield) {
+  if (!item) return '';
+  if (item.slot === 'shield') {
+    var min = BALANCE.brokenShieldPoints[item.tier];
+    if (item.broken) return 'Broken: ' + min + ' HP per fight';
+    return (currentShield !== undefined ? currentShield + '/' + item.shieldPoints + ' left, then ' : 'Once broken: ') + min + ' per fight';
+  }
+  return 'Durability ' + item.durability + '/' + item.maxDurability;
+}
+
+function itemCurseLine(item) {
+  return item && item.cursed ? '+' + Math.round(BALANCE.curse.oddsPerItem * 100) + '% to all odds against you' : '';
 }

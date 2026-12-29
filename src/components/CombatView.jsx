@@ -6,17 +6,16 @@ const DEBUFF_COLOR_CV = {
   fear:      '#888',
 };
 
-function enemyDebuffLabel(type, wb) {
-  var hasWb = wb && wb.debuffType === type;
-  if (type === 'poison')    return { icon: '☠',  text: 'Poison · ' + (hasWb ? wb.debuffStrength : 1) + ' HP/rnd' };
-  if (type === 'darkMagic') return { icon: '🔮', text: 'Dark Magic · ' + (hasWb ? Math.round(wb.debuffStrength * 100) : 1) + '% skip' };
-  if (type === 'fear')      return { icon: '😨', text: 'Fear · deals -' + (hasWb ? Math.round((1 - wb.debuffStrength) * 100) : 33) + '% dmg' };
+function enemyDebuffLabel(type, strength) {
+  if (type === 'poison')    return { icon: '☠',  text: 'Poison · it loses ' + strength + ' HP per round' };
+  if (type === 'darkMagic') return { icon: '🔮', text: 'Dark Magic · ' + Math.round(strength * 100) + '% chance it loses its turn' };
+  if (type === 'fear')      return { icon: '😨', text: 'Fear · it deals -' + Math.round((1 - strength) * 100) + '% damage' };
   return { icon: '', text: type };
 }
 
 // bossOverlay: { title, subtitle, options } — when present, DecisionOverlay covers the image
 // and its title/subtitle appear in the combat header instead of inside the overlay.
-function CombatView({ enemy, isBoss, bossState, enemyDebuffs, weaponBuff, combatLog, bossOverlay, isAmbush, onDecide, onAttack }) {
+function CombatView({ enemy, isBoss, bossState, enemyDebuffs, combatLog, bossOverlay, isAmbush, onDecide, onAttack }) {
   if (!enemy) return null;
 
   const hpHidden = enemy.id === 'thing' && isBoss && !(bossState && bossState.hpRevealed);
@@ -42,16 +41,14 @@ function CombatView({ enemy, isBoss, bossState, enemyDebuffs, weaponBuff, combat
         zIndex: 20,
       }}>
 
-        {/* Enemy name + BOSS badge */}
+        {/* Enemy name + DOORMAN / FERAL THREAT badge */}
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
           <span style={{ color: '#cc3333', fontSize: 17, fontFamily: 'Georgia, serif', fontWeight: 'bold' }}>
             {enemy.name}
           </span>
-          {isBoss && (
-            <span style={{ color: '#c9921a', fontSize: 10, border: '1px solid #c9921a44', padding: '1px 5px', borderRadius: 3 }}>
-              BOSS
-            </span>
-          )}
+          <span id="combat-enemy-tag" style={{ color: isBoss ? '#c9921a' : '#cc4444', fontSize: 10, border: '1px solid ' + (isBoss ? '#c9921a44' : '#cc444444'), padding: '1px 5px', borderRadius: 3 }}>
+            {isBoss ? 'DOORMAN' : 'FERAL THREAT'}
+          </span>
         </div>
 
         {/* Explore enemy description */}
@@ -64,7 +61,10 @@ function CombatView({ enemy, isBoss, bossState, enemyDebuffs, weaponBuff, combat
         {/* Damage + boss status line */}
         <div style={{ color: '#484848', fontSize: 11, marginTop: 2 }}>
           Damage: {enemy.currentDamage !== undefined ? enemy.currentDamage : enemy.damage}
-          {enemy.id === 'thing' && <span style={{ color: '#7c5cbf', marginLeft: 6 }}>+1/round</span>}
+          {enemy.id === 'thing' && <span style={{ color: '#7c5cbf', marginLeft: 6 }}>+{enemy.ramp}/round</span>}
+          {enemy.masochismStrength && <span style={{ color: '#cc6a8a', marginLeft: 6 }}>Masochist: hits up to +{Math.round((enemy.masochismStrength - 1) * 100)}% harder as it gets hurt</span>}
+          {enemy.manaDrain > 0 && <span style={{ color: '#5aadff', marginLeft: 6 }}>Drains {enemy.manaDrain} mana per hit</span>}
+          {enemy.gearWear > 0 && <span style={{ color: '#c9921a', marginLeft: 6 }}>Wears an item by {enemy.gearWear} per hit</span>}
           {isBoss && bossState && (
             <span style={{ marginLeft: 10 }}>
               {bossState.soloResolved === false && enemy.id === 'metalhead' && <span style={{ color: '#c9921a' }}>Awaiting performance decision...</span>}
@@ -74,6 +74,7 @@ function CombatView({ enemy, isBoss, bossState, enemyDebuffs, weaponBuff, combat
                   {bossState.streak > 0 ? 'Win streak: ' + bossState.streak + '/3' : 'Loss streak: ' + Math.abs(bossState.streak) + '/3'}
                 </span>
               )}
+              {enemy.id === 'toll' && bossState.paid > 0 && <span style={{ color: '#5aadff' }}>Paid: {bossState.paid}/{BALANCE.toll.payments}</span>}
               {enemy.id === 'moose' && !bossState.mooseCollapsed && <span>Limbs: {bossState.limbsRemaining}/4</span>}
               {enemy.id === 'moose' && bossState.mooseCollapsed && <span style={{ color: '#6aaa6a' }}>Collapsed — cannot attack</span>}
               {enemy.id === 'thing' && bossState.rampFrozenRounds > 0 && <span style={{ color: '#7c5cbf' }}>Ramp frozen: {bossState.rampFrozenRounds} round(s)</span>}
@@ -112,7 +113,7 @@ function CombatView({ enemy, isBoss, bossState, enemyDebuffs, weaponBuff, combat
           <div id="combat-enemy-debuffs" style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 6 }}>
             {enemyDebuffs.map(function(d) {
               var color = DEBUFF_COLOR_CV[d] || '#888';
-              var label = enemyDebuffLabel(d, weaponBuff);
+              var label = enemyDebuffLabel(d, enemy.debuffStrengths[d]);
               return (
                 <span key={d} style={{ color: color, fontSize: 10, background: '#111', border: '1px solid ' + color + '55', padding: '2px 6px', borderRadius: 3 }}>
                   <span className="em">{label.icon}</span>{' '}{label.text}

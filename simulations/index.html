@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Crypt of Greed: simulation results</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #080808; --surface: #121212; --raised: #1c1c1c;
+    --ink: #efefef; --ink-2: #a3a3a3; --grid: #2a2a2a; --axis: #474747; --line: rgba(255,255,255,.10);
+    --gold: #d9a441; --older: #6f6f6f; --old: #a8a8a8;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 36px 20px 64px; }
+  h1, h2 { font-family: Georgia, serif; font-weight: bold; text-wrap: balance; margin: 0; }
+  h1 { font-size: 32px; line-height: 1.2; color: var(--gold); }
+  h2 { font-size: 21px; }
+  h3 { font-size: 14px; font-weight: 600; margin: 0 0 4px; }
+  p { margin: 6px 0 0; max-width: 72ch; }
+  .muted { color: var(--ink-2); }
+  a { color: var(--gold); }
+  section { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 22px; margin-top: 24px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin: 16px 0 12px; }
+  .group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .group > span { color: var(--ink-2); font-size: 13px; margin-right: 2px; }
+  button, select { font: inherit; font-size: 13px; color: var(--ink-2); background: transparent; border: 1px solid var(--axis); border-radius: 4px; padding: 5px 10px; cursor: pointer; min-height: 32px; }
+  select { color: var(--ink); background: var(--raised); }
+  button:hover { color: var(--ink); background: var(--raised); }
+  button[aria-pressed="true"] { color: var(--ink); background: #2a2a2a; border-color: #777; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .key { display: inline-block; width: 16px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 7px; flex: none; }
+  .key.box { height: 10px; width: 10px; }
+  .key.dash { background: none !important; border-top: 2px dashed var(--ink-2); height: 0; border-radius: 0; }
+  button[aria-pressed="false"] .key { opacity: .35; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--ink-2); margin-top: 8px; }
+  svg { display: block; width: 100%; overflow: visible; }
+  svg text { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .panels { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .bars { display: grid; gap: 10px; }
+  .row { display: grid; grid-template-columns: 230px 1fr; gap: 14px; align-items: center; border-radius: 4px; }
+  .row small { display: block; color: var(--ink-2); font-size: 12px; line-height: 1.35; }
+  .track { padding-right: 56px; }
+  .bar { height: 18px; border-radius: 0 4px 4px 0; position: relative; }
+  .bar + .bar { margin-top: 2px; }
+  .bar span { position: absolute; left: 100%; margin-left: 8px; top: 50%; transform: translateY(-50%); font-size: 13px; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; z-index: 2; background: var(--surface); padding: 0 3px; margin-left: 5px; }
+  .row:hover .bar { filter: brightness(1.15); }
+  .ref { position: absolute; z-index: 1; top: -4px; bottom: -4px; border-left: 1.5px dashed var(--ink-2); }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: separate; border-spacing: 2px; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-weight: 500; color: var(--ink-2); padding: 4px 10px 4px 0; white-space: nowrap; }
+  td, thead th:not(:first-child) { text-align: right; padding: 5px 10px; white-space: nowrap; }
+  .heat { width: 100%; }
+  .heat td { text-align: center; border-radius: 3px; padding: 8px 6px; min-width: 58px; }
+  .heat thead th:not(:first-child) { text-align: center; white-space: normal; vertical-align: bottom; }
+  .heat td.none { color: var(--ink-2); background: #181818; }
+  details { margin-top: 16px; font-size: 13px; }
+  summary { cursor: pointer; color: var(--ink-2); width: fit-content; }
+  summary:hover { color: var(--ink); }
+  #tip { position: fixed; z-index: 5; pointer-events: none; background: #242424; border: 1px solid #4a4a4a; border-radius: 5px; padding: 8px 11px; font-size: 13px; max-width: 290px; visibility: hidden; left: 0; top: 0; }
+  #tip div { display: flex; align-items: center; gap: 6px; color: var(--ink-2); }
+  #tip .key { margin-right: 0; }
+  #tip b { color: var(--ink); min-width: 44px; font-variant-numeric: tabular-nums; }
+  #tip .head { color: var(--ink); font-weight: 600; margin-bottom: 3px; }
+  @media (max-width: 720px) {
+    .panels { grid-template-columns: 1fr; }
+    .row { grid-template-columns: 1fr; gap: 4px; }
+    section { padding: 16px 14px; }
+    h1 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Crypt of Greed: simulation results</h1>
+    <p>Bots played the real game code in eight different ways. For a sensible player, about half of all runs now reach depth 10, a quarter reach depth 15 and one in eight reaches depth 20. Heavy exploring is still the strongest way to play.</p>
+    <p class="muted">Recorded on 29 December 2026. <a href="../index.html">Open the game</a></p>
+  </header>
+
+  <section>
+    <h2>How far runs get</h2>
+    <p class="muted">Share of runs that reach each depth. Choose which playstyles to show.</p>
+    <div class="controls"><div class="group" id="chips"></div></div>
+    <div id="falloff"></div>
+    <div class="legend"><span><i class="key dash"></i>Target for the sensible player</span></div>
+    <details id="falloff-t"><summary>Show the numbers</summary></details>
+  </section>
+
+  <section>
+    <h2>Playstyles side by side</h2>
+    <div class="controls"><label class="group"><span>Compare by</span><select id="metric"></select></label></div>
+    <div class="bars" id="compare"></div>
+    <div class="legend" id="compare-ref"></div>
+    <details id="compare-t"><summary>Show the numbers</summary></details>
+  </section>
+
+  <section>
+    <h2>Before and after the rebalance</h2>
+    <p class="muted">The same playstyle in different versions of the game.</p>
+    <div class="controls"><label class="group"><span>Playstyle</span><select id="ba-style"></select></label></div>
+    <div id="ba"></div>
+    <div class="legend" id="ba-legend"></div>
+    <p class="muted" id="ba-note"></p>
+    <details id="ba-t"><summary>Show the numbers</summary></details>
+  </section>
+
+  <section>
+    <h2>What ends the runs</h2>
+    <p class="muted">Share of deaths caused by each enemy. Only the top four per playstyle were recorded, so a dot means "not in the top four", not zero.</p>
+    <div class="scroll" id="killers" style="margin-top:14px"></div>
+  </section>
+
+  <section>
+    <h2>Can you risk this fight?</h2>
+    <p class="muted">Four items worn, plain attacks only, averaged over all enemies of that kind. With no gear at all and full health, doormen are beaten at least 99% of the time up to depth 5.</p>
+    <div class="controls"><div class="group" id="fight-measure"></div></div>
+    <div class="panels"><div><h3>Doormen</h3><div id="fight-door"></div></div><div><h3>Feral threats</h3><div id="fight-explore"></div></div></div>
+    <div class="legend" id="fight-legend"></div>
+    <details id="fight-t"><summary>Show the numbers</summary></details>
+  </section>
+
+  <section>
+    <h2>The Goat, the most common killer</h2>
+    <p class="muted">Chance to beat it with plain attacks.</p>
+    <div class="scroll" id="goat" style="margin-top:14px"></div>
+  </section>
+
+  <section>
+    <h2>Are the doormen's options worth it?</h2>
+    <p class="muted">Five items worn, 75% health and 7 mana at the start. Paying the Toll Collector and signing for the Demonic Bureaucrat save the most health in deeper fights. Letting the Metalhead play costs slightly more health than just hitting him, but it can refill your mana.</p>
+    <div class="controls"><div class="group" id="door-depth"><span>Depth</span></div><div class="group" id="door-measure"></div></div>
+    <div class="bars" id="doormen"></div>
+    <div class="legend"><span><i class="key box" style="background:var(--s1)"></i>Using his option when it looks good</span><span><i class="key box" style="background:var(--older)"></i>Plain attacks only</span></div>
+    <details id="door-t"><summary>Show the numbers</summary></details>
+  </section>
+
+  <section>
+    <h2>How this was measured</h2>
+    <p>The current numbers come from 5,000 runs per playstyle. Three batches of 5,000 sensible runs landed within 2 points of each other at every depth, so differences of a point or two mean nothing. Single fights were repeated about 1,500 times per enemy.</p>
+    <p>Runs were measured at depths 5, 10, 15, 20, 25 and 35. The lines between those points only connect them. The Goat and doorman results were recorded shortly before the last small bug fix, which should barely affect them.</p>
+    <p class="muted">This page shows recorded results and does not update by itself. The data is in <code>simulations/data.js</code>. New results come from <code>node tools/simulate.js --checks</code>.</p>
+  </section>
+</main>
+<div id="tip" role="status"></div>
+
+<script src="data.js"></script>
+<script>
+var D = SIM_DATA, DEPTHS = [5, 10, 15, 20, 25, 35];
+// Colours belong to the playstyle and never change with the selection.
+var STYLES = [
+  ['sensible', 'Sensible', '--s1', 'Rests under 75% health, explores 3 to 6 times per depth, uses good doorman options'],
+  ['heavy explorer', 'Heavy explorer', '--s2', 'Explores 7 times at every depth'],
+  ['depth 0 looter', 'Depth 0 looter', '--s3', 'Fills up on gear first, then only opens doors'],
+  ['door rusher', 'Door rusher', '--s4', 'Never explores'],
+  ['plain attacker', 'Plain attacker', '--s5', 'Never uses a doorman option, explores 3 times per depth'],
+  ['spell-focused', 'Spell-focused', '--s6', 'Rests more for mana, uses invisibility'],
+  ['reckless', 'Reckless', '--s7', 'Rests only under 35% health, explores 2 times per depth'],
+  ['cursed collector', 'Cursed collector', '--s8', 'Goes for cursed items'],
+].map(function(s) { return { id: s[0], name: s[1], color: 'var(' + s[2] + ')', about: s[3] }; });
+var ENEMY = { goat: 'Goat', pope: 'Pope', sm: 'Sergeant Major', worm: 'Worm', sp: 'Skeleton Punk', blob: 'Blob', metalhead: 'Metalhead', demon: 'Demonic Bureaucrat', imp: 'Imp', moose: 'Moose', thing: 'The Thing', toll: 'Toll Collector', repossessor: 'Repossessor' };
+
+function $(id) { return document.getElementById(id); }
+function el(tag, props, kids) {
+  var e = document.createElement(tag);
+  Object.keys(props || {}).forEach(function(k) {
+    if (k === 'style') e.style.cssText = props[k];
+    else if (k in e) e[k] = props[k];
+    else e.setAttribute(k, props[k]);
+  });
+  (kids || []).forEach(function(c) { e.append(c); });
+  return e;
+}
+function svg(tag, attrs, text) {
+  var e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  Object.keys(attrs).forEach(function(k) { e.setAttribute(k, attrs[k]); });
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function num(v) { return typeof v === 'number' ? v : 0; } // "<0.05" is drawn at zero
+function pct(v) { return v === undefined ? 'not measured' : v + '%'; }
+function key(color, cls) { return el('i', { className: 'key ' + (cls || ''), style: 'background:' + color }); }
+
+// ── Tooltip ──
+var tip = $('tip');
+function showTip(x, y, head, rows) {
+  tip.replaceChildren(el('div', { className: 'head' }, [head]));
+  rows.forEach(function(r) { tip.append(el('div', {}, [r.color ? key(r.color, r.cls) : '', el('b', {}, [r.value]), r.name])); });
+  var w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, x + 16 + w > innerWidth ? x - w - 16 : x + 16) + 'px';
+  tip.style.top = Math.max(8, Math.min(innerHeight - h - 8, y - h / 2)) + 'px';
+  tip.style.visibility = 'visible';
+}
+function hideTip() { tip.style.visibility = 'hidden'; }
+function tipOn(node, head, rows) {
+  node.tabIndex = 0;
+  node.onpointermove = function(e) { showTip(e.clientX, e.clientY, head, rows); };
+  node.onfocus = function() {
+    if (!node.matches(':focus-visible')) return;
+    var b = node.getBoundingClientRect(); showTip(b.left + b.width / 2, b.top + b.height / 2, head, rows);
+  };
+  node.onpointerleave = node.onblur = hideTip;
+}
+
+// ── Tables ──
+function setTable(id, head, rows) {
+  var d = $(id);
+  while (d.children.length > 1) d.lastChild.remove();
+  d.append(el('div', { className: 'scroll' }, [el('table', {}, [
+    el('thead', {}, [el('tr', {}, head.map(function(h) { return el('th', { scope: 'col' }, [h]); }))]),
+    el('tbody', {}, rows.map(function(r) {
+      return el('tr', {}, r.map(function(c, i) { return i ? el('td', {}, [String(c)]) : el('th', { scope: 'row' }, [c]); }));
+    })),
+  ])]));
+}
+
+// ── Line chart: series = [{ name, color, points: { depth: value }, dash }] ──
+function lineChart(id, opt) {
+  var host = $(id), W = host.clientWidth, H = opt.height || 340, L = 42, R = 14, T = 12, B = 40;
+  var x = function(d) { return L + (d - opt.from) / (opt.to - opt.from) * (W - L - R); };
+  var y = function(v) { return T + (100 - v) / 100 * (H - T - B); };
+  var s = svg('svg', { height: H, viewBox: '0 0 ' + W + ' ' + H, tabindex: 0, role: 'img', 'aria-label': opt.label + ' Use the arrow keys to read values.' });
+  [0, 25, 50, 75, 100].forEach(function(v) {
+    s.append(svg('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: v ? 'var(--grid)' : 'var(--axis)' }));
+    s.append(svg('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, v + '%'));
+  });
+  opt.ticks.forEach(function(d) { s.append(svg('text', { x: x(d), y: H - B + 18, 'text-anchor': 'middle' }, d)); });
+  s.append(svg('text', { x: L + (W - L - R) / 2, y: H - 4, 'text-anchor': 'middle' }, 'Depth'));
+  if (opt.ref) {
+    s.append(svg('line', { x1: L, x2: W - R, y1: y(opt.ref.at), y2: y(opt.ref.at), stroke: 'var(--ink-2)', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }));
+    s.append(svg('text', { x: L + 6, y: y(opt.ref.at) - 6 }, opt.ref.name + ', ' + opt.ref.at + '%'));
+  }
+  var hair = svg('line', { y1: T, y2: H - B, stroke: 'var(--ink-2)', visibility: 'hidden' });
+  s.append(hair);
+  opt.series.forEach(function(r) {
+    var ds = Object.keys(r.points).map(Number).sort(function(a, b) { return a - b; });
+    var g = svg('g', { 'data-s': r.id || r.name });
+    g.append(svg('path', {
+      d: ds.map(function(d, i) { return (i ? 'L' : 'M') + x(d) + ' ' + y(num(r.points[d])); }).join(''),
+      fill: 'none', stroke: r.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'stroke-dasharray': r.dash ? '6 4' : 'none',
+    }));
+    if (!r.dash) ds.forEach(function(d) {
+      if (d) g.append(svg('circle', { cx: x(d), cy: y(num(r.points[d])), r: 5, fill: r.color, stroke: 'var(--surface)', 'stroke-width': 2 }));
+    });
+    s.append(g);
+  });
+  var at = -1;
+  function point(i, cx, cy) {
+    at = i;
+    var d = opt.stops[i], b = s.getBoundingClientRect();
+    hair.setAttribute('x1', x(d)); hair.setAttribute('x2', x(d)); hair.setAttribute('visibility', 'visible');
+    var rows = opt.series.filter(function(r) { return !(r.dash && r.points[d] === undefined); })
+      .map(function(r) { return { color: r.color, cls: r.dash ? 'dash' : '', value: pct(r.points[d]), name: r.name, n: num(r.points[d]) }; })
+      .sort(function(a, b) { return b.n - a.n; });
+    if (opt.ref) rows.push({ color: 'none', cls: 'dash', value: opt.ref.at + '%', name: opt.ref.name });
+    showTip(cx === undefined ? b.left + x(d) : cx, cy === undefined ? b.top + H / 2 : cy, 'Depth ' + d, rows);
+  }
+  function off() { hair.setAttribute('visibility', 'hidden'); hideTip(); }
+  s.addEventListener('pointermove', function(e) {
+    var px = e.clientX - s.getBoundingClientRect().left, best = 0;
+    opt.stops.forEach(function(d, i) { if (Math.abs(x(d) - px) < Math.abs(x(opt.stops[best]) - px)) best = i; });
+    point(best, e.clientX, e.clientY);
+  });
+  s.addEventListener('pointerleave', off);
+  s.addEventListener('blur', off);
+  s.addEventListener('focus', function() { if (s.matches(':focus-visible')) point(Math.max(0, at)); });
+  s.addEventListener('keydown', function(e) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    point(Math.max(0, Math.min(opt.stops.length - 1, at + (e.key === 'ArrowRight' ? 1 : -1))));
+  });
+  host.replaceChildren(s);
+}
+function from0(reach) { return Object.assign({ 0: 100 }, reach); } // every run starts at depth 0
+var RUN_AXIS = { from: 0, to: 35, ticks: [0, 5, 10, 15, 20, 25, 30, 35], stops: DEPTHS };
+var DEPTH_HEADS = DEPTHS.map(function(d) { return 'Depth ' + d; });
+
+// ── 1. Falloff ──
+var shown = { sensible: true, 'heavy explorer': true, 'depth 0 looter': true };
+function drawFalloff() {
+  var series = STYLES.filter(function(s) { return shown[s.id]; })
+    .map(function(s) { return { id: s.id, name: s.name, color: s.color, points: from0(D.final[s.id].reach) }; });
+  series.unshift({ name: 'Target', color: 'var(--ink-2)', points: D.target, dash: true });
+  lineChart('falloff', Object.assign({ series: series, label: 'Share of runs that reach each depth, by playstyle.' }, RUN_AXIS));
+}
+function dim(id) {
+  document.querySelectorAll('#falloff g').forEach(function(g) { g.style.opacity = !id || g.getAttribute('data-s') === id ? 1 : 0.2; });
+}
+var chips = STYLES.map(function(s) {
+  var b = el('button', { type: 'button', title: s.about }, [key(s.color), s.name]);
+  b.onclick = function() { shown[s.id] = !shown[s.id]; syncChips(); };
+  b.onpointerenter = function() { if (shown[s.id]) dim(s.id); };
+  b.onpointerleave = function() { dim(); };
+  $('chips').append(b);
+  return b;
+});
+var allButton = el('button', { type: 'button' });
+$('chips').append(allButton);
+function allShown() { return STYLES.every(function(s) { return shown[s.id]; }); }
+allButton.onclick = function() { var v = !allShown(); STYLES.forEach(function(s) { shown[s.id] = v; }); syncChips(); };
+function syncChips() {
+  STYLES.forEach(function(s, i) { chips[i].setAttribute('aria-pressed', !!shown[s.id]); });
+  allButton.textContent = allShown() ? 'Hide all' : 'Show all';
+  drawFalloff();
+}
+setTable('falloff-t', ['Playstyle'].concat(DEPTH_HEADS),
+  [['Target (sensible)'].concat(DEPTHS.map(function(d) { return D.target[d] ? D.target[d] + '%' : 'none set'; }))]
+    .concat(STYLES.map(function(s) { return [s.name].concat(DEPTHS.map(function(d) { return pct(D.final[s.id].reach[d]); })); })));
+
+// ── 2. Comparison ──
+var METRICS = DEPTHS.slice(0, 5).map(function(d) {
+  return { name: 'Runs that reach depth ' + d, unit: '%', target: D.target[d], get: function(r) { return r.reach[d]; } };
+}).concat([
+  { name: 'Depth where a typical run ends (median)', unit: '', get: function(r) { return r.median; } },
+  { name: 'Explorations per run', unit: '', get: function(r) { return r.explores; } },
+  { name: 'Rests per run', unit: '', get: function(r) { return r.rests; } },
+  { name: 'Doormen passed peacefully per run', unit: '', get: function(r) { return r.peaceful; } },
+  { name: 'Items worn at depth 10 (of 7)', unit: '', get: function(r) { return r.gear[10]; } },
+]);
+METRICS.forEach(function(m, i) { $('metric').append(el('option', { value: i }, [m.name])); });
+$('metric').value = 2;
+function drawCompare() {
+  var m = METRICS[$('metric').value];
+  var max = Math.max.apply(null, STYLES.map(function(s) { return num(m.get(D.final[s.id])); }).concat(m.target || 0));
+  $('compare').replaceChildren.apply($('compare'), STYLES.map(function(s) {
+    var r = D.final[s.id], v = m.get(r);
+    var plot = el('div', { style: 'position:relative' }, [
+      el('div', { className: 'bar', style: 'width:' + 100 * num(v) / max + '%;background:' + s.color }, [el('span', {}, [v + m.unit])]),
+    ]);
+    if (m.target) plot.append(el('div', { className: 'ref', style: 'left:' + 100 * m.target / max + '%' }));
+    var row = el('div', { className: 'row' }, [el('div', {}, [s.name, el('small', {}, [s.about])]), el('div', { className: 'track' }, [plot])]);
+    tipOn(row, s.name, [
+      { value: String(r.median), name: 'median depth' },
+      { value: String(r.explores), name: 'explorations per run' },
+      { value: String(r.rests), name: 'rests per run' },
+      { value: String(r.peaceful), name: 'doormen passed peacefully' },
+      { value: String(r.gear[10]), name: 'items worn at depth 10' },
+    ]);
+    return row;
+  }));
+  $('compare-ref').replaceChildren(m.target ? el('span', {}, [key('none', 'dash'), 'Target for the sensible player, ' + m.target + '%']) : '');
+}
+$('metric').onchange = drawCompare;
+setTable('compare-t', ['Playstyle', 'Median depth', 'Explorations', 'Rests', 'Peaceful doors', 'Items at depth 2', 'Items at depth 5', 'Items at depth 10', 'Items at depth 20'],
+  STYLES.map(function(s) {
+    var r = D.final[s.id];
+    return [s.name, r.median, r.explores, r.rests, r.peaceful].concat([2, 5, 10, 20].map(function(d) { return r.gear[d] === null ? 'too few runs' : r.gear[d]; }));
+  }));
+
+// ── 3. Before and after ──
+STYLES.forEach(function(s) { $('ba-style').append(el('option', { value: s.id }, [s.name])); });
+var OLD_BOT = {
+  sensible: ' that explored 2 times per depth',
+  'heavy explorer': ' that explored 5 times per depth, not 7',
+  reckless: ' that rested under 25% health, not 35%',
+};
+function drawBeforeAfter() {
+  var s = STYLES.find(function(q) { return q.id === $('ba-style').value; }), o = D.original[s.id];
+  var series = [
+    { name: 'Now', color: s.color, points: from0(D.final[s.id].reach) },
+    { name: 'New rules, before tuning', color: 'var(--old)', points: from0(D.untuned[s.id].reach) },
+  ];
+  if (o) series.push({ name: 'Original game', color: 'var(--older)', points: from0(o.reach) });
+  lineChart('ba', Object.assign({ height: 300, series: series.slice().reverse(), label: 'Falloff for ' + s.name + ' in each version of the game.' }, RUN_AXIS));
+  $('ba-legend').replaceChildren.apply($('ba-legend'), series.map(function(r) { return el('span', {}, [key(r.color), r.name]); }));
+  $('ba-note').textContent = o
+    ? 'The original game was only measured at depths 5, 10 and 20, with an earlier bot' + (OLD_BOT[s.id] || '') + '. Treat it as a rough comparison.'
+    : 'This playstyle was not measured in the original game.';
+  setTable('ba-t', ['Version'].concat(DEPTH_HEADS), series.map(function(r) { return [r.name].concat(DEPTHS.map(function(d) { return pct(r.points[d]); })); }));
+}
+$('ba-style').onchange = drawBeforeAfter;
+
+// ── 4 and 6. Heat tables: one blue ramp, darker is lower ──
+var RAMP = ['#0e3d7e', '#0f4a96', '#1757ac', '#1b64be', '#2370cd', '#338ced', '#519ced', '#84b9f3', '#b6d5f8'];
+function heat(id, head, rows, max) {
+  $(id).replaceChildren(el('table', { className: 'heat' }, [
+    el('thead', {}, [el('tr', {}, head.map(function(h) { return el('th', { scope: 'col' }, [h]); }))]),
+    el('tbody', {}, rows.map(function(r) {
+      return el('tr', {}, r.map(function(v, i) {
+        if (!i) return el('th', { scope: 'row' }, [v]);
+        if (v === undefined) return el('td', { className: 'none', 'aria-label': 'not in the top four' }, ['·']);
+        var k = Math.min(RAMP.length - 1, Math.floor(v / max * RAMP.length));
+        var td = el('td', { style: 'background:' + RAMP[k] + ';color:' + (k > 4 ? '#0b0b0b' : '#fff') }, [v + '%']);
+        tipOn(td, r[0], [{ value: v + '%', name: head[i] }]);
+        return td;
+      }));
+    })),
+  ]));
+}
+var KILLERS = ['goat', 'pope', 'sm', 'worm', 'moose', 'imp', 'metalhead'];
+heat('killers', ['Playstyle'].concat(KILLERS.map(function(k) { return ENEMY[k] + (/moose|imp|metalhead/.test(k) ? ' (doorman)' : ''); })),
+  STYLES.map(function(s) { return [s.name].concat(KILLERS.map(function(k) { return D.final[s.id].killers[k]; })); }), 25);
+heat('goat', ['Your state'].concat(D.goat.map(function(g) { return 'Depth ' + g.depth; })),
+  [['No gear, full health', 'none'], ['4 items, 60% health', 'four60'], ['4 items, full health', 'four'], ['7 items, full health', 'seven']]
+    .map(function(r) { return [r[0]].concat(D.goat.map(function(g) { return g[r[1]]; })); }), 100);
+
+// ── One-of-many buttons ──
+function toggle(host, options, start, onPick) {
+  var buttons = options.map(function(o) {
+    var b = el('button', { type: 'button', 'aria-pressed': o[0] === start }, [o[1]]);
+    b.setAttribute('aria-pressed', o[0] === start);
+    b.onclick = function() { buttons.forEach(function(q) { q.setAttribute('aria-pressed', q === b); }); onPick(o[0]); };
+    $(host).append(b);
+    return b;
+  });
+}
+
+// ── 5. Fights ──
+var fightMeasure = 'win', HEALTH = [[85, '85% health', 'var(--s3)'], [60, '60% health', 'var(--s2)']];
+function drawFights() {
+  [['door', 'doormen'], ['explore', 'feral threats']].forEach(function(who) {
+    lineChart('fight-' + who[0], {
+      from: 5, to: 25, ticks: [5, 10, 15, 20, 25], stops: [5, 10, 15, 20, 25], height: 270,
+      label: 'Fights won against ' + who[1] + ' by depth.',
+      ref: fightMeasure === 'win' ? { at: 50, name: 'Coin toss' } : null,
+      series: HEALTH.map(function(h) {
+        var points = {};
+        D.checks.forEach(function(c) { if (c.items === 4 && c.hp === h[0] && c.who === who[0]) points[c.depth] = c[fightMeasure]; });
+        return { name: h[1], color: h[2], points: points };
+      }),
+    });
+  });
+}
+toggle('fight-measure', [['win', 'Fights won'], ['spare', 'Won with 2 or more rounds to spare']], 'win', function(v) { fightMeasure = v; drawFights(); });
+HEALTH.forEach(function(h) { $('fight-legend').append(el('span', {}, [key(h[2]), 'Starting at ' + h[1]])); });
+setTable('fight-t', ['Fight', 'Won', '2+ rounds to spare', 'Hardest enemy', 'Won against it'], D.checks.map(function(c) {
+  return ['Depth ' + c.depth + ', ' + (c.who === 'door' ? 'doorman' : 'feral threat') + ', ' + (c.items ? c.items + ' items' : 'no gear') + ', ' + c.hp + '% health',
+    c.win + '%', c.spare + '%', ENEMY[c.hardest], c.hardestWin + '%'];
+}));
+
+// ── 7. Doormen ──
+var doorDepth = '14', doorMeasure = 'lost';
+function drawDoormen() {
+  var set = D.doormen[doorDepth], max = doorMeasure === 'win' ? 100 : 50;
+  $('doormen').replaceChildren.apply($('doormen'), Object.keys(set).map(function(id) {
+    var bars = [['options', 'var(--s1)'], ['plain', 'var(--older)']].map(function(b) {
+      var v = set[id][b[0]][doorMeasure];
+      return el('div', { className: 'bar', style: 'height:14px;width:' + 100 * v / max + '%;background:' + b[1] }, [el('span', {}, [v + '%'])]);
+    });
+    var row = el('div', { className: 'row' }, [el('div', {}, [ENEMY[id]]), el('div', { className: 'track' }, bars)]);
+    tipOn(row, ENEMY[id] + ', depth ' + doorDepth, [
+      { color: 'var(--s1)', cls: 'box', value: set[id].options.win + '%', name: 'won, ' + set[id].options.lost + '% health lost' },
+      { color: 'var(--older)', cls: 'box', value: set[id].plain.win + '%', name: 'won, ' + set[id].plain.lost + '% health lost' },
+    ]);
+    return row;
+  }));
+}
+toggle('door-depth', Object.keys(D.doormen).map(function(d) { return [d, d]; }), doorDepth, function(v) { doorDepth = v; drawDoormen(); });
+toggle('door-measure', [['lost', 'Health lost on average'], ['win', 'Fights won']], 'lost', function(v) { doorMeasure = v; drawDoormen(); });
+var doorRows = [];
+Object.keys(D.doormen).forEach(function(d) {
+  Object.keys(D.doormen[d]).forEach(function(id) {
+    var q = D.doormen[d][id];
+    doorRows.push(['Depth ' + d + ', ' + ENEMY[id], q.options.win + '%', q.plain.win + '%', q.options.lost + '%', q.plain.lost + '%']);
+  });
+});
+setTable('door-t', ['Doorman', 'Won, option', 'Won, plain', 'Health lost, option', 'Health lost, plain'], doorRows);
+
+function drawCharts() { syncChips(); drawBeforeAfter(); drawFights(); }
+drawCompare();
+drawDoormen();
+drawCharts();
+var lastWidth = innerWidth;
+addEventListener('resize', function() { if (innerWidth !== lastWidth) { lastWidth = innerWidth; drawCharts(); } });
+</script>
+</body>
+</html>

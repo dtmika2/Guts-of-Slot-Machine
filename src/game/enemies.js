@@ -1,9 +1,16 @@
+// Depends on: balance.js (BALANCE, depthStep)
+
+// Door enemies ("doormen" in the UI, isBoss in code).
 const ENEMIES = [
   { id: 'metalhead', name: 'Dead Metalhead Skeleton', baseHp: 20, baseDamage: 7, dodgeChance: 0,   debuffOnHit: null,        emoji: '💀', image: 'Assets/Boss enemies/Dead Metalhead Skeleton.png' },
   { id: 'demon',     name: 'Demonic Bureaucrat',        baseHp: 18, baseDamage: 5, dodgeChance: 0,   debuffOnHit: 'darkMagic', emoji: '📄', image: 'Assets/Boss enemies/demonic bureaucrat.png' },
-  { id: 'imp',       name: 'Imp Casino Owner',          baseHp: 12, baseDamage: 4, dodgeChance: 0.2, debuffOnHit: null,        emoji: '🎲', image: 'Assets/Boss enemies/Imp casino owner.png' },
+  { id: 'imp',       name: 'Imp Casino Owner',          baseHp: 21, baseDamage: 4, dodgeChance: 0.2, debuffOnHit: null,        emoji: '🎲', image: 'Assets/Boss enemies/Imp casino owner.png' },
   { id: 'moose',     name: 'The Wailing Moose',         baseHp: 30, baseDamage: 3, dodgeChance: 0,   debuffOnHit: 'poison',    emoji: '🦌', image: 'Assets/Boss enemies/Moose.png' },
   { id: 'thing',     name: 'The Thing Behind The Wall', baseHp: 16, baseDamage: 3, dodgeChance: 0,   debuffOnHit: 'fear',      emoji: '👁', image: 'Assets/Boss enemies/The thing behind the wall.png' },
+  // Takes mana with every hit that gets through (manaDrain)
+  { id: 'toll',      name: 'The Toll Collector',        baseHp: 20, baseDamage: 5, dodgeChance: 0,   debuffOnHit: null, manaDrain: true, emoji: '💰', image: 'Assets/Boss enemies/Toll Collector.png' },
+  // Wears down one random item with every hit that gets through (gearWear)
+  { id: 'repossessor', name: 'The Repossessor',         baseHp: 22, baseDamage: 5, dodgeChance: 0,   debuffOnHit: null, gearWear: true, emoji: '📋', image: 'Assets/Boss enemies/Repossessor.png' },
 ];
 
 // Explore & rest-ambush enemies — separate visual identities, same scaling rules.
@@ -55,8 +62,9 @@ var EXPLORE_ENEMIES = [
     name: 'A Goat',
     description: 'Just a Goat... A tad bit mad.',
     // Innate masochism, not an inflicted debuff — the Goat's own missing HP boosts its own
-    // damage, same formula as the player's masochism weaponBuff but a lower ceiling.
-    baseHp: 30, baseDamage: 3, dodgeChance: 0, debuffOnHit: null, masochismStrength: 1.15,
+    // damage, same formula as the player's masochism weaponBuff but a lower ceiling
+    // (BALANCE.goatMasochism, one step up every 5 depths).
+    baseHp: 24, baseDamage: 3, dodgeChance: 0, debuffOnHit: null, masochist: true,
     variants: [
       { name: 'Aurek, A Goat', image: 'Assets/Exploration and rest enemies/Goat.png'   },
       { name: 'Brona, A Goat', image: 'Assets/Exploration and rest enemies/Goat 2.png' },
@@ -67,7 +75,7 @@ var EXPLORE_ENEMIES = [
     id: 'pope', emoji: '🍷',
     name: 'Drunken dead pope',
     description: 'When he gets drunk, he gets annoying. Sadly, he\'s drunk since he died. ...Centuries ago.',
-    baseHp: 20, baseDamage: 6, dodgeChance: 0, debuffOnHit: 'fear',
+    baseHp: 16, baseDamage: 5, dodgeChance: 0, debuffOnHit: 'fear',
     variants: [
       { name: 'Gannet, Drunken dead pope',   image: 'Assets/Exploration and rest enemies/Pope.png'   },
       { name: 'Florijan, Drunken dead pope', image: 'Assets/Exploration and rest enemies/Pope 1.png' },
@@ -93,21 +101,22 @@ var EXPLORE_ENEMIES = [
 ];
 
 function scaleEnemy(base, depth, isBoss) {
-  const hpMult      = isBoss ? 0.85 : 1;
-  const dmgMult     = isBoss ? 0.65 : 1;
-  const dmgPerDepth = isBoss ? 0.7  : 0.3;
-  var hp = Math.round(base.baseHp * (1 + 0.09 * depth) * hpMult);
+  const b = isBoss ? BALANCE.door : BALANCE.explore;
+  var hp = Math.round(base.baseHp * (1 + b.hpPerDepth * depth + b.hpCurve * depth * depth) * b.hpMult);
   if (base.id === 'thing') {
     hp = Math.round(hp * (1 + (Math.random() * 0.30 - 0.15)));
   }
-  const dmg = Math.round((base.baseDamage + Math.floor(depth * dmgPerDepth)) * dmgMult);
+  const dmg = Math.max(1, Math.round((base.baseDamage + b.dmgPerDepth * depth + b.dmgCurve * depth * depth) * b.dmgMult));
   return {
     id: base.id, name: base.name, emoji: base.emoji,
     hp, maxHp: hp, shield: 0,
     damage: dmg, currentDamage: dmg,
     dodgeChance: base.dodgeChance,
     debuffOnHit: base.debuffOnHit,
-    masochismStrength: base.masochismStrength,
+    masochismStrength: base.masochist ? BALANCE.goatMasochism[depthStep(depth)] : undefined,
+    manaDrain: base.manaDrain ? BALANCE.toll.manaDrain : 0,
+    gearWear: base.gearWear ? BALANCE.repo.gearWear : 0,
+    ramp: base.id === 'thing' ? Math.max(1, Math.round(dmg * BALANCE.thing.rampPct)) : 0,
     isBossVariant: !!isBoss,
   };
 }

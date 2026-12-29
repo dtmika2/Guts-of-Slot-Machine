@@ -37,7 +37,35 @@ Record what was changed, why, and what effect it had.
 **Effect:** what changed in play feel
 -->
 
-(No adjustments yet — this section will be filled during playtesting.)
+### 2026-12-29 — Full rebalance towards a gradual falloff
+
+Tuned with `tools/simulate.js`. Results are in `balancing_guide.md`.
+
+| What | Before | After |
+|---|---|---|
+| Explore enemy HP | base * (1 + 0.09D) | base * (1 + 0.115D + 0.0031D²) * 0.95 |
+| Explore enemy damage | base + floor(0.3D) | (base + 1.1D + 0.025D²) * 0.61 |
+| Doorman HP | base * (1 + 0.09D) * 0.85 | base * (1 + 0.078D + 0.0017D²) * 0.94 |
+| Doorman damage | (base + floor(0.7D)) * 0.65 | (base + 0.84D + 0.017D²) * 0.68 |
+| Pope base HP / damage | 20 / 6 | 16 / 5 |
+| Goat base HP | 30 | 24 |
+| Imp base HP | 12 | 21 |
+| Poison on player | 1 per round | 1 / 2 / 3 / 4 at D0 / 5 / 10 / 15 |
+| Dark magic on player | 1% lost turns | 5 / 10 / 15 / 20% |
+| Fear on player | -33% damage | -20 / -30 / -40 / -50% |
+| Goat masochism | up to +15% | up to +15 / 25 / 35 / 50% |
+| Loot tiers | best odds at depth 10 | best odds at depth 20 |
+| Loot chance | fixed 70% + light | also -3% per chest, +6% per explore fight, resets each depth |
+| Hidden compartment | 50% | 35-65%, by dexterity |
+| Demon signature | +2 damage | +30% of his base damage |
+| Imp flip, win | 2x damage | 2x damage and the Imp loses his turn |
+| Moose limb | no effect until all 4 are gone | each takes 25% off its damage |
+| Thing, "Look at it" | freezes ramp for 2 rounds, it still attacks | resets and freezes the ramp, no attack that round |
+| Thing ramp | +1 per round | +15% of its damage per round, at least 1 |
+| Durability | none | 20 / 25 / 30 / 35 / 40 attacks (tier A-E), attacks on doormen only |
+| Broken shield | nothing | 1 / 2 / 3 / 4 / 5 points per fight |
+| Tier E (cursed only) | none | +16 damage, 36% double attack, 28 shield, 1 mana per 3 dmg, 42% dodge, +24% loot; poison 7, dark magic 36%, masochism +90%, fear -80% |
+| Peaceful door exit | no max HP, no coins | same rewards as a kill |
 
 ---
 

@@ -8,12 +8,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Current state:** Implemented and playable. Game logic lives in `src/game/*.js`, UI in `src/components/*.jsx` and `src/App.jsx`, all loaded via plain `<script>` tags from `index.html` (React 18 + Babel Standalone via CDN — no bundler). Serve with `npx serve .` or VS Code Live Server. Live backlog and balance notes are tracked in `Where to pickup from on the next session.txt` and `balancing_guide.md`.
 
+**Balance numbers** all live in `src/game/balance.js` (`BALANCE`). After changing any of them, or any combat/loot rule, run `node tools/simulate.js --checks` (needs only Node). It plays the real `src/game/*.js` files with bots and compares the result to the target falloff. `simulations/index.html` charts the recorded results from `simulations/data.js`; it does not update by itself.
+
+**Simulator traps:**
+- A new file in `src/game/` goes into `index.html`, and into the file list in `tools/simulate.js` if it affects the rules (`minimap.js` is left out on purpose).
+- Use `Math.random()` directly for every roll. The simulator swaps it for a seeded version, which is what makes runs repeatable.
+- The bots differ in more than their name suggests. "Plain attacker" also explores less than "sensible", so the gap between them is not only doorman options. Read `STYLES` before drawing conclusions.
+- `scaleEnemy` returns no picture; `spawnEnemy` adds it. A combat state built by hand without `image` breaks the combat layout.
+
+**Naming:** players see "doorman" and "feral threat". The code still says `boss` / `isBoss` and `explore`.
+
 ## Implementation Notes
 
 - **No build tooling**: React 18 + ReactDOM + Babel Standalone via CDN `<script>` tags; game logic in `src/game/*.js`, UI in `src/components/*.jsx`, loaded in dependency order from `index.html`
 - All game state via `useState`/`useReducer` — no localStorage, no backend
 - All randomness via `Math.random()`
 - SVG pixel-art boss portraits in `src/assets/portraits/*.jsx`; explore/rest enemies and items use PNG assets from `Assets/`
+- Players may be on Windows 10: emoji newer than about 2019 (such as the coin) show as an empty box there
+- `src/game/bosses.js` is old design notes and is not loaded; the real logic is in `bossFight.js`
 
 ## Architecture
 
@@ -30,8 +42,10 @@ The suggested top-level state (from the GDD):
   currentEnemy: null,    // { name, hp, maxHp, damage, shield, debuffs, ... }
   isBoss: false,
   bossState: {},         // mechanic-specific (papersSigned, flipStreak, limbsDestroyed, etc.)
-  playerDebuffs: [],
-  enemyDebuffs: []
+  playerDebuffs: [],      // type names only; strength comes from enemyDebuffStrength(type, depth)
+  enemyDebuffs: [],
+  lootModifier: 0,        // chest odds shift: down per chest, up per explore fight, reset at each new depth
+  peacefulWin: false      // the last doorman stepped aside instead of dying
 }
 ```
 
@@ -48,29 +62,38 @@ action_select → (Rest) → ambush check → [combat] → action_select
 ### Key Design Rules (non-negotiable from GDD)
 
 - **Shield blocks debuffs:** If an attack's damage is fully absorbed by shield (zero HP damage), the debuff is not applied.
-- **Debuffs are symmetric:** All inflicted debuffs (Poison, Dark Magic, Fear) work identically on player and enemies. All clear when combat ends. Masochism is the one exception — it's a self-effect, not an inflicted debuff (see below); it's never pushed onto the other side of a hit.
-- **Masochism** (weaponBuff, replaced Fire): a self-effect only. While equipped, the wearer's own outgoing damage is boosted based on the wearer's own missing HP — never inflicted on whoever they hit. No bonus above 80% HP remaining; ramps linearly to the tier ceiling (1.20/1.35/1.50/1.70) by 20% HP remaining, then flat (`_masochismMultiplier` in `combat.js`). An enemy can independently carry its own innate version via `currentEnemy.masochismStrength` — the Goat has this (`1.15`, deliberately below the player's weakest tier), assigned via `base.masochismStrength` in `enemies.js`'s `scaleEnemy`.
+- **Debuffs are symmetric:** All inflicted debuffs (Poison, Dark Magic, Fear) work the same way on player and enemies. On enemies the strength comes from the weaponBuff item and is stored in `currentEnemy.debuffStrengths` when it lands, because the item can break mid-fight; on the player it rises one step every 5 depths (`BALANCE.enemyDebuffs`). All clear when combat ends. Masochism is the one exception — it's a self-effect, not an inflicted debuff (see below); it's never pushed onto the other side of a hit.
+- **Masochism** (weaponBuff, replaced Fire): a self-effect only. While equipped, the wearer's own outgoing damage is boosted based on the wearer's own missing HP — never inflicted on whoever they hit. No bonus above 80% HP remaining; ramps linearly to the tier ceiling (1.20/1.35/1.50/1.70) by 20% HP remaining, then flat (`_masochismMultiplier` in `combat.js`). An enemy can independently carry its own innate version via `currentEnemy.masochismStrength` — the Goat has this (`BALANCE.goatMasochism`, one step up every 5 depths, always below the player's item of the same step), assigned via `base.masochist` in `enemies.js`'s `scaleEnemy`.
 - **Explore debuffs (current):** Goat = innate masochism (see above, not an inflicted debuff), Pope = fear, Worm = poison, Sergeant Major = darkMagic. Skeleton Punk/Blob have none.
 - **No player leveling:** All stat progression is item-only. Base stats never change.
-- **Exploration enemies are stronger** than boss enemies at the same depth (~30–40% more raw stats). Boss danger comes from mechanics.
-- **Enemy HP scaling:** `round(base_hp * (1 + 0.09 * depth) * hpMult)`, where `hpMult` is 0.85 for boss variants, 1 for explore/rest (`scaleEnemy` in `enemies.js`).
-- **Enemy damage scaling:** `round((base_damage + floor(depth * dmgPerDepth)) * dmgMult)`, where `dmgPerDepth`/`dmgMult` are 0.7/0.65 for bosses and 0.3/1 for explore/rest.
+- **Exploration enemies outgrow boss enemies.** The GDD asks for ~30–40% more raw stats, but the tuned numbers give less: about 20% less HP at depth 0, roughly equal at depth 10, 13–17% more HP and damage from depth 20. Boss danger comes from mechanics.
+- **Enemy scaling:** `hp = base * (1 + hpPerDepth*D + hpCurve*D²) * hpMult`, `dmg = (base + dmgPerDepth*D + dmgCurve*D²) * dmgMult`, with separate `BALANCE.door` and `BALANCE.explore` values (`scaleEnemy` in `enemies.js`).
 - **The Thing Behind The Wall** additionally randomizes its scaled HP by ±15% per encounter.
-- **Explore loot chance:** `min(1, 0.70 + light_source_bonus)`. Base is 70% loot / 30% combat (`getLootChance` in `items.js`).
-- **Player max HP per depth crossing (boss kill):** diminishing step, not flat — `step = max(1, 5 - floor(newDepth / 5))`; `newMaxHp = prevMaxHp + step`. Keeps late-game HP from snowballing past boss damage (`_combatVictory` in `combat.js`).
+- **Explore odds:** `getExploreOdds(state)` in `items.js`. 70% base + light source + `lootModifier`, minus cursed luck; a witness takes its 5% evenly from loot and combat. The Explore button shows the result.
+- **Durability:** every direct attack on a doorman (`ATTACK`, `opts.wear`) takes 1 durability off all worn gear except the shield; at 0 the item is destroyed. Doorman options and exploration fights never wear gear. Items must be created with `forgeItem`, which sets durability.
+- **Shield:** its points are its durability and never refill. At 0 it is `broken` and gives 1/2/3/4/5 points (by tier) at the start of each fight (`readyShield`).
+- **Dexterity:** starts at 10, every worn item lowers it (`getDexterity`). It sets the hidden compartment odds (`getCompartmentChance`), 35-65%.
+- **Cursed luck items:** 5% of finds, 15% if the same item is worn. Stats of the tier above (tier E above D), and each one worn adds 1% to all odds against the player. Every new random roll must go through `oddsFor` / `oddsAgainst`. They are never auto-equipped.
+- **Loot tiers** reach their best odds at depth 20.
+- **Peaceful door exits** go through `_passDoorPeacefully`, so they give the same max HP, coins and fountain as a kill.
+- **Mini-map** (`minimap.js`, `MiniMap.jsx`) is cosmetic and lives outside the reducer.
+- **Player max HP per depth crossing (boss kill):** diminishing step, not flat — `step = max(1, 5 - floor(newDepth / 5))`; `newMaxHp = prevMaxHp + step`. Keeps late-game HP from snowballing past boss damage (`_advanceDepth` in `combat.js`).
 - **Fountain heal %** decreases with depth: `max(0.12, 0.20 - 0.02 * floor(depth / 5))` of max HP, instead of a flat 20% (`FOUNTAIN_DRINK` in `state.js`).
 - **Talisman:** converts damage dealt into mana — +1 mana every `manaPerDamage` points of damage dealt while equipped, tracked via `player.talismanProgress`.
 - **Rest mana gain:** weighted random 0–3 instead of a flat amount (0=25%, 1=40%, 2=25%, 3=10%) via `_rollRestMana()` in `exploration.js`.
+- **Rest ambush chance** grows 10% per rest in a row and resets on every Explore. That reset, plus extra loot, is why heavy exploring is the strongest playstyle (see Known gaps in `balancing_guide.md`).
 
 ### Boss Mechanics Summary
 
 | Boss | Mechanic |
 |------|----------|
 | Dead Metalhead Skeleton | Pre-combat gamble: let him play (80% full mana restore / 20% Fear) or skip |
-| Demonic Bureaucrat | Per-round: sign doc (buffs demon) vs fight now; 3 signs = 80% free pass / 20% fight buffed demon |
-| Imp Casino Owner | Per-round coin flip for 2x damage; 3-win streak = instant surrender; 3-loss streak = Imp fully heals |
-| The Wailing Moose | 4 limbs (1 HP, 50% dodge each); destroy all = Moose can't attack but retains body HP |
-| The Thing Behind The Wall | Hidden HP bar; +1 damage/round ramp; "Look at it" resets ramp for 2 rounds; 3 looks reveals bar |
+| Demonic Bureaucrat | Per-round: sign doc (+30% of his base damage each, he does not attack) vs fight now; 3 signs = 80% free pass / 20% fight buffed demon |
+| Imp Casino Owner | Per-round coin flip: win = 2x damage and he loses his turn, loss = he deals 2x damage; 3-win streak = instant surrender; 3-loss streak = Imp fully heals |
+| The Wailing Moose | 4 limbs (20% dodge each); each one destroyed takes 25% off its damage; destroy all = Moose can't attack but retains body HP |
+| The Thing Behind The Wall | Hidden HP bar; damage ramps every round; "Look at it" = it can't strike this round, ramp resets and stays frozen for 2 rounds; 3 looks reveals bar |
+| The Toll Collector | Hits drain 2 mana; pay 2 mana per round instead of fighting; 3 payments = free pass |
+| The Repossessor | Hits wear a random item by 3; he demands your best item, hand it over = free pass |
 
 ### UI Structure
 
@@ -82,11 +105,11 @@ action_select → (Rest) → ambush check → [combat] → action_select
 
 ### Balance Constraint: Boss Survivability
 
-**Non-negotiable rule:** A player with no equipment (5 base damage, starting HP for the current depth) must always be able to kill every boss before dying, assuming the player attacks first each round and both sides deal flat damage every round.
+**Rule:** Up to depth 5, a player with no equipment (5 base damage, full HP) must be able to beat every boss. From depth 6 on, gear is expected: the question for the player should be "am I strong enough to pass, or should I explore once more?"
 
-The check: `ceil(bossHP / 5) < ceil(playerHP / bossDmg)` must hold for every boss at every depth. If it fails for even one boss at a given depth, the scaling is broken.
+**Target falloff** for a sensible player: 50% of runs reach depth 10, 25% reach 15, 10% reach 20, 5% reach 25, 1% reach 35. There should be no sudden wall and no point after which the player is safe.
 
-When adjusting boss HP or damage multipliers, run this check mentally before committing. High-HP, low-damage bosses (e.g. the Moose) are the most likely to fail it on the HP side — a boss multiplier that increases HP beyond ~1.0× of the explore variant will push high-baseHP enemies into unwinnable territory at mid/high depths even with weapons. Boss HP multipliers above 1.0× require careful per-enemy verification.
+Both are checked by `node tools/simulate.js --checks`. Tolerance: 5 points up to depth 15, 3 points after that. High-HP enemies (Moose, Goat) are the first to break when HP scaling goes up.
 
 ### Suggested Build Order
 

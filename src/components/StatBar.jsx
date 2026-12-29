@@ -1,9 +1,9 @@
-// Depends on: React (global UMD)
+// Depends on: React (global UMD), combat.js (playerDebuffText)
 
 const DEBUFF_STYLE = {
-  poison:    { bg: '#1a2e1a', color: '#7bc47f', label: 'Poison · 1 HP/rnd' },
-  darkMagic: { bg: '#1a0a2e', color: '#a07adc', label: 'Dark Magic · 1% skip' },
-  fear:      { bg: '#1e1e1e', color: '#888',    label: 'Fear · deal -33% dmg' },
+  poison:    { bg: '#1a2e1a', color: '#7bc47f', label: 'Poison' },
+  darkMagic: { bg: '#1a0a2e', color: '#a07adc', label: 'Dark Magic' },
+  fear:      { bg: '#1e1e1e', color: '#888',    label: 'Fear' },
 };
 
 function StatBar({ player, depth, coins, playerDebuffs }) {
@@ -56,7 +56,7 @@ function StatBar({ player, depth, coins, playerDebuffs }) {
           <Bar value={player.hp} max={player.maxHp} color="#7a1a1a" texture="Assets/Bar textures/Health.png" label="HP" />
         </div>
         <Bar value={player.mana} max={player.maxMana} color="#1a4a7a" texture="Assets/Bar textures/Mana.png" label="Mana" />
-        {player.shield > 0 && <Bar value={player.shield} max={player.shield} color="#444" label="Shield" />}
+        {player.shield > 0 && <Bar value={player.shield} max={Math.max(player.shield, player.equipment.shield ? player.equipment.shield.shieldPoints : 0)} color="#444" label="Shield" />}
       </div>
 
       <div id="stat-right" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 5, minWidth: 110 }}>
@@ -77,7 +77,7 @@ function StatBar({ player, depth, coins, playerDebuffs }) {
             const s = DEBUFF_STYLE[d] || { bg: '#222', color: '#888', label: d };
             return (
               <span key={d} style={{ background: s.bg, color: s.color, fontSize: 10, padding: '2px 6px', borderRadius: 3 }}>
-                {s.label}
+                {s.label}: {playerDebuffText(d, depth)}
               </span>
             );
           })}

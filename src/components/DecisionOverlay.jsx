@@ -1,6 +1,7 @@
 // Depends on: React (global UMD)
 // Reusable full-screen gamble overlay. Used for chest, fountain, boss mechanics.
 // Splits the screen into equal vertical panels, one per option.
+// An option with disabled: true is greyed out and cannot be picked.
 
 function DecisionOverlay({ title, subtitle, prelude, options, onDecide }) {
   if (!options || options.length === 0) return null;
@@ -39,6 +40,7 @@ function DecisionOverlay({ title, subtitle, prelude, options, onDecide }) {
             <button
               key={opt.key}
               id={'decision-opt-' + opt.key.toLowerCase().replace(/_/g, '-')}
+              disabled={!!opt.disabled}
               onClick={function() { onDecide(opt.key); }}
               style={{
                 flex: 1,
@@ -46,7 +48,8 @@ function DecisionOverlay({ title, subtitle, prelude, options, onDecide }) {
                 border: 'none',
                 borderLeft: i > 0 ? '1px solid #1e1e1e' : 'none',
                 color: '#ccc',
-                cursor: 'pointer',
+                cursor: opt.disabled ? 'not-allowed' : 'pointer',
+                opacity: opt.disabled ? 0.35 : 1,
                 padding: '0 28px',
                 display: 'flex',
                 flexDirection: 'column',

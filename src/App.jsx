@@ -2,7 +2,8 @@
 //             initialState + gameReducer (state.js),
 //             items.js (itemStatLine),
 //             StatBar, CombatLog, CombatView, ActionButtons,
-//             DeathScreen, DecisionOverlay, CenterPanel
+//             DeathScreen, DecisionOverlay, CenterPanel,
+//             ItemVisuals (CurseTint, ItemNotes, itemColor), MiniMap (useMiniMap, MiniMap)
 
 function ExploreScene({ scene, step, steps, corridorImages, onContinue, frozen }) {
   var corridorRef  = React.useRef(null);
@@ -88,24 +89,35 @@ function ExploreScene({ scene, step, steps, corridorImages, onContinue, frozen }
   );
 }
 
-var FOUNTAIN_OPTIONS = [
-  {
-    key: 'drink',
-    icon: '💧',
-    label: 'Drink',
-    description: '+20% max HP. 15% chance: the fountain siphons 5 mana instead. It gives, mostly.',
-  },
-  {
-    key: 'leave',
-    icon: '🚶',
-    label: 'Leave it',
-    description: 'Skip the fountain. Nothing gained, nothing risked. The dungeon respects restraint. Briefly.',
-  },
-];
+function pctText(p) { return Math.round(p * 100) + '%'; }
 
-function getBossDecisionOverlayProps(enemy, bossState) {
+function getFountainOptions(state) {
+  var drain = state.witnessEffects.knowableLich ? 6 : 5;
+  return [
+    {
+      key: 'drink',
+      icon: '💧',
+      label: 'Drink',
+      description: '+' + pctText(getFountainHealPct(state.depth)) + ' max HP. ' + pctText(oddsAgainst(state.player, BALANCE.fountainDrainChance))
+        + ' chance: the fountain siphons ' + drain + ' mana instead. It gives, mostly.',
+    },
+    {
+      key: 'leave',
+      icon: '🚶',
+      label: 'Leave it',
+      description: state.witnessEffects.terribleBodybuilder
+        ? 'Walk away like a champion. +2 armor.'
+        : 'Skip the fountain. Nothing gained, nothing risked. The dungeon respects restraint. Briefly.',
+    },
+  ];
+}
+
+function getBossDecisionOverlayProps(state) {
+  var enemy = state.currentEnemy, bossState = state.bossState, player = state.player;
   if (!bossState || !enemy) return null;
   var id = enemy.id;
+  var hasGear = Object.keys(player.equipment).some(function(k) { return k !== 'shield' && player.equipment[k]; });
+  var wear = hasGear ? ' Wears your gear down.' : '';
 
   if (id === 'metalhead') {
     if (bossState.soloResolved) return null;
@@ -113,7 +125,7 @@ function getBossDecisionOverlayProps(enemy, bossState) {
       title: 'He wants to play one last song.',
       subtitle: 'The guitar is battered. The skeleton is dead. Neither fact is stopping him.',
       options: [
-        { key: 'BOSS_METALHEAD_PLAY',   icon: '🎸', label: 'Let him play',   description: '80%: your mana fully restores. 20%: Fear applied to you.' },
+        { key: 'BOSS_METALHEAD_PLAY',   icon: '🎸', label: 'Let him play',   description: pctText(oddsFor(player, BALANCE.metalhead.playSuccess)) + ': your mana fully restores. Otherwise you are struck by Fear.' },
         { key: 'BOSS_METALHEAD_REFUSE', icon: '🤫', label: 'Shut him up',     description: 'Skip the performance. Fight normally.' },
       ],
     };
@@ -124,10 +136,10 @@ function getBossDecisionOverlayProps(enemy, bossState) {
     var signed = bossState.papersSigned || 0;
     return {
       title: 'He slides another document across.',
-      subtitle: signed + '/3 signed. At 3: 80% he lets you through. 20% he attacks anyway — buffed.',
+      subtitle: signed + '/3 signed. At 3: ' + pctText(oddsFor(player, BALANCE.demon.passChance)) + ' he lets you through. Otherwise he attacks anyway, buffed.',
       options: [
-        { key: 'BOSS_DEMON_SIGN', icon: '✍', label: 'Sign it',           description: 'His damage +2. At 3 signatures: chance of peaceful escape.' },
-        { key: 'ATTACK',          icon: '⚔', label: 'Refuse and fight',  description: 'Attack now. No more paperwork.' },
+        { key: 'BOSS_DEMON_SIGN', icon: '✍', label: 'Sign it',           description: 'His damage +' + demonSignBonus(enemy) + '. He does not attack while you sign.' },
+        { key: 'ATTACK',          icon: '⚔', label: 'Refuse and fight',  description: 'Attack now. No more paperwork.' + wear },
       ],
     };
   }
@@ -139,8 +151,8 @@ function getBossDecisionOverlayProps(enemy, bossState) {
       title: 'The Imp produces a coin.',
       subtitle: streakLabel + '. 3 wins: Imp surrenders. 3 losses: Imp fully heals.',
       options: [
-        { key: 'BOSS_IMP_FLIP', icon: '📀', label: 'Flip the coin',       description: '50%: you deal double damage. 50%: Imp deals double damage.' },
-        { key: 'ATTACK',        icon: '⚔', label: "Don't press your luck", description: 'Normal attack, no multiplier. Your streak resets.' },
+        { key: 'BOSS_IMP_FLIP', icon: '📀', label: 'Flip the coin',       description: pctText(oddsFor(player, BALANCE.imp.winChance)) + ': you deal double damage and he loses his turn. Otherwise he deals double damage.' },
+        { key: 'ATTACK',        icon: '⚔', label: "Don't press your luck", description: 'Normal attack, no multiplier. Your streak resets.' + wear },
       ],
     };
   }
@@ -152,8 +164,8 @@ function getBossDecisionOverlayProps(enemy, bossState) {
       title: 'The Wailing Moose thrashes wildly.',
       subtitle: limbs + '/4 limbs remaining. Destroy all — it stops attacking.',
       options: [
-        { key: 'BOSS_MOOSE_LIMB', icon: '🦌', label: 'Target a limb',    description: '50% dodge. Hit = one limb destroyed. Moose still retaliates.' },
-        { key: 'ATTACK',          icon: '⚔', label: 'Attack the body', description: 'Normal damage to main HP. The Moose retaliates.' },
+        { key: 'BOSS_MOOSE_LIMB', icon: '🦌', label: 'Target a limb',    description: pctText(1 - oddsAgainst(player, BALANCE.moose.limbDodge)) + ' to destroy one limb. Each lost limb takes a quarter off its damage.' },
+        { key: 'ATTACK',          icon: '⚔', label: 'Attack the body', description: 'Normal damage to main HP. The Moose retaliates.' + wear },
       ],
     };
   }
@@ -164,10 +176,38 @@ function getBossDecisionOverlayProps(enemy, bossState) {
     var frozen = (bossState.rampFrozenRounds || 0) > 0;
     return {
       title: 'Something shifts behind the wall.',
-      subtitle: 'Damage: ' + thingDmg + (frozen ? ' [ramp frozen]' : ' [+1/round]') + (looksDone < 3 ? ' | ' + looksDone + '/3 looks to reveal HP' : ' | HP revealed'),
+      subtitle: 'Damage: ' + thingDmg + (frozen ? ' [calm]' : ' [+' + enemy.ramp + '/round]') + (looksDone < 3 ? ' | ' + looksDone + '/3 looks to reveal HP' : ' | HP revealed'),
       options: [
-        { key: 'BOSS_THING_LOOK', icon: '👁', label: 'Look at it', description: 'Skip your attack. Ramp freezes 2 rounds.' + (looksDone < 3 ? ' ' + (3 - looksDone) + ' look(s) left to reveal HP.' : '') },
-        { key: 'ATTACK',          icon: '⚔', label: 'Strike',      description: 'Normal attack. Damage ramp increases after the round.' },
+        { key: 'BOSS_THING_LOOK', icon: '👁', label: 'Look at it', description: 'Skip your attack. It cannot strike while watched, and its damage starts over and stays calm for ' + BALANCE.thing.freezeRounds + ' rounds.' + (looksDone < 3 ? ' ' + (3 - looksDone) + ' look(s) left to reveal HP.' : '') },
+        { key: 'ATTACK',          icon: '⚔', label: 'Strike',      description: 'Normal attack. It hits harder every round.' + wear },
+      ],
+    };
+  }
+
+  if (id === 'toll') {
+    var cost = BALANCE.toll.cost, left = BALANCE.toll.payments - (bossState.paid || 0);
+    return {
+      title: 'A palm slides out of the booth.',
+      subtitle: (bossState.paid || 0) + '/' + BALANCE.toll.payments + ' paid. Pay in full and the barrier lifts.',
+      options: [
+        { key: 'BOSS_TOLL_PAY', icon: '💰', label: 'Pay ' + cost + ' mana', disabled: player.mana < cost,
+          description: player.mana < cost
+            ? 'You cannot afford this. He can tell.'
+            : 'He does not attack while you pay. ' + left + (left === 1 ? ' payment' : ' payments') + ' left.' },
+        { key: 'ATTACK', icon: '⚔', label: 'Refuse to pay', description: 'Attack the booth. His hits drain ' + enemy.manaDrain + ' mana.' + wear },
+      ],
+    };
+  }
+
+  if (id === 'repossessor') {
+    var demanded = bossState.demandedSlot && player.equipment[bossState.demandedSlot];
+    if (!demanded) return null; // nothing left to take, so it is a plain fight
+    return {
+      title: '"I am here for the ' + demanded.name + '."',
+      subtitle: 'He taps the clipboard. It has your name on it.',
+      options: [
+        { key: 'BOSS_REPO_HAND_OVER', icon: '📋', label: 'Hand it over', description: 'Lose ' + demanded.name + ' (' + itemConditionLine(demanded, player.shield).toLowerCase() + '). He lets you pass.' },
+        { key: 'ATTACK', icon: '⚔', label: 'Dispute the claim', description: 'Attack. Each of his hits wears one of your items by ' + enemy.gearWear + '.' + wear },
       ],
     };
   }
@@ -180,7 +220,7 @@ var CHEST_OPTIONS = [
     key: 'open',
     icon: '🎲',
     label: 'Open the compartment',
-    description: '50%: keep your item and find a bonus. 50%: your item crumbles to dust.',
+    description: '', // odds are filled in on screen, see getCompartmentChance
   },
   {
     key: 'leave',
@@ -190,7 +230,7 @@ var CHEST_OPTIONS = [
   },
 ];
 
-function EquipPanel({ lootItem, currentItem, onEquip, onDiscard }) {
+function EquipPanel({ lootItem, currentItem, shield, onEquip, onDiscard }) {
   return (
     <div id="equip-panel" style={{
       flex: 1,
@@ -205,10 +245,11 @@ function EquipPanel({ lootItem, currentItem, onEquip, onDiscard }) {
         <div style={{ color: '#555', fontSize: 11, letterSpacing: 2, marginBottom: 10 }}>FOUND</div>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 160 }}>
           <div style={{
+            position: 'relative',
             width: 160,
             height: 140,
             borderRadius: 8,
-            border: '2px solid #c9921a',
+            border: '2px solid ' + itemColor(lootItem),
             background: '#0e0e0e',
             overflow: 'hidden',
             display: 'flex',
@@ -223,18 +264,20 @@ function EquipPanel({ lootItem, currentItem, onEquip, onDiscard }) {
                 style={{ width: '100%', height: '100%', objectFit: 'cover', imageRendering: 'pixelated' }}
               />
             )}
+            <CurseTint item={lootItem} />
           </div>
           <div style={{
             width: 160,
             marginTop: 4,
             borderRadius: 6,
-            border: '2px solid #c9921a',
+            border: '2px solid ' + itemColor(lootItem),
             background: 'rgba(10,18,28,0.95)',
             padding: '6px 10px',
             textAlign: 'center',
           }}>
-            <div style={{ fontWeight: 'bold', fontSize: 12, color: '#c9921a', fontFamily: 'Georgia, serif', lineHeight: 1.3 }}>{lootItem.name}</div>
+            <div style={{ fontWeight: 'bold', fontSize: 12, color: itemColor(lootItem), fontFamily: 'Georgia, serif', lineHeight: 1.3 }}>{lootItem.name}</div>
             <div style={{ fontSize: 10, color: '#7a6030', lineHeight: 1.3, marginTop: 1 }}>{itemStatLine(lootItem)}</div>
+            <ItemNotes item={lootItem} fontSize={10} />
           </div>
         </div>
       </div>
@@ -244,6 +287,7 @@ function EquipPanel({ lootItem, currentItem, onEquip, onDiscard }) {
           <div style={{ color: '#333', fontSize: 11, letterSpacing: 2, marginBottom: 6 }}>CURRENTLY EQUIPPED</div>
           <div style={{ color: '#555', fontSize: 15 }}>{currentItem.name}</div>
           <div style={{ color: '#3a3a3a', fontSize: 12, marginTop: 2 }}>{itemStatLine(currentItem)}</div>
+          <ItemNotes item={currentItem} shield={shield} fontSize={11} />
         </div>
       )}
 
@@ -369,10 +413,9 @@ function App() {
   var exploreScenes    = state.exploreScenes;
   var exploreOutcome    = state.exploreOutcome;
   var exploreRevealText = state.exploreRevealText;
-  var consecutiveRests      = state.consecutiveRests;
   var isAmbush              = state.isAmbush;
   var witnessEffects        = state.witnessEffects;
-  var witnessesEncountered  = state.witnessesEncountered;
+  var miniMap               = useMiniMap(state);
 
   // ─── Music ─────────────────────────────────────────────────────────────────
   var audioA     = React.useRef(new Audio());
@@ -507,6 +550,7 @@ function App() {
             frozen={phase === 'explore_reveal'}
             onContinue={function() { dispatch({ type: 'EXPLORE_STEP' }); }}
           />
+          <MiniMap map={miniMap} />
           {phase === 'explore_reveal' && (
             <div style={{ position: 'absolute', inset: 0 }}>
               <OutcomeTransition
@@ -543,9 +587,8 @@ function App() {
                   key: 'open',
                   icon: '🎲',
                   label: 'Open the compartment',
-                  description: (state.witnessEffects && state.witnessEffects.slimyLawyer)
-                    ? '60%: keep your item and find a bonus. 40%: your item crumbles to dust.'
-                    : '50%: keep your item and find a bonus. 50%: your item crumbles to dust.',
+                  description: pctText(getCompartmentChance(player, state.witnessEffects)) + ' (dexterity ' + getDexterity(player)
+                    + '): keep your item and find a bonus. Otherwise your item crumbles to dust.',
                 },
                 CHEST_OPTIONS[1],
               ]}
@@ -607,10 +650,11 @@ function App() {
                     width: 160,
                   }}>
                     <div style={{
+                      position: 'relative',
                       width: 160,
                       height: 140,
                       borderRadius: 8,
-                      border: '2px solid #c9921a',
+                      border: '2px solid ' + itemColor(it),
                       background: '#0e0e0e',
                       overflow: 'hidden',
                       display: 'flex',
@@ -630,18 +674,20 @@ function App() {
                           }}
                         />
                       )}
+                      <CurseTint item={it} />
                     </div>
                     <div style={{
                       width: 160,
                       marginTop: 4,
                       borderRadius: 6,
-                      border: '2px solid #c9921a',
+                      border: '2px solid ' + itemColor(it),
                       background: 'rgba(10,18,28,0.95)',
                       padding: '6px 10px',
                       textAlign: 'center',
                     }}>
-                      <div style={{ fontWeight: 'bold', fontSize: 12, color: '#c9921a', fontFamily: 'Georgia, serif', lineHeight: 1.3 }}>{it.name}</div>
+                      <div style={{ fontWeight: 'bold', fontSize: 12, color: itemColor(it), fontFamily: 'Georgia, serif', lineHeight: 1.3 }}>{it.name}</div>
                       <div style={{ fontSize: 10, color: '#7a6030', lineHeight: 1.3, marginTop: 1 }}>{itemStatLine(it)}</div>
+                      <ItemNotes item={it} fontSize={10} />
                     </div>
                   </div>
                 );
@@ -683,6 +729,7 @@ function App() {
         <EquipPanel
           lootItem={lootItem}
           currentItem={equipCurrentItem}
+          shield={player.shield}
           onEquip={function() { dispatch({ type: 'EQUIP_ITEM' }); }}
           onDiscard={function() { dispatch({ type: 'DISCARD_ITEM' }); }}
         />
@@ -706,14 +753,14 @@ function App() {
           gap: 20,
           padding: '28px 32px',
         }}>
-          <div id="combat-win-portrait" style={{ filter: 'grayscale(1) brightness(0.35)', lineHeight: 0 }}>
+          <div id="combat-win-portrait" style={{ filter: state.peacefulWin ? 'none' : 'grayscale(1) brightness(0.35)', lineHeight: 0 }}>
             {def.image
               ? <img src={def.image} style={{ width: 120, height: 120, objectFit: 'cover', imageRendering: 'pixelated', display: 'block' }} />
               : <span className="em" style={{ fontSize: 56 }}>💀</span>}
           </div>
           <div id="combat-win-info" style={{ textAlign: 'center' }}>
             <div style={{ color: '#6a1010', fontSize: 12, letterSpacing: 3, fontFamily: 'Georgia, serif', marginBottom: 6 }}>
-              DEFEATED
+              {state.peacefulWin ? 'STEPPED ASIDE' : 'DEFEATED'}
             </div>
             <div style={{ color: '#555', fontSize: 18, fontFamily: 'Georgia, serif' }}>
               {def.name || 'Enemy'}
@@ -763,7 +810,7 @@ function App() {
           <DecisionOverlay
             title="A fountain."
             subtitle="The water catches the torchlight. It might be safe. Most things down here aren't."
-            options={FOUNTAIN_OPTIONS}
+            options={getFountainOptions(state)}
             onDecide={function(key) {
               dispatch({ type: key === 'drink' ? 'FOUNTAIN_DRINK' : 'FOUNTAIN_SKIP' });
             }}
@@ -780,11 +827,14 @@ function App() {
         <StatBar player={player} depth={depth} coins={coins} playerDebuffs={playerDebuffs} />
         <SceneImage src={state.doorImage}>
           <DecisionOverlay
+            title="Every door has a doorman."
+            subtitle="They are clerks, not hunters. Weaker than the feral threats roaming these halls, but they have conditions."
             options={[{
               key: 'enter',
               icon: '🚪',
               label: 'Enter',
-              description: 'Step through. What waits on the other side is not interested in your hesitation.',
+              description: 'Hear the conditions. Meet them and your gear stays intact. Fight, and every swing wears it down.'
+                + (player.buffs.spellActive ? '\nYour spell is ready. In here it will not go to waste.' : '\nA spell cast before entering never goes to waste here.'),
             }]}
             onDecide={function() { dispatch({ type: 'ENTER_DOOR' }); }}
           />
@@ -795,7 +845,7 @@ function App() {
 
   // --- COMBAT ---
   if (phase === 'combat') {
-    var bossOverlay = isBoss ? getBossDecisionOverlayProps(currentEnemy, bossState) : null;
+    var bossOverlay = isBoss ? getBossDecisionOverlayProps(state) : null;
     return (
       <div id="app-shell" style={appShell}>
         <StatBar player={player} depth={depth} coins={coins} playerDebuffs={playerDebuffs} />
@@ -806,7 +856,6 @@ function App() {
             bossState={bossState}
             combatLog={combatLog}
             enemyDebuffs={enemyDebuffs}
-            weaponBuff={player.equipment && player.equipment.weaponBuff}
             bossOverlay={bossOverlay}
             onDecide={function(key) { dispatch({ type: key }); }}
             isAmbush={isAmbush}
@@ -840,20 +889,22 @@ function App() {
   return (
     <div id="app-shell" style={appShell}>
       <StatBar player={player} depth={depth} coins={coins} playerDebuffs={playerDebuffs} />
-      <CenterPanel phase="action_select" />
+      <div id="camp-wrap" style={{ flex: 1, display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden', minHeight: 0 }}>
+        <CenterPanel phase="action_select" />
+        <MiniMap map={miniMap} />
+      </div>
       {combatLog.length > 0 && (
         <div id="action-select-log" style={{ padding: '0 16px 10px', flexShrink: 0 }}>
           <CombatLog combatLog={combatLog} />
         </div>
       )}
-      <ActionButtons player={player} consecutiveRests={consecutiveRests} onAction={function(type) { dispatch({ type: type }); }} onOpenInventory={function() { setInventoryOpen(true); }} />
+      <ActionButtons state={state} onAction={function(type) { dispatch({ type: type }); }} onOpenInventory={function() { setInventoryOpen(true); }} />
       {inventoryOpen && (
         <InventoryOverlay
-          equipment={player.equipment}
-          playerBuffs={player.buffs}
+          player={player}
+          depth={depth}
           playerDebuffs={playerDebuffs}
           witnessEffects={witnessEffects}
-          witnessesEncountered={witnessesEncountered}
           onClose={function() { setInventoryOpen(false); }}
         />
       )}
