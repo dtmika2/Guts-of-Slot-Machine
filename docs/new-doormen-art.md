@@ -1,6 +1,6 @@
-# Art needed: two new doormen
+# Art for the two new doormen
 
-The game shows placeholder pictures until you replace these files (same names, same folder):
+**Done on 29 December 2026.** Both pictures are in the game (1344 x 756). The files:
 
 - `Assets/Boss enemies/Toll Collector.png`
 - `Assets/Boss enemies/Repossessor.png`

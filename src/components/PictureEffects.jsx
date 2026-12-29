@@ -18,6 +18,7 @@ var FOCUS = {
   'The thing behind the wall.png': { card: '100% 50%' },
   'demonic bureaucrat.png':        { card: '60% 50%' },
   'Imp casino owner.png':          { card: '51% 50%', wide: '50% 6%' },
+  'Toll Collector.png':            { card: '38% 50%', plate: 'right' },
   'Pope 6.png':                    { card: '80% 50%' },
   'Worm 3.png':                    { card: '88% 50%' },
   'SP.png':                        { card: '56% 50%', wide: '50% 25%' },

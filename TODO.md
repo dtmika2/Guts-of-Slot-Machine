@@ -3,7 +3,7 @@
 Written 29 December 2026. The rules backlog is in `Where to pickup from on the next session.txt`.
 Lines marked *(note)* are additions from looking at the current code. David's original text is at the bottom.
 
-**Status:** parts 1, 2 and 3 are done, except two doorman pictures. Next is part 4 (sound, effects, animations).
+**Status:** parts 1, 2 and 3 are done. Next is part 4 (sound, effects, animations).
 
 **Suggested order:** 1 → 2 → 3 → 4. The chosen UI style decides how tooltips, the mini-map frame and hit effects look.
 
@@ -21,7 +21,7 @@ Lines marked *(note)* are additions from looking at the current code. David's or
 - [x] Tweak the camp screen: Explore, Rest and Open the door below the lever, the two spells in the bar, the backpack in the corner of the picture
 - [x] Choices between two equal options work the same everywhere: pick one, then pull the lever (chest, found items, fountain, witnesses, doormen)
 - [x] A doorman's card is a toggle: click it again to go back to Attack
-- [ ] Real pictures for the Toll Collector and the Repossessor (still placeholders)
+- [x] Real pictures for the Toll Collector and the Repossessor
 
 *(note, before the new UI)* Most text in the code is now 9–12 px, and grays as dark as `#333` and `#444` are used on near-black.
 *(note)* Suggested floor: 14 px for anything the player needs to read, and a contrast of at least 4.5 : 1. The new UI uses at least 17 px.
@@ -124,3 +124,5 @@ Every action gets a sound.
 
 slightly smaller texts in the fight description window - done (the log on the left)
 short into animation on first game open - about 20 sec as a slide show
+On animation pass, also reflect the coins gained from killing an enemy and from opening a chest - also make a small image reflecting a size of coin pile on deciding wether to open the chest
+on animation pass, also make it clear who attacks first if this is set in the code 
