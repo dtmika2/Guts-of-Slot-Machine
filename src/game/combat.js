@@ -110,6 +110,43 @@ function _gameOver(s, log) {
   return Object.assign({}, s, { combatLog: s.combatLog.concat(log), phase: 'game_over' });
 }
 
+// Damage of the player's next attack, before any dice are rolled. Also used by the screens.
+function getAttackDamage(state) {
+  var player = state.player, gear = player.equipment || {};
+  var dmg = player.baseDamage + (gear.weapon ? gear.weapon.bonusDamage : 0);
+  if (state.witnessEffects && state.witnessEffects.ironGiant && gear.weapon) dmg += 2;
+
+  var frightened = _hasDebuff(state.playerDebuffs, 'fear');
+  if (frightened) dmg = Math.max(1, Math.round(dmg * enemyDebuffStrength('fear', state.depth)));
+
+  var masochism = false;
+  if (gear.weaponBuff && gear.weaponBuff.debuffType === 'masochism') {
+    var moMult = _masochismMultiplier(player.hp, player.maxHp, gear.weaponBuff.debuffStrength);
+    masochism = moMult > 1;
+    if (masochism) dmg = Math.round(dmg * moMult);
+  }
+
+  if (player.buffs.spellActive) dmg = Math.round(dmg * getSpellMult(state));
+  return { damage: dmg, frightened: frightened, masochism: masochism };
+}
+
+function getSpellMult(state) {
+  return (state.witnessEffects && state.witnessEffects.bigHeadedBoy) ? 1.2 : 1.5;
+}
+
+// Damage of the enemy's next attack, before any dice are rolled. Also used by the screens.
+function getEnemyDamage(state, damageMult) {
+  var enemy = state.currentEnemy;
+  var dmg = Math.round(((enemy.currentDamage !== undefined) ? enemy.currentDamage : enemy.damage) * (damageMult || 1));
+  if (_hasDebuff(state.enemyDebuffs, 'fear')) dmg = Math.floor(dmg * _enemyDebuffStrengthOf(enemy, 'fear'));
+  // Innate enemy trait (the Goat): its own missing HP boosts its own damage.
+  if (enemy.masochismStrength) {
+    var moMult = _masochismMultiplier(enemy.hp, enemy.maxHp, enemy.masochismStrength);
+    if (moMult > 1) dmg = Math.round(dmg * moMult);
+  }
+  return dmg;
+}
+
 function _resolvePlayerTurn(state, damageMult) {
   damageMult = damageMult || 1;
   var player = state.player;
@@ -124,30 +161,12 @@ function _resolvePlayerTurn(state, damageMult) {
     return { state: state, log: log };
   }
 
-  var weaponBonus = (player.equipment && player.equipment.weapon) ? player.equipment.weapon.bonusDamage : 0;
-  var ironGiantBonus = (state.witnessEffects && state.witnessEffects.ironGiant && player.equipment && player.equipment.weapon) ? 2 : 0;
-  var dmg = player.baseDamage + weaponBonus + ironGiantBonus;
-
-  if (_hasDebuff(playerDebuffs, 'fear')) {
-    dmg = Math.max(1, Math.round(dmg * enemyDebuffStrength('fear', state.depth)));
-    log.push(logEntry('fear_active', {}));
-  }
-
+  var attack = getAttackDamage(state);
+  var dmg = attack.damage;
+  if (attack.frightened) log.push(logEntry('fear_active', {}));
+  if (attack.masochism) log.push(logEntry('masochism_active', {}));
   var weaponBuff = player.equipment && player.equipment.weaponBuff;
-  if (weaponBuff && weaponBuff.debuffType === 'masochism') {
-    var moMult = _masochismMultiplier(player.hp, player.maxHp, weaponBuff.debuffStrength);
-    if (moMult > 1) {
-      dmg = Math.round(dmg * moMult);
-      log.push(logEntry('masochism_active', {}));
-    }
-  }
-
-  var spellFired = false;
-  if (player.buffs.spellActive) {
-    var spellMult = (state.witnessEffects && state.witnessEffects.bigHeadedBoy) ? 1.2 : 1.5;
-    dmg = Math.round(dmg * spellMult);
-    spellFired = true;
-  }
+  var spellFired = player.buffs.spellActive;
 
   var gloveChance = (player.equipment && player.equipment.gloves) ? player.equipment.gloves.doubleAttackChance : 0;
   if (gloveChance > 0 && Math.random() < oddsFor(player, gloveChance)) {
@@ -204,7 +223,6 @@ function _resolvePlayerTurn(state, damageMult) {
 }
 
 function _resolveEnemyTurn(state, damageMult) {
-  damageMult = damageMult || 1;
   var player = state.player;
   var currentEnemy = state.currentEnemy;
   var playerDebuffs = state.playerDebuffs;
@@ -216,17 +234,7 @@ function _resolveEnemyTurn(state, damageMult) {
     return { state: state, log: log };
   }
 
-  var dmg = Math.round(((currentEnemy.currentDamage !== undefined) ? currentEnemy.currentDamage : currentEnemy.damage) * damageMult);
-
-  if (_hasDebuff(state.enemyDebuffs, 'fear')) {
-    dmg = Math.floor(dmg * _enemyDebuffStrengthOf(currentEnemy, 'fear'));
-  }
-
-  // Innate enemy trait (the Goat): its own missing HP boosts its own damage.
-  if (currentEnemy.masochismStrength) {
-    var enemyMoMult = _masochismMultiplier(currentEnemy.hp, currentEnemy.maxHp, currentEnemy.masochismStrength);
-    if (enemyMoMult > 1) dmg = Math.round(dmg * enemyMoMult);
-  }
+  var dmg = getEnemyDamage(state, damageMult);
 
   var dodgeChance = (player.equipment && player.equipment.shoes) ? player.equipment.shoes.dodgeChance : 0;
 
@@ -398,8 +406,8 @@ function clearCombatDebuffs(state) {
 // Wording for a debuff the player is suffering from, at this depth's strength.
 function playerDebuffText(type, depth) {
   var v = enemyDebuffStrength(type, depth);
-  if (type === 'poison')    return 'you lose ' + v + ' HP per round';
-  if (type === 'darkMagic') return Math.round(v * 100) + '% chance you lose your turn';
-  if (type === 'fear')      return 'you deal -' + Math.round((1 - v) * 100) + '% damage';
+  if (type === 'poison')    return 'you lose ' + v + ' HP every round';
+  if (type === 'darkMagic') return Math.round(v * 100) + '% chance to lose each of your turns';
+  if (type === 'fear')      return 'you deal ' + Math.round((1 - v) * 100) + '% less damage';
   return '';
 }

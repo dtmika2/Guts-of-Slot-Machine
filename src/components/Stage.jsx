@@ -1,0 +1,276 @@
+// Depends on: React (global UMD), lever.js, Terms.jsx, PictureEffects.jsx, MiniMap.jsx, combat.js (playerDebuffText)
+//
+// The stage never goes away. It holds what is the same on every screen (the picture, the two orbs,
+// the shield, depth, coins and the lever), so the picture can move from one layout to the next.
+// Each screen only describes itself with a scene object:
+//
+//   key      changes when the screen changes
+//   layout   'wide' (big picture), 'fight' or 'loot' (tarot card), 'bag' (backpack)
+//   cls      extra classes: 'dim' fades the picture, 'walk' makes it clickable
+//   art      picture; name is written under the card; alt describes it
+//   tone     '' original black and white, 'gold' doormen and items, 'purple' cursed luck
+//   effect   { kind, from, to, onDone } plays on top of the picture (PictureEffects.jsx)
+//   lever    { id, label, what, pull, options }. pull: null locks the lever. For a choice between equal options use makeChoice
+//   plate, inside, cap, strip, map      parts of wide scenes
+//   log, right, under                   parts of the card layouts
+//   children                            anything else
+
+function Stage({ scene, state, map }) {
+  var player = state.player;
+  var gone = useStageFit();
+  var focus = focusOf(scene.art);
+  var name = scene.name || '';
+
+  return (
+    <div id="app-shell" ref={gone} className={[scene.layout, scene.cls || ''].join(' ')}>
+      <svg className="sky" viewBox="0 0 1280 720" aria-hidden="true" fill="none" stroke="#77602f">
+        <circle cx="560" cy="350" r="372" />
+        <circle cx="560" cy="350" r="392" strokeDasharray="1 13" strokeWidth="3" strokeLinecap="round" />
+        <circle cx="560" cy="350" r="470" opacity=".6" />
+        <g fill="#d8b36c" stroke="none"><path d="M210 520l2 9 9 2-9 2-2 9-2-9-9-2 9-2zM824 640l2 8 8 2-8 2-2 8-2-8-8-2 8-2z" /></g>
+      </svg>
+
+      <div id="view" className={'frame view ' + (scene.tone || '') + (scene.tone === 'purple' ? ' curse' : '')} onClick={scene.onPicture}>
+        <div className="pic">
+          <img id="art" src={scene.art} alt={scene.alt || name} decoding="sync" style={{ '--wide': focus.wide, '--card': focus.card }} />
+          {scene.effect && <PictureEffect key={scene.effect.kind + scene.key} {...scene.effect} />}
+          <div className="shade" />
+        </div>
+        <h2 id="view-name" className={'name' + (name.length > 36 ? ' longer' : name.length > 22 ? ' long' : '')}>{name}</h2>
+      </div>
+
+      {scene.plate && <div id="plate" className={'frame plate zone' + (focus.plate === 'right' && !scene.inside && !scene.map ? ' on-right' : '')} key={'plate' + scene.key}>{scene.plate}</div>}
+      {scene.inside}
+      {scene.map && <div className="frame map zone"><MiniMap map={map} /></div>}
+      {scene.cap && <div id="caption" className="cap zone" aria-live="polite">{scene.cap}</div>}
+      {scene.strip && <div id="strip" className="frame strip zone">{scene.strip}</div>}
+
+      {scene.log}
+      {scene.right && <div id="right" className="right zone" key={'right' + scene.layout}>{scene.right}</div>}
+      {scene.under && <div id="under" className="under zone" key={'under' + scene.key}>{scene.under}</div>}
+      {scene.children}
+
+      <Orb kind="hp" value={player.hp} max={player.maxHp} label="HP" />
+      {player.shield > 0 && <button type="button" id="shield" className="shield" data-t="shield" aria-label={'Shield ' + player.shield}>{player.shield}</button>}
+      {scene.layout !== 'wide' && scene.layout !== 'bag' && <div id="status" className="status"><StatusList state={state} /></div>}
+      <Orb kind="mp" value={player.mana} max={player.maxMana} label="mana" />
+
+      <div className="frame side">
+        <Wheels label={<Term id="depth">Depth</Term>} value={state.depth} digits={3} id="depth" />
+        <Wheels label={<Term id="coins">Coins</Term>} value={state.coins || 0} digits={4} id="coins" />
+        <Lever {...scene.lever} />
+      </div>
+
+      <TipWindow state={state} closeOn={scene.key} />
+      <svg className="defs" aria-hidden="true">
+        <filter id="gold" colorInterpolationFilters="sRGB"><feColorMatrix type="saturate" values="0" /><feComponentTransfer><feFuncR type="table" tableValues=".035 .36 .80 .97" /><feFuncG type="table" tableValues=".03 .28 .65 .92" /><feFuncB type="table" tableValues=".025 .15 .38 .78" /></feComponentTransfer></filter>
+        <filter id="purple" colorInterpolationFilters="sRGB"><feColorMatrix type="saturate" values="0" /><feComponentTransfer><feFuncR type="table" tableValues=".035 .29 .66 .94" /><feFuncG type="table" tableValues=".025 .16 .47 .88" /><feFuncB type="table" tableValues=".05 .44 .88 .99" /></feComponentTransfer></filter>
+      </svg>
+    </div>
+  );
+}
+
+// Scales the 1280 x 720 stage to the window and keeps it centred
+function useStageFit() {
+  var ref = React.useRef(null);
+  React.useLayoutEffect(function() {
+    function fit() {
+      var w = document.documentElement.clientWidth, h = window.innerHeight, k = Math.min(w / 1280, h / 720);
+      ref.current.style.transform = 'translate(' + Math.round((w - 1280 * k) / 2) + 'px,' + Math.round((h - 720 * k) / 2) + 'px) scale(' + k + ')';
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    return function() { window.removeEventListener('resize', fit); };
+  }, []);
+  return ref;
+}
+
+function Orb({ kind, value, max, label }) {
+  var last = React.useRef(value);
+  var _hurt = React.useState(0);
+  var hurt = _hurt[0], setHurt = _hurt[1];
+  React.useEffect(function() {
+    if (kind === 'hp' && value < last.current) setHurt(function(n) { return n + 1; });
+    last.current = value;
+  }, [value]);
+  React.useEffect(function() {
+    if (!hurt) return;
+    var t = setTimeout(function() { setHurt(0); }, 460);
+    return function() { clearTimeout(t); };
+  }, [hurt]);
+  return (
+    <div id={'orb-' + kind} className={'orb ' + kind + (hurt ? ' hurt' : '')}>
+      <i className={value >= max ? 'full' : ''} style={{ height: Math.max(0, Math.min(100, value / max * 100)) + '%' }} />
+      <b>{value}</b>
+      <Term id={kind === 'hp' ? 'hp' : 'mana'}>of {max} {label}</Term>
+    </div>
+  );
+}
+
+function Wheels({ label, value, digits, id }) {
+  var text = String(value).padStart(digits, '0');
+  return (
+    <div id={'stat-' + id} className={'wheels' + (text.length > 4 ? ' many' : '')}>
+      {label}
+      <b aria-label={value}>{text.split('').map(function(d, i) { return <i key={i} aria-hidden="true">{d}</i>; })}</b>
+    </div>
+  );
+}
+
+// What is working for or against the player right now
+function StatusList({ state }) {
+  var p = state.player, depth = state.depth, list = [];
+  if (p.buffs.spellActive) list.push(['spell', 'Spell ready', '']);
+  if (p.buffs.invisibilityActive) list.push(['invisibility', 'Invisible', '']);
+  (state.playerDebuffs || []).forEach(function(d) {
+    var v = enemyDebuffStrength(d, depth);
+    list.push(d === 'poison' ? ['poison', 'Poisoned', ', −' + v + ' HP'] : d === 'fear' ? ['fear', 'Fear', ', −' + _pct(1 - v)] : ['darkMagic', 'Dark magic', ', ' + _pct(v)]);
+  });
+  return list.map(function(s) { return <div key={s[0]}><Term id={s[0]}>{s[1]}</Term>{s[2]}</div>; });
+}
+
+function Lever({ id, label, what, pull, options }) {
+  var buttonRef = React.useRef(null), canvasRef = React.useRef(null), pullRef = React.useRef(null);
+  pullRef.current = pull;
+  React.useEffect(function() {
+    return makeLever(buttonRef.current, canvasRef.current, function() { return pullRef.current; });
+  }, []);
+  return (
+    <React.Fragment>
+      <button type="button" id={id || 'lever'} ref={buttonRef} className="lever" aria-disabled={!pull} aria-label={label} aria-describedby="lever-what">
+        <canvas ref={canvasRef} aria-hidden="true" />
+        <strong style={pull ? null : { color: 'var(--dim)' }}>{label}</strong>
+      </button>
+      <div id="lever-what" className="what"><Txt>{what}</Txt></div>
+      {options}
+    </React.Fragment>
+  );
+}
+
+// ─── Small parts used by several screens ────────────────────────────────────
+
+// A choice that is not the lever. The whole area can be clicked, terms inside it still explain themselves.
+// lit: this one is active right now. pressed: for choices that only set the lever, whether this one is picked.
+function Choice({ id, label, disabled, onPick, icon, card, lit, pressed, children }) {
+  return (
+    <div className={'choice' + (lit ? ' lit' : disabled ? ' off' : '') + (card ? ' card-choice' : '') + (icon ? ' has-coin' : '')}>
+      {icon && <span className="coin"><Icon name={icon} /></span>}
+      <button type="button" id={id} className="pick" disabled={!!disabled} aria-pressed={pressed} onClick={onPick}>{label}</button>
+      <div className="about">{children}</div>
+    </div>
+  );
+}
+
+// A decision between equal options. The player picks one, the lever does it.
+//   picks    [pick, setPick] from App: the last pick, { key, id }
+//   key      names the decision, so a pick never carries over to another one
+//   first    id of the option the lever starts on. Don't start on something the player could regret.
+//   options  [{ id, label, what, pull, disabled, title, icon, about }]
+//              label, what   on the button below the lever, and under the lever while picked
+//              title, about  the same option in more words, on its card
+//   locked   the lever does not work yet
+// Returns lever and bar for the scene object, and card(id, toggle) to place a single card elsewhere.
+// toggle: clicking the card again goes back to the first option.
+// A pick that is no longer possible falls back to the first option.
+function makeChoice(picks, key, first, options, locked) {
+  function find(id) { return options.filter(function(o) { return o.id === id && !o.disabled; })[0]; }
+  function pick(id) { picks[1]({ key: key, id: id }); }
+  var picked = (picks[0] && picks[0].key === key && find(picks[0].id)) || find(first);
+  function card(id, toggle) {
+    var o = options.filter(function(x) { return x.id === id; })[0];
+    return (
+      <Choice card key={o.id} id={o.id + '-card'} icon={o.icon} label={o.title || o.label} disabled={o.disabled} lit={o === picked} pressed={o === picked}
+        onPick={function() { pick(toggle && o === picked ? first : o.id); }}><Txt>{o.about}</Txt></Choice>
+    );
+  }
+  return {
+    card: card,
+    bar: <div className="spells">{options.map(function(o) { return card(o.id); })}</div>,
+    lever: { id: 'lever-choice', label: picked.label, what: picked.what, pull: locked ? null : picked.pull,
+      options: (
+        <div id="lever-paths" className="paths" role="group" aria-label="What the lever does">
+          {options.map(function(o) {
+            return <button type="button" key={o.id} id={o.id} disabled={!!o.disabled} aria-pressed={o === picked} onClick={function() { pick(o.id); }}>{o.label}</button>;
+          })}
+        </div>
+      ) },
+  };
+}
+
+var ICONS = {
+  leave:  'M4 3h9v4.500h-2V5H6v14h5v-2.500h2V21H4zM14.500 6.500L21 12l-6.500 5.500V14H9v-4h5.500z',
+  cross:  'M5.500 3L12 9.500 18.500 3 21 5.500 14.500 12 21 18.500 18.500 21 12 14.500 5.500 21 3 18.500 9.500 12 3 5.500z',
+  lock:   'M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zm0 5a3.600 3.600 0 0 1 1.900 6.700L15.200 18H8.800l1.300-5.300A3.600 3.600 0 0 1 12 6z',
+  spark:  'M12 1l2.600 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z',
+  hood:   'M12 2C7 2 4 6.500 4 12c0 4-1 7-2 10h20c-1-3-2-6-2-10 0-5.500-3-10-8-10zm0 5c2.800 0 4.500 2.500 4.500 5.500 0 2.700-1.700 5-4.500 5s-4.500-2.300-4.500-5C7.500 9.500 9.200 7 12 7z',
+  bag:    'M9 2h6v3h1.500C18.500 5 20 6.800 20 9v13H4V9c0-2.200 1.500-4 3.500-4H9zm1.600 1.600V5h2.800V3.600zM7 13v5.500h10V13h-3.500v1.800h-3V13zm0-3.500v1.700h10V9.500z',
+  skull:  'M12 2C7 2 3.500 5.500 3.500 10c0 3 1.500 5 3.500 6.200V20h2v-2h1.500v2h3v-2H15v2h2v-3.800c2-1.200 3.500-3.200 3.500-6.200C20.500 5.500 17 2 12 2zM8.500 13a2.200 2.200 0 1 1 0-4.400 2.200 2.200 0 0 1 0 4.400zM15.500 13a2.200 2.200 0 1 1 0-4.400 2.200 2.200 0 0 1 0 4.400z',
+  note:   'M9 4l11-2v13.500a3 3 0 1 1-2-2.800V7l-7 1.300v9.200a3 3 0 1 1-2-2.800z',
+  pen:    'M20.500 2C12 3 6.500 8 5 15.500L3 21.500l1.500.5 2-5c7-.5 12-5.500 14-15zM7.500 15c2-4 5-7 9-9.500-3 3.500-5.500 6.500-7.500 9.500z',
+  bone:   'M17 2a3 3 0 0 0-2.800 4L6 14.200A3 3 0 1 0 5 20a3 3 0 1 0 4.800-2L18 9.800A3 3 0 1 0 19.500 4.500 3 3 0 0 0 17 2z',
+  eye:    'M12 5C6.500 5 2.500 9.500 1 12c1.500 2.500 5.500 7 11 7s9.500-4.500 11-7c-1.500-2.500-5.500-7-11-7zm0 11.500a4.500 4.500 0 1 1 0-9 4.500 4.500 0 0 1 0 9zm0-2.500a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  drop:   'M12 2C9 7 5 11 5 15.500a7 7 0 0 0 14 0C19 11 15 7 12 2zm-3 13.500c0-1.500.5-2.500 1.500-4 0 3 .5 5 2.500 7-2.500.3-4-1-4-3z',
+  paper:  'M5 2h11l3.500 3.500V22H5zm3 6v1.600h8.500V8zm0 4v1.600h8.500V12zm0 4v1.600h5V16z',
+};
+function Icon({ name }) {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path fillRule="evenodd" d={ICONS[name]} /></svg>;
+}
+
+function Moons({ n, of, bad }) {
+  var dots = [];
+  for (var i = 0; i < of; i++) dots.push(<i key={i} className={i < n ? 'on' : ''} />);
+  return <span className={'moons' + (bad ? ' bad' : '')} role="img" aria-label={n + ' of ' + of}>{dots}</span>;
+}
+
+// The log, newest round on top. Inside a round it reads from top to bottom.
+function LogView({ entries }) {
+  var ref = React.useRef(null);
+  var rounds = [{ title: '', lines: [] }];
+  entries.forEach(function(e) {
+    if (e.type === 'round_divider') {
+      var next = { title: e.round === 'ambush' ? 'Ambush' : 'Round ' + (e.round + 1), lines: [] };
+      // The Imp's coin lands before the round is announced, but belongs to it
+      var prev = rounds[rounds.length - 1].lines, coin = prev[prev.length - 1];
+      if (coin && /^imp_flip/.test(coin.type)) next.lines.push(prev.pop());
+      rounds.push(next);
+    } else {
+      rounds[rounds.length - 1].lines.push(e);
+    }
+  });
+  rounds = rounds.filter(function(r) { return r.lines.length > 0; }).reverse();
+  React.useEffect(function() { if (ref.current) ref.current.scrollTop = 0; }, [entries.length]);
+  return (
+    <div id="combat-log" className="log zone" ref={ref} tabIndex="0" aria-live="polite" aria-label="What happened">
+      {rounds.map(function(r, i) {
+        return (
+          <section key={rounds.length - i}>
+            {r.title && <h4>{r.title}</h4>}
+            {r.lines.map(function(e, j) { return <p key={j}><Txt>{e.text}</Txt></p>; })}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─── Showing items ──────────────────────────────────────────────────────────
+
+function itemArt(item) { return item.image || SLOT_IMAGES[item.slot]; }
+function itemTone(item) { return item.cursed ? 'purple' : 'gold'; }
+function itemTitle(item) { return item.baseName || item.name; }
+
+// Small framed picture of an item. className decides where it goes.
+function ItemFrame({ item, className, art }) {
+  var tone = art ? 'gold' : itemTone(item), title = art ? '' : itemTitle(item);
+  return (
+    <div className={'frame ' + className + ' ' + tone + (tone === 'purple' ? ' curse' : '')}>
+      <div className="pic"><img src={art || itemArt(item)} alt={title} decoding="sync" style={{ objectPosition: focusOf(itemArt(item)).card }} /></div>
+      <h3 className={title.length > 18 ? 'long' : ''}>{title}</h3>
+    </div>
+  );
+}
+
+// "Tier C. Durability 20 of 30. Cursed luck: ..." brief leaves out what the curse does.
+function itemDetails(item, currentShield, brief) {
+  return 'Tier ' + item.tier + '. ' + itemConditionLine(item, currentShield) + '.' + (item.cursed ? ' ' + (brief ? 'Cursed luck' : itemCurseLine(item)) + '.' : '');
+}

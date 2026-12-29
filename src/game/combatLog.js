@@ -83,13 +83,13 @@ const LOG_POOLS = {
 
   poison_tick_enemy: [
     ({ enemy, damage }) => `Poison eats at ${enemy}. -${damage} HP.`,
-    ({ enemy }) => `${enemy} looks poorly. The poison is working.`,
-    ({ enemy }) => `${enemy} writhes. Poison taking hold.`,
+    ({ enemy, damage }) => `${enemy} looks poorly. The poison is working. -${damage} HP.`,
+    ({ enemy, damage }) => `${enemy} writhes. Poison taking hold. -${damage} HP.`,
   ],
 
   fear_active: [
     () => `Fear grips you. Your attacks feel hollow and weak.`,
-    () => `You're too scared to hit hard. (Fear debuff active)`,
+    () => `You're too scared to hit hard. Fear takes the weight out of it.`,
     () => `Hands trembling. Your strike is weaker than usual.`,
   ],
 
@@ -112,9 +112,9 @@ const LOG_POOLS = {
   ],
 
   double_attack: [
-    () => `Your gloves crackle — double attack!`,
-    () => `You swing twice. The gauntlets provide.`,
-    () => `The gloves surge. Two hits, one motion.`,
+    () => `Your gloves crackle. Double damage!`,
+    () => `Your gloves hit twice in one swing. Double damage.`,
+    () => `The gloves surge. This one deals double damage.`,
   ],
 
   rest: [
@@ -150,10 +150,10 @@ const LOG_POOLS = {
     ({ item }) => `${item} cracks. It will still stop something. Not much.`,
   ],
   loot_scent: [
-    () => `Your presence can be smelled and creatures start to notice you.`,
+    () => `Your presence can be smelled and creatures start to notice you. ${_pct(-BALANCE.loot.perChest)} fewer chests at this depth.`,
   ],
   loot_closer: [
-    () => `You must be close, the loot must be around the corner!`,
+    () => `You must be close, the loot must be around the corner! +${_pct(BALANCE.loot.perCombat)} chance of a chest.`,
   ],
 
   // ─── Boss mechanics ───────────────────────────────────────────────────────
@@ -165,7 +165,7 @@ const LOG_POOLS = {
   ],
   metalhead_play_fail: [
     () => `He hits a cursed chord. Fear seizes you. Bad trip.`,
-    () => `The music turns wrong. A cold dread settles in. Fear debuff applied.`,
+    () => `The music turns wrong. A cold dread settles in. Fear takes hold.`,
     () => `A diminished seventh. On purpose. Fear washes over you.`,
   ],
   metalhead_refuse: [
@@ -176,7 +176,7 @@ const LOG_POOLS = {
 
   demon_sign: [
     ({ signed }) => `You sign. ${signed}/3. The Demon's smile widens. His power grows.`,
-    ({ signed }) => `Paperwork signed (${signed}/3). The Demon buffs. You wonder why you're doing this.`,
+    ({ signed }) => `Paperwork signed (${signed}/3). He hits harder now. You wonder why you're doing this.`,
     ({ signed }) => `Another signature. ${signed}/3. The ink dries. His damage increases.`,
   ],
   demon_escape: [
@@ -186,7 +186,7 @@ const LOG_POOLS = {
   ],
   demon_fight_anyway: [
     () => `Three signatures. The Demon attacks anyway. Of course he does.`,
-    () => `The Demon smirks. The paperwork was a trap. He attacks — fully buffed.`,
+    () => `The Demon smirks. The paperwork was a trap. He attacks, and he hits harder now.`,
     () => `"Small print," says the Demon, and attacks.`,
   ],
 
@@ -234,7 +234,7 @@ const LOG_POOLS = {
   ],
   thing_reveal: [
     () => `Three looks. The shape resolves. You can see its HP now. You wish you couldn't.`,
-    () => `You've looked too long. It becomes real. The HP bar appears. That's not good.`,
+    () => `You've looked too long. It becomes real, and so does its HP. That's not good.`,
   ],
 
   toll_paid: [

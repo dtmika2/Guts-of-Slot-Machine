@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>UI style 2: The Machine</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" />
+<style>
+  :root { --enamel: #9a1c25; --enamel-lo: #5a0d15; --brass: #d8a13f; --brass-hi: #ffe2a0; --brass-lo: #7a5115; --cream: #f6e9c9; --ink: #22100d; --bulb: #ffd76e; --teal: #14555a; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #17080a; color: var(--cream); font: 600 20px/1.28 "Barlow Semi Condensed", sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .screen { position: relative; width: 1280px; height: 720px; overflow: hidden;
+    background: radial-gradient(ellipse at 40% 0, #c22e37, var(--enamel) 40%, var(--enamel-lo)); box-shadow: inset 0 0 0 10px var(--brass-lo), inset 0 0 0 13px var(--brass-hi), inset 0 0 0 18px var(--brass), inset 0 0 60px 20px rgba(0,0,0,.35); }
+  .screen + .screen { margin-top: 24px; }
+
+  /* The name of whatever you face hangs in lights */
+  .marquee { position: absolute; left: 40px; right: 40px; top: 32px; height: 88px; background: #1a0a0b; border-radius: 44px; border: 4px solid var(--brass); box-shadow: 0 6px 0 var(--brass-lo), 0 12px 22px rgba(0,0,0,.5); display: flex; align-items: center; justify-content: space-between; padding: 0 44px; }
+  .marquee::before { content: ""; position: absolute; inset: 5px; border-radius: 38px; border: 7px dotted var(--bulb); filter: drop-shadow(0 0 6px #ffae2b); }
+  .marquee h2 { font: 400 40px/1 "Bowlby One", sans-serif; color: var(--bulb); text-shadow: 0 0 16px rgba(255,170,40,.75); }
+  .counter { display: inline-flex; align-items: center; gap: 8px; font-size: 21px; }
+  .counter b { display: inline-block; background: linear-gradient(#000, #2c2c2c 50%, #000); color: #fff; font: 700 26px/34px "Barlow Semi Condensed", sans-serif; padding: 0 7px; border-radius: 3px; border: 1px solid #555; letter-spacing: 2px; }
+
+  .window { position: absolute; left: 44px; top: 142px; width: 690px; height: 356px; border: 8px solid var(--brass); border-radius: 14px; box-shadow: 0 0 0 3px var(--brass-lo), 0 10px 20px rgba(0,0,0,.5); overflow: hidden; background: #000; }
+  .window img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+  .window::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 40px #000; background: linear-gradient(118deg, rgba(255,255,255,.17) 0 16%, transparent 16.3% 22%, rgba(255,255,255,.08) 22.3% 26%, transparent 26.3%); pointer-events: none; }
+  .caption { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 10px 18px; background: rgba(10,4,4,.88); font-size: 22px; }
+
+  /* Printed pay table */
+  .plate { background: var(--cream); color: var(--ink); border-radius: 10px; border: 3px solid var(--brass-lo); box-shadow: inset 0 0 0 4px var(--cream), inset 0 0 0 6px var(--enamel); }
+  .table { position: absolute; left: 756px; top: 142px; width: 336px; height: 356px; padding: 22px 26px; }
+  .table .big { font: 400 54px/1 "Bowlby One", sans-serif; color: var(--enamel); white-space: nowrap; }
+  .table .big small { font: 700 25px/1 "Barlow Semi Condensed", sans-serif; color: var(--ink); }
+  .meter { height: 18px; border-radius: 9px; background: #d9c69b; margin: 8px 0 14px; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--enamel); }
+  .table dl { display: grid; grid-template-columns: 1fr auto; row-gap: 9px; align-items: center; font-size: 21px; }
+  .table dd { margin: 0; font-weight: 700; text-align: right; }
+  .lamps { display: inline-flex; gap: 7px; }
+  .lamps i { width: 25px; height: 25px; border-radius: 50%; background: #8c7650; border: 3px solid var(--ink); }
+  .lamps i.on { background: radial-gradient(circle at 35% 30%, #fff, var(--bulb) 40%, #f08a12); box-shadow: 0 0 12px #ff9d1f; }
+  .t { background: none; border: 0; padding: 0; text-decoration: underline; text-decoration-style: dotted; text-decoration-thickness: 3px; text-underline-offset: 4px; text-decoration-color: var(--brass); }
+  .plate .t, .reel .t { text-decoration-color: var(--enamel); }
+  .t:hover { background: var(--bulb); color: var(--ink); }
+  :focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+
+  /* The lever is your attack */
+  .lever { position: absolute; left: 1106px; top: 142px; width: 140px; height: 540px; background: none; border: 0; padding: 0; text-align: center; }
+  .lever .slot { position: absolute; left: 48px; top: 60px; width: 44px; height: 290px; border-radius: 22px; background: linear-gradient(90deg, #1a0a0b, #4a2a1a 50%, #1a0a0b); border: 5px solid var(--brass); }
+  .lever .rod { position: absolute; left: 61px; top: 66px; width: 18px; height: 150px; border-radius: 9px; background: linear-gradient(90deg, #6e6e6e, #fff 40%, #777); transition: height .12s; }
+  .lever .ball { position: absolute; left: 25px; top: 0; width: 90px; height: 90px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #ffd6cf, #f03a35 26%, #94070f 78%); box-shadow: 0 10px 18px rgba(0,0,0,.55); transition: top .12s; }
+  .lever:hover .ball { top: 26px; } .lever:active .ball { top: 200px; } .lever:active .rod { height: 40px; }
+  .lever .plate { position: absolute; left: 0; right: 0; bottom: 0; height: 170px; padding: 15px 11px; font-size: 18px; line-height: 1.18; }
+  .plate strong { display: block; font: 400 25px/1.1 "Bowlby One", sans-serif; color: var(--enamel); margin-bottom: 5px; }
+
+  /* Your own numbers are reels */
+  .reels { position: absolute; left: 44px; top: 526px; width: 510px; height: 156px; padding: 11px; display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 9px; background: #180a0a; border: 6px solid var(--brass); border-radius: 14px; }
+  .reel { position: relative; overflow: hidden; color: var(--ink); text-align: center; border-radius: 5px; background: linear-gradient(#75664a, #f8edd2 26%, #fffaf0 50%, #f8edd2 74%, #75664a); }
+  .reel b { display: block; font: 400 54px/1 "Bowlby One", sans-serif; margin-top: 19px; }
+  .reel.hp b { color: #b0111b; } .reel.mp b { color: #14558f; }
+  .reel span { font-size: 19px; font-weight: 700; }
+  .push { position: absolute; left: 578px; top: 526px; width: 514px; height: 146px; border-radius: 20px; border: 5px solid var(--brass-hi); text-align: left; padding: 16px 28px; font-size: 21px; line-height: 1.25; color: #fff; background: linear-gradient(#22858b, var(--teal)); box-shadow: 0 9px 0 #07292b, 0 18px 24px rgba(0,0,0,.45), inset 0 3px 0 rgba(255,255,255,.35); }
+  .push strong { display: block; font: 400 34px/1.1 "Bowlby One", sans-serif; margin-bottom: 5px; color: var(--brass-hi); }
+  .push:hover { filter: brightness(1.12); } .push:active { transform: translateY(8px); box-shadow: 0 1px 0 #07292b; }
+
+  /* Loot: worn now, found, difference. Three reels, one result */
+  .bigreels { position: absolute; left: 44px; right: 44px; top: 142px; height: 408px; padding: 16px; display: grid; grid-template-columns: 1fr 1fr .74fr; gap: 14px; background: #180a0a; border: 8px solid var(--brass); border-radius: 18px; box-shadow: 0 10px 20px rgba(0,0,0,.5); }
+  .bigreels .reel { padding: 20px 20px 0; }
+  .bigreels .reel img { display: block; width: 100%; height: 188px; object-fit: cover; border-radius: 5px; border: 3px solid var(--ink); background: #000; margin: 7px 0 9px; }
+  .bigreels .reel h3 { font: 400 25px/1.1 "Bowlby One", sans-serif; }
+  .bigreels .reel p { font-size: 21px; margin-top: 3px; }
+  .bigreels .win { outline: 6px solid var(--bulb); box-shadow: 0 0 34px #ff9d1f; }
+  .bigreels .win img { object-position: 50% 80%; }
+  .bigreels .diff b { font-size: 82px; margin-top: 84px; color: #13703a; }
+  .bigreels .diff span { font-size: 24px; }
+  .loot .push { top: 580px; height: 88px; text-align: center; padding: 0 20px; }
+  .loot .push strong { margin: 0; }
+  .loot .push.yes { left: 150px; width: 560px; background: linear-gradient(#e9463f, #a30d18); box-shadow: 0 9px 0 #4a0408, 0 18px 24px rgba(0,0,0,.45), inset 0 3px 0 rgba(255,255,255,.35); }
+  .loot .push.no { left: 740px; width: 390px; }
+
+  .tip { position: absolute; z-index: 9; width: 330px; padding: 20px 24px; background: var(--bulb); color: var(--ink); border: 4px solid var(--ink); border-radius: 12px; box-shadow: 0 10px 26px rgba(0,0,0,.6); }
+  .tip h4 { font: 400 26px/1.1 "Bowlby One", sans-serif; margin-bottom: 5px; }
+  .tip .related { margin-top: 10px; } .tip .t { margin-right: 12px; text-decoration-color: var(--enamel); }
+</style>
+</head>
+<body>
+<section class="screen" id="combat">
+  <div class="marquee">
+    <h2>Imp Casino Owner</h2>
+    <span class="counter">Depth <b>007</b>&nbsp; Coins <b>0214</b></span>
+  </div>
+  <div class="window">
+    <img src="../../Assets/Boss enemies/Imp casino owner.png" alt="The Imp Casino Owner spreads his hands over a table of chips and cards" />
+    <div class="caption">Heads. You deal 18 damage. The Imp scowls and loses his turn.</div>
+  </div>
+  <div class="table plate">
+    <div class="big">12 <small>of 32 health</small></div>
+    <div class="meter"><i style="width:37.5%"></i></div>
+    <dl>
+      <dt>He hits for</dt><dd>7 damage</dd>
+      <dt><button class="t" data-t="poison">Poisoned</button></dt><dd>−2 every round</dd>
+      <dt><button class="t" data-t="streak">Win streak</button></dt><dd><span class="lamps" role="img" aria-label="1 of 3"><i class="on"></i><i></i><i></i></span></dd>
+    </dl>
+    <p style="margin-top:13px;font-size:19px">Three wins in a row and he lets you pass.</p>
+  </div>
+  <div class="reels">
+    <div class="reel hp"><b>62</b><span><button class="t" data-t="health">Health</button> of 100</span></div>
+    <div class="reel mp"><b>6</b><span><button class="t" data-t="mana">Mana</button> of 10</span></div>
+    <div class="reel"><b>5</b><span><button class="t" data-t="shield">Shield</button> left</span></div>
+  </div>
+  <button class="push"><strong>Flip the coin</strong>50%: you deal double damage and he loses his turn. Otherwise he deals double damage.</button>
+  <button class="lever" aria-label="Attack: deal 9 damage. Ends your streak and wears your gear down.">
+    <span class="slot"></span><span class="rod"></span><span class="ball"></span>
+    <span class="plate"><strong>Attack</strong>Deal 9 damage. Ends your streak and wears your gear.</span>
+  </button>
+</section>
+
+<section class="screen loot" id="loot" data-open="dodge 900 160">
+  <div class="marquee">
+    <h2>The chest pays out</h2>
+    <span class="counter">Depth <b>007</b>&nbsp; Coins <b>0214</b></span>
+  </div>
+  <div class="bigreels">
+    <div class="reel"><p>You wear</p><img src="../../Assets/Loot/Sneakers.png" alt="Sneakers" /><h3>Sneakers</h3><p>16% <button class="t" data-t="dodge">dodge</button></p><p><button class="t" data-t="durability">Durability</button> 11 of 25</p></div>
+    <div class="reel win"><p>You found</p><img src="../../Assets/Loot/Cowboy Yeehaa Boots.png" alt="Cowboy boots" /><h3>Cowboy ‘Yeehaa’ boots</h3><p>24% <button class="t" data-t="dodge">dodge</button>, <button class="t" data-t="tier">tier</button> C</p><p><button class="t" data-t="durability">Durability</button> 30 of 30</p></div>
+    <div class="reel diff"><b style="margin-top:176px">+8%</b><span>better at dodging</span></div>
+  </div>
+  <button class="push yes"><strong>Wear the boots</strong></button>
+  <button class="push no"><strong>Leave them</strong></button>
+</section>
+<script src="shared.js"></script>
+</body>
+</html>

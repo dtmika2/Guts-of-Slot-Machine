@@ -226,22 +226,51 @@ var SLOT_IMAGES = {
   shoes:       'Assets/Loot/Sandals.png',
 };
 
-// One-line stat description used in UI
+// ─── Wording ────────────────────────────────────────────────────────────────
+// {term|shown} marks a word that explains itself when clicked (see src/glossary.js).
+
+function _pct(p) { return Math.round(p * 100) + '%'; }
+
+// What an item does: what happens, when, and to whom.
 function itemStatLine(item) {
   if (!item) return '';
-  if (item.slot === 'weapon')      return '+' + item.bonusDamage + ' damage';
-  if (item.slot === 'gloves')      return Math.round(item.doubleAttackChance * 100) + '% double attack';
-  if (item.slot === 'shield')      return '+' + item.shieldPoints + ' shield HP';
-  if (item.slot === 'talisman')    return '1 mana per ' + item.manaPerDamage + ' dmg dealt';
-  if (item.slot === 'shoes')       return Math.round(item.dodgeChance * 100) + '% dodge';
+  if (item.slot === 'weapon')      return '+' + item.bonusDamage + ' {damage|damage} with every attack';
+  if (item.slot === 'gloves')      return _pct(item.doubleAttackChance) + ' chance that your attack deals {doubleDamage|double damage}';
+  if (item.slot === 'shield')      return 'Absorbs ' + item.shieldPoints + ' damage in total. Does not refill';
+  if (item.slot === 'talisman')    return '1 mana gained per ' + item.manaPerDamage + ' damage dealt';
+  if (item.slot === 'shoes')       return _pct(item.dodgeChance) + ' chance to {dodge|avoid} an enemy attack completely';
+  if (item.slot === 'lightSource') return 'When exploring: +' + _pct(item.lootBonus) + ' chance to find a {chest|chest} instead of an enemy';
   if (item.slot === 'weaponBuff') {
-    if (item.debuffType === 'poison')    return 'enemy bleeds ' + item.debuffStrength + ' HP/rnd on hit';
-    if (item.debuffType === 'darkMagic') return 'enemy skips ' + Math.round(item.debuffStrength * 100) + '% of turns on hit';
-    if (item.debuffType === 'masochism') return 'up to +' + Math.round((item.debuffStrength - 1) * 100) + '% dmg as your HP falls from 80% to 20%';
-    if (item.debuffType === 'fear')      return 'enemy deals -' + Math.round((1 - item.debuffStrength) * 100) + '% dmg on hit';
+    if (item.debuffType === 'poison')    return 'Your first damaging hit {poison|poisons} the enemy: it loses ' + item.debuffStrength + ' HP every round until the fight ends';
+    if (item.debuffType === 'darkMagic') return 'Your first damaging hit puts {darkMagic|dark magic} on the enemy: ' + _pct(item.debuffStrength) + ' chance to lose each of its turns until the fight ends';
+    if (item.debuffType === 'fear')      return 'Your first damaging hit {fear|frightens} the enemy: it deals ' + _pct(1 - item.debuffStrength) + ' less damage until the fight ends';
+    if (item.debuffType === 'masochism') return '{masochism|Masochism}: up to +' + _pct(item.debuffStrength - 1) + ' damage as your HP falls from 80% to 20%';
   }
-  if (item.slot === 'lightSource') return '+' + Math.round(item.lootBonus * 100) + '% loot chance';
   return '';
+}
+
+// How a found item compares to the worn one, as an ending for itemStatLine. Empty if they can't be compared.
+function itemCompareLine(item, worn, currentShield) {
+  if (!worn) return '';
+  if (item.slot === 'weaponBuff' && item.debuffType !== worn.debuffType) return '';
+  if (item.slot === 'shield') return '. Yours has ' + (currentShield || 0) + ' left';
+  if (item.slot === 'talisman') return item.manaPerDamage === worn.manaPerDamage ? ', same as now' : ', now it is per ' + worn.manaPerDamage;
+  var key = { weapon: 'bonusDamage', gloves: 'doubleAttackChance', shoes: 'dodgeChance', lightSource: 'lootBonus', weaponBuff: 'debuffStrength' }[item.slot];
+  var diff = item[key] - worn[key], size = Math.abs(diff);
+  if (size < 0.0001) return ', same as now';
+  // The strength of a fear item is what is left of the enemy's damage, so lower is better
+  var more = item.debuffType === 'fear' ? diff < 0 : diff > 0;
+  var whole = item.slot === 'weapon' || item.debuffType === 'poison';
+  return ', ' + (whole ? size : _pct(size)) + (more ? ' more' : ' less') + ' than now';
+}
+
+// True if the player already wears a better version of the found item.
+function itemIsWeaker(item, worn, currentShield) {
+  if (!worn) return false;
+  if (item.slot === 'shield') return !worn.broken && item.shieldPoints <= currentShield;
+  if (item.slot === 'weaponBuff' && item.debuffType !== worn.debuffType) return false;
+  var a = 'ABCDE'.indexOf(item.tier), b = 'ABCDE'.indexOf(worn.tier);
+  return a < b || (a === b && worn.durability >= item.durability);
 }
 
 // Condition of an item. Pass currentShield (player.shield) for a shield that is being worn.
@@ -249,12 +278,12 @@ function itemConditionLine(item, currentShield) {
   if (!item) return '';
   if (item.slot === 'shield') {
     var min = BALANCE.brokenShieldPoints[item.tier];
-    if (item.broken) return 'Broken: ' + min + ' HP per fight';
-    return (currentShield !== undefined ? currentShield + '/' + item.shieldPoints + ' left, then ' : 'Once broken: ') + min + ' per fight';
+    if (item.broken) return '{brokenShield|Broken}: absorbs only ' + min + ' damage per fight';
+    return (currentShield !== undefined ? currentShield + ' of ' + item.shieldPoints + ' left. ' : '') + '{brokenShield|Once broken}, only ' + min + ' per fight';
   }
-  return 'Durability ' + item.durability + '/' + item.maxDurability;
+  return 'Durability ' + item.durability + ' of ' + item.maxDurability;
 }
 
 function itemCurseLine(item) {
-  return item && item.cursed ? '+' + Math.round(BALANCE.curse.oddsPerItem * 100) + '% to all odds against you' : '';
+  return item && item.cursed ? '{cursed|Cursed luck}: every chance roll is ' + _pct(BALANCE.curse.oddsPerItem) + ' worse for you' : '';
 }

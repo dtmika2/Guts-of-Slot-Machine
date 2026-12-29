@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>UI style 5: The Iron Machine (1 + 2)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Grenze:ital,wght@0,400;0,600;1,400&display=swap" />
+<style>
+  :root { --bronze: #a67c45; --bronze-hi: #e3bd7c; --bronze-lo: #5d4527; --bone: #efe4cb; --bone-2: #c9b998; --candle: #ffb545; --goth: "Grenze Gotisch", serif; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #000; color: var(--bone); font: 400 21px/1.3 Grenze, serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .screen { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #000; }
+  .screen + .screen { margin-top: 24px; }
+  h2 { font: 700 46px/1 var(--goth); text-shadow: 0 2px 0 #000, 0 0 18px #000; }
+  .art { position: absolute; left: -84px; top: 0; width: 1280px; height: 720px; object-fit: cover; }
+  .candlelight { position: absolute; inset: 0; background: radial-gradient(ellipse 720px 480px at 45% 42%, rgba(255,160,60,.20), transparent 70%), linear-gradient(transparent 52%, rgba(0,0,0,.88) 86%); }
+
+  .iron { background: linear-gradient(#35302f, #1b1819 55%, #141213); border: 2px solid var(--bronze); outline: 5px solid #161314; box-shadow: 0 0 0 7px var(--bronze-lo), inset 0 2px 0 rgba(255,235,200,.16), inset 0 -14px 26px rgba(0,0,0,.55), 0 14px 34px rgba(0,0,0,.8); }
+  .t { background: none; border: 0; padding: 0; color: var(--candle); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .t:hover { color: #fff; }
+  :focus-visible { outline: 3px solid var(--candle) !important; outline-offset: 3px; }
+
+  /* Enemy */
+  .enemy { position: absolute; left: 34px; top: 30px; width: 430px; padding: 18px 22px 16px; }
+  .bar { position: relative; height: 32px; margin: 12px 0; background: #0b0808; border: 2px solid var(--bronze); }
+  .bar i { position: absolute; inset: 0 auto 0 0; background: #a5141b url("../../Assets/Bar textures/Health.png") center / auto 900%; background-blend-mode: screen; }
+  .bar b { position: absolute; inset: 0; text-align: center; font-weight: 600; line-height: 27px; text-shadow: 0 0 5px #000, 0 1px 2px #000; }
+  .streak { display: flex; align-items: flex-end; gap: 14px; margin-top: 20px; }
+  .candles { display: flex; gap: 12px; align-items: flex-end; }
+  /* One candle per coin flip won in a row */
+  .candles i { position: relative; width: 13px; height: 24px; background: linear-gradient(90deg, #8f8268, #d9ccb0 45%, #7a6e57); border-radius: 3px 3px 1px 1px; box-shadow: 0 3px 0 1px var(--bronze-lo); }
+  .candles i::before { content: ""; position: absolute; left: 5px; top: -5px; width: 2px; height: 6px; background: #1a1512; }
+  .candles i.lit { background: linear-gradient(#ffdf9a, #e6d3ac 40%, #a4936f); }
+  .candles i.lit::after { content: ""; position: absolute; left: 1px; top: -21px; width: 11px; height: 19px; border-radius: 50% 50% 50% 50% / 70% 70% 32% 32%; background: radial-gradient(ellipse at 50% 74%, #fff, #ffd766 38%, #ff8a1e 78%); box-shadow: 0 0 16px 6px rgba(255,150,40,.6); }
+
+  .log { position: absolute; left: 180px; width: 720px; bottom: 186px; text-align: center; font-size: 23px; color: var(--bone-2); text-shadow: 0 1px 3px #000, 0 0 10px #000, 0 0 10px #000; }
+  .log p:last-child { color: var(--bone); font-size: 26px; }
+
+  /* You: two orbs and the special move between them */
+  .hud { position: absolute; left: 118px; width: 846px; bottom: 14px; height: 150px; padding: 13px 92px; }
+  .act { display: block; width: 100%; height: 100%; text-align: left; background: linear-gradient(#4a2320, #240e0e); border: 2px solid var(--bronze); box-shadow: inset 0 0 24px rgba(0,0,0,.6); line-height: 1.22; }
+  .act strong { display: block; font: 700 38px/1.05 var(--goth); color: var(--candle); }
+  .act:hover { border-color: var(--candle); box-shadow: inset 0 0 26px rgba(255,170,70,.28), 0 0 22px rgba(255,170,70,.35); }
+  .act:active { transform: translateY(3px); }
+  .hud .act { position: relative; padding: 8px 20px 8px 134px; }
+  .coin { position: absolute; left: 20px; top: 13px; width: 92px; height: 92px; border-radius: 50%; border: 5px solid #8a642f; background: radial-gradient(circle at 34% 28%, #fff0c4, #dba84e 38%, #7d5521 92%); box-shadow: 0 5px 12px #000, inset 0 0 0 4px #c1924a, inset 0 0 0 6px #7d5521; display: grid; place-items: center; }
+  .coin svg { width: 50px; height: 50px; fill: #4d3210; }
+  .act:hover .coin { animation: flip .6s; }
+  @keyframes flip { 50% { transform: rotateY(180deg) translateY(-10px); } 100% { transform: rotateY(360deg); } }
+
+  .orb { position: absolute; bottom: 8px; width: 180px; height: 180px; border-radius: 50%; background: #0c090a; border: 7px solid #2a2524; box-shadow: 0 0 0 3px var(--bronze-hi), 0 0 0 9px #46351f, 0 0 0 11px var(--bronze), 0 12px 30px #000; overflow: hidden; text-align: center; }
+  .orb i { position: absolute; left: 0; right: 0; bottom: 0; background-size: 420px; background-color: #a5141b; background-blend-mode: screen; border-top: 3px solid #ff6a5e; }
+  .orb.mp i { background-color: #1d3f86; border-color: #7fb2ff; }
+  .orb::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 34% 24%, rgba(255,255,255,.5), transparent 24%), radial-gradient(circle, transparent 48%, rgba(0,0,0,.72)); }
+  .orb span, .orb small { position: relative; z-index: 1; display: block; text-shadow: 0 2px 6px #000, 0 0 12px #000; }
+  .orb span { margin-top: 48px; font: 700 50px/1 var(--goth); }
+  .orb small { font-size: 20px; font-weight: 600; }
+  .hp { left: 22px; } .mp { left: 880px; }
+  .shield { position: absolute; left: 170px; bottom: 128px; width: 66px; height: 76px; padding: 0 0 14px; text-align: center; font: 700 34px/1 var(--goth); color: #14110f; background: linear-gradient(#e9e4d8, #8f8a80); clip-path: polygon(0 0, 100% 0, 100% 58%, 50% 100%, 0 58%); border: 0; }
+
+  /* The side of the machine: counters on top, the lever is your attack */
+  .side { position: absolute; left: 1092px; top: 16px; width: 172px; height: 688px; padding: 14px 12px; }
+  .counter { display: flex; justify-content: space-between; align-items: center; font-size: 20px; margin-bottom: 7px; }
+  .counter b { display: flex; gap: 2px; }
+  .counter b i { width: 22px; height: 33px; font: 600 25px/32px Grenze, serif; text-align: center; background: linear-gradient(#050404, #4a4340 50%, #050404); border: 1px solid var(--bronze-lo); }
+  .lever { position: absolute; left: 0; right: 0; top: 102px; bottom: 0; background: none; border: 0; padding: 0; text-align: center; }
+  .slot { position: absolute; left: 60px; top: 46px; width: 48px; height: 330px; border-radius: 6px; background: linear-gradient(90deg, #000, #1c1514 50%, #000); border: 3px solid var(--bronze); box-shadow: inset 0 0 14px #000, 0 0 0 4px #161314, 0 0 0 6px var(--bronze-lo); }
+  .slot::before, .slot::after { content: ""; position: absolute; left: 14px; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f3d59b, #6b4c25 75%); }
+  .slot::before { top: -34px; opacity: 0; } .slot::after { bottom: -28px; }
+  .rod { position: absolute; left: 74px; top: 58px; width: 20px; height: 206px; border-radius: 5px; background: linear-gradient(90deg, #26211f, #8d847c 38%, #3b3431 62%, #171413); transform-origin: bottom; transition: height .14s ease-in, top .14s ease-in; }
+  .collar { position: absolute; left: 48px; top: 252px; width: 72px; height: 26px; border-radius: 5px; background: linear-gradient(#e3bd7c, #7a5729); box-shadow: 0 4px 10px #000; }
+  .knob { position: absolute; left: 36px; top: 6px; width: 96px; height: 96px; border-radius: 50%; border: 6px solid #8a642f; background: radial-gradient(circle at 34% 27%, #ffd9d0, #d9202a 24%, #6e070d 76%); box-shadow: 0 0 0 3px #1c1412, 0 10px 20px #000, 0 0 26px rgba(217,32,42,.45); transition: top .14s ease-in; }
+  .lever:hover .knob { top: 22px; box-shadow: 0 0 0 3px #1c1412, 0 10px 20px #000, 0 0 40px rgba(255,90,60,.85); } .lever:hover .rod { top: 74px; height: 190px; }
+  .lever:active .knob, .lever.pulled .knob { top: 286px; } .lever:active .rod, .lever.pulled .rod { top: 264px; height: 60px; }
+  .label { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 9px 4px 11px; font-size: 19px; line-height: 1.17; background: linear-gradient(#4a2320, #240e0e); border: 2px solid var(--bronze); }
+  .label strong { display: block; font: 700 37px/1 var(--goth); color: var(--candle); margin-bottom: 3px; }
+
+  /* Loot: what you wear, what you found, the difference */
+  .loot .art { left: 0; }
+  .loot .candlelight { background: radial-gradient(ellipse 640px 460px at 50% 46%, rgba(255,160,60,.14), rgba(0,0,0,.76) 80%); }
+  .loot h2 { position: absolute; top: 24px; left: 0; right: 0; text-align: center; font-size: 54px; }
+  .cabinet { position: absolute; left: 116px; top: 102px; width: 1048px; height: 476px; padding: 20px; display: grid; grid-template-columns: 1fr 1.12fr .72fr; gap: 16px; }
+  .reel { position: relative; overflow: hidden; text-align: center; background: #0a0808; border: 2px solid var(--bronze-lo); }
+  .reel::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(0,0,0,.93), rgba(0,0,0,.35) 13%, transparent 21%, transparent 80%, rgba(0,0,0,.4) 88%, rgba(0,0,0,.95)); }
+  /* Neighbouring symbols peek in from above and below, like a stopped reel */
+  .peek { position: absolute; left: 34px; right: 34px; height: 170px; background: center / cover; filter: brightness(.75); }
+  .peek.up { bottom: calc(100% - 40px); } .peek.down { top: calc(100% - 36px); }
+  .stop { z-index: 1; position: absolute; left: 0; right: 0; top: 56px; padding: 0 18px; line-height: 1.32; }
+  .stop img { display: block; width: 100%; height: 178px; object-fit: cover; border: 2px solid var(--bronze); margin: 3px 0 9px; }
+  .stop h3 { font: 700 33px/1.05 var(--goth); white-space: nowrap; }
+  .stop .stat { font-size: 27px; font-weight: 600; }
+  .win { border: 3px solid var(--candle); box-shadow: 0 0 36px rgba(255,170,70,.5); }
+  .win .stop img { object-position: 50% 80%; border-color: var(--candle); }
+  .win h3 { color: var(--candle); }
+  .diff b { position: absolute; left: 0; right: 0; font: 700 88px/1 var(--goth); }
+  .diff .now { top: 158px; color: #b4e08f; text-shadow: 0 0 26px rgba(140,220,100,.45); }
+  .diff .a { top: -44px; opacity: .55; } .diff .z { top: 382px; opacity: .55; }
+  .diff p { position: absolute; left: 0; right: 0; top: 250px; font-size: 24px; }
+  .pointer { position: absolute; top: 226px; width: 0; height: 0; border: 15px solid transparent; }
+  .pointer.l { left: -10px; border-left: 24px solid var(--candle); border-right: 0; } .pointer.r { right: -10px; border-right: 24px solid var(--candle); border-left: 0; }
+  .choice { position: absolute; left: 300px; right: 300px; bottom: 34px; height: 76px; display: grid; grid-template-columns: 1.25fr 1fr; gap: 30px; }
+  .choice .act { text-align: center; outline: 5px solid #161314; box-shadow: 0 0 0 7px var(--bronze-lo); }
+  .choice .act + .act { background: linear-gradient(#3d3835, #1d1a1a); }
+
+  .tip { position: absolute; z-index: 9; width: 340px; padding: 16px 20px; background: #efe4cb; color: #241a12; border: 2px solid #6b4c25; box-shadow: 0 0 0 4px #efe4cb, 0 0 0 6px #6b4c25, 0 16px 40px #000; }
+  .tip h4 { font: 700 32px/1 var(--goth); margin-bottom: 5px; color: #7d1216; }
+  .tip .related { margin-top: 9px; padding-top: 7px; border-top: 1px solid #b79c6d; }
+  .tip .t { color: #7d1216; margin-right: 12px; } .tip .t:hover { color: #000; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<section class="screen" id="combat" data-open="poison 40 300">
+  <img class="art" src="../../Assets/Boss enemies/Imp casino owner.png" alt="The Imp Casino Owner spreads his hands over a table of chips and cards" />
+  <div class="candlelight"></div>
+  <div class="enemy iron">
+    <h2>Imp Casino Owner</h2>
+    <div class="bar"><i style="width:37.5%"></i><b>12 / 32</b></div>
+    <div>Hits for 7 damage. <button class="t" data-t="poison">Poisoned</button>, loses 2 a round.</div>
+    <div class="streak"><button class="t" data-t="streak">Win streak</button><span class="candles" role="img" aria-label="1 of 3"><i class="lit"></i><i></i><i></i></span></div>
+  </div>
+  <div class="log">
+    <p>Heads. Your coin, your rules.</p>
+    <p>You deal 18 damage. The Imp scowls and loses his turn.</p>
+  </div>
+  <div class="hud iron">
+    <button class="act">
+      <span class="coin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C7 2 3.500 5.500 3.500 10c0 3 1.500 5 3.500 6.200V20h2v-2h1.500v2h3v-2H15v2h2v-3.800c2-1.200 3.500-3.200 3.500-6.200C20.500 5.500 17 2 12 2zM8.500 13a2.200 2.200 0 1 1 0-4.400 2.200 2.200 0 0 1 0 4.400zm3.500 2.800-1-0 1-2.300 1 2.300zM15.500 13a2.200 2.200 0 1 1 0-4.400 2.200 2.200 0 0 1 0 4.400z"/></svg></span>
+      <strong>Flip the coin</strong>50%: you deal double damage and he loses his turn. Otherwise he deals double damage.
+    </button>
+  </div>
+  <div class="orb hp"><i style="height:62%;background-image:url('../../Assets/Bar textures/Health.png');background-size:auto 420px"></i><span>62</span><small>of 100</small></div>
+  <button class="shield" data-t="shield" aria-label="Shield 5">5</button>
+  <div class="orb mp"><i style="height:60%;background-image:url('../../Assets/Bar textures/Mana.png')"></i><span>6</span><small>of 10 mana</small></div>
+  <div class="side iron">
+    <div class="counter"><button class="t" data-t="depth">Depth</button><b><i>0</i><i>0</i><i>7</i></b></div>
+    <div class="counter">Coins<b><i>2</i><i>1</i><i>4</i></b></div>
+    <button class="lever" aria-label="Attack: deal 9 damage. Ends your streak and wears your gear down.">
+      <span class="slot"></span><span class="rod"></span><span class="collar"></span><span class="knob"></span>
+      <span class="label"><strong>Attack</strong>Deal 9 damage. Ends your streak, wears your gear.</span>
+    </button>
+  </div>
+</section>
+
+<section class="screen loot" id="loot">
+  <img class="art" src="../../Assets/Chests/Chest 5.png" alt="An open chest in the crypt" />
+  <div class="candlelight"></div>
+  <h2>The chest pays out</h2>
+  <div class="cabinet iron">
+    <div class="reel">
+      <div class="peek up" style="background-image:url('../../Assets/Loot/Sandals.png')"></div>
+      <div class="stop">You wear<img src="../../Assets/Loot/Sneakers.png" alt="Sneakers" /><h3>Sneakers</h3><div class="stat">16% <button class="t" data-t="dodge">dodge</button></div><button class="t" data-t="durability">Durability</button> 11 of 25</div>
+      <div class="peek down" style="background-image:url('../../Assets/Loot/Roller Skates.png')"></div>
+    </div>
+    <div class="reel win">
+      <div class="peek up" style="background-image:url('../../Assets/Loot/Lantern.png')"></div>
+      <div class="stop">You found<img src="../../Assets/Loot/Cowboy Yeehaa Boots.png" alt="Cowboy boots" /><h3>Cowboy ‘Yeehaa’ boots</h3><div class="stat">24% <button class="t" data-t="dodge">dodge</button></div><button class="t" data-t="durability">Durability</button> 30 of 30, <button class="t" data-t="tier">tier</button> C</div>
+      <div class="peek down" style="background-image:url('../../Assets/Loot/Reliable Iron Shield.png')"></div>
+    </div>
+    <div class="reel diff"><b class="a" aria-hidden="true">+7%</b><b class="now">+8%</b><p>better at dodging</p><b class="z" aria-hidden="true">+9%</b></div>
+    <span class="pointer l"></span><span class="pointer r"></span>
+  </div>
+  <div class="choice">
+    <button class="act"><strong>Wear the boots</strong></button>
+    <button class="act"><strong>Leave them</strong></button>
+  </div>
+</section>
+<script src="shared.js"></script>
+<script>
+  // Let a click finish the whole pull, not only a long press
+  document.querySelector('.lever').addEventListener('click', function(e) {
+    var l = e.currentTarget; l.classList.add('pulled'); setTimeout(function() { l.classList.remove('pulled'); }, 260);
+  });
+</script>
+</body>
+</html>

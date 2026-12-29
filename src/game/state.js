@@ -278,7 +278,7 @@ function gameReducer(state, action) {
       if (state.witnessEffects && state.witnessEffects.terribleBodybuilder) {
         skipState = Object.assign({}, skipState, {
           player: Object.assign({}, skipState.player, { shield: skipState.player.shield + 2 }),
-          combatLog: [{ text: 'You walk away. The muscles approve. +2 armor.', type: 'system' }],
+          combatLog: [{ text: 'You walk away. The muscles approve. +2 shield.', type: 'system' }],
         });
       }
       return skipState;

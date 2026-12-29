@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>UI style 1: Iron and Candle</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Grenze:ital,wght@0,400;0,600;1,400&display=swap" />
+<style>
+  :root { --iron: #211e1f; --iron-hi: #4b4442; --bronze: #a67c45; --bronze-hi: #e3bd7c; --bone: #efe4cb; --bone-2: #c9b998; --candle: #ffb545; --blood: #b3161c; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #000; color: var(--bone); font: 400 21px/1.3 Grenze, serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .screen { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #000; }
+  .screen + .screen { margin-top: 24px; }
+  .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .candlelight { position: absolute; inset: 0; background: radial-gradient(ellipse 760px 480px at 50% 42%, rgba(255,160,60,.20), transparent 70%), linear-gradient(transparent 52%, rgba(0,0,0,.88) 86%); mix-blend-mode: normal; }
+  h2 { font: 700 46px/1 "Grenze Gotisch", serif; color: var(--bone); text-shadow: 0 2px 0 #000, 0 0 18px #000; }
+
+  /* Iron with a bronze rim: every panel is made of the same metal */
+  .iron { background: linear-gradient(#35302f, #1b1819 55%, #141213); border: 2px solid var(--bronze); outline: 5px solid #161314; box-shadow: 0 0 0 7px #5d4527, inset 0 2px 0 rgba(255,235,200,.16), inset 0 -14px 26px rgba(0,0,0,.55), 0 14px 34px rgba(0,0,0,.8); }
+
+  .t { background: none; border: 0; padding: 0; color: var(--candle); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .t:hover { color: #fff; }
+  :focus-visible { outline: 3px solid var(--candle) !important; outline-offset: 3px; }
+
+  .enemy { position: absolute; left: 34px; top: 30px; width: 440px; padding: 18px 22px 18px; }
+  .bar { position: relative; height: 32px; margin-top: 12px; background: #0b0808; border: 2px solid var(--bronze); }
+  .bar i { position: absolute; inset: 0 auto 0 0; background: url("../../Assets/Bar textures/Health.png") center / auto 900%; }
+  .bar b { position: absolute; inset: 0; text-align: center; font-weight: 600; line-height: 27px; text-shadow: 0 0 5px #000, 0 1px 2px #000; }
+  .facts { display: grid; gap: 2px; margin-top: 12px; }
+  .place { position: absolute; right: 34px; top: 30px; padding: 12px 22px 14px; text-align: right; font-size: 22px; }
+  .place strong { display: block; font: 700 38px/1 "Grenze Gotisch", serif; color: var(--candle); }
+
+  .log { position: absolute; left: 240px; width: 800px; bottom: 192px; text-align: center; font-size: 23px; text-shadow: 0 1px 3px #000, 0 0 10px #000, 0 0 10px #000; }
+  .log p { color: var(--bone-2); }
+  .log p:last-child { color: var(--bone); font-size: 26px; }
+
+  .hud { position: absolute; left: 118px; right: 118px; bottom: 14px; height: 156px; padding: 14px 92px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .act { text-align: left; padding: 10px 20px; background: linear-gradient(#4a2320, #240e0e); border: 2px solid var(--bronze); box-shadow: inset 0 0 24px rgba(0,0,0,.6); line-height: 1.2; }
+  .act + .act { background: linear-gradient(#3d3835, #1d1a1a); }
+  .act strong { display: block; font: 700 34px/1.05 "Grenze Gotisch", serif; color: var(--candle); margin-bottom: 4px; }
+  .act:hover { border-color: var(--candle); box-shadow: inset 0 0 26px rgba(255,170,70,.28), 0 0 22px rgba(255,170,70,.35); }
+  .act:active { transform: translateY(2px); }
+
+  .orb { position: absolute; bottom: 10px; width: 184px; height: 184px; border-radius: 50%; background: #0c090a; border: 7px solid #2a2524; box-shadow: 0 0 0 3px var(--bronze-hi), 0 0 0 9px #46351f, 0 0 0 11px var(--bronze), 0 12px 30px #000; overflow: hidden; text-align: center; }
+  .orb i { position: absolute; left: 0; right: 0; bottom: 0; background-size: 420px; background-color: #a5141b; background-blend-mode: screen; border-top: 3px solid #ff6a5e; }
+  .orb.mp i { background-color: #1d3f86; border-color: #7fb2ff; }
+  .orb::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 34% 24%, rgba(255,255,255,.5), transparent 24%), radial-gradient(circle, transparent 48%, rgba(0,0,0,.72)); }
+  .orb span { position: relative; z-index: 1; display: block; margin-top: 50px; font: 700 50px/1 "Grenze Gotisch", serif; text-shadow: 0 2px 6px #000, 0 0 12px #000; }
+  .orb small { position: relative; z-index: 1; font-size: 20px; font-weight: 600; text-shadow: 0 1px 4px #000, 0 0 8px #000; }
+  .hp { left: 22px; } .mp { right: 22px; }
+  .shield { position: absolute; left: 172px; bottom: 134px; width: 66px; height: 76px; padding-top: 11px; text-align: center; font: 700 34px/1 "Grenze Gotisch", serif; color: #14110f; background: linear-gradient(#e9e4d8, #8f8a80); clip-path: polygon(0 0, 100% 0, 100% 58%, 50% 100%, 0 58%); border: 0; }
+
+  .loot .candlelight { background: radial-gradient(ellipse 620px 460px at 50% 40%, rgba(255,160,60,.16), rgba(0,0,0,.74) 80%); }
+  .loot h2 { position: absolute; top: 26px; left: 0; right: 0; text-align: center; font-size: 52px; }
+  .item { position: absolute; text-align: center; padding: 16px 20px 18px; }
+  .item img { display: block; width: 100%; object-fit: cover; border: 2px solid var(--bronze); background: #000; }
+  .item h3 { font: 700 34px/1.05 "Grenze Gotisch", serif; margin-top: 12px; }
+  .item .stat { font-size: 27px; font-weight: 600; margin-top: 4px; }
+  .new { left: 470px; top: 104px; width: 340px; }
+  .new img { height: 250px; object-position: 50% 78%; border-color: var(--candle); box-shadow: 0 0 34px rgba(255,170,70,.45); }
+  .new h3 { color: var(--candle); font-size: 38px; }
+  .old { left: 92px; top: 176px; width: 278px; }
+  .old img { height: 160px; }
+  .better { position: absolute; left: 372px; top: 252px; width: 100px; height: 60px; padding-top: 12px; text-align: center; font: 700 34px/1 "Grenze Gotisch", serif; color: #14250e; background: linear-gradient(#c7f0a8, #7fbd62); clip-path: polygon(0 0, 78% 0, 100% 50%, 78% 100%, 0 100%, 12% 50%); z-index: 2; }
+  .choice { position: absolute; left: 340px; right: 340px; bottom: 34px; display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+  .choice .act { text-align: center; padding: 14px; outline: 5px solid #161314; box-shadow: 0 0 0 7px #5d4527; }
+  .choice .act strong { margin: 0; }
+
+  .tip { position: absolute; z-index: 9; width: 350px; padding: 18px 22px; background: #efe4cb; color: #241a12; border: 2px solid #6b4c25; box-shadow: 0 0 0 4px #efe4cb, 0 0 0 6px #6b4c25, 0 16px 40px #000; }
+  .tip h4 { font: 700 32px/1 "Grenze Gotisch", serif; margin-bottom: 6px; color: #7d1216; }
+  .tip .related { margin-top: 10px; padding-top: 8px; border-top: 1px solid #b79c6d; }
+  .tip .t { color: #7d1216; margin-right: 12px; }
+</style>
+</head>
+<body>
+<section class="screen" id="combat">
+  <img class="art" src="../../Assets/Boss enemies/Imp casino owner.png" alt="The Imp Casino Owner spreads his hands over a table of chips and cards" />
+  <div class="candlelight"></div>
+  <div class="enemy iron">
+    <h2>Imp Casino Owner</h2>
+    <div class="bar"><i style="width:37.5%"></i><b>12 / 32</b></div>
+    <div class="facts">
+      <span>Hits for 7 damage</span>
+      <span><button class="t" data-t="poison">Poisoned</button>, loses 2 health every round</span>
+      <span><button class="t" data-t="streak">Win streak</button> 1 of 3</span>
+    </div>
+  </div>
+  <div class="place iron"><strong>Depth 7</strong>214 coins</div>
+  <div class="log">
+    <p>Heads. Your coin, your rules.</p>
+    <p>You deal 18 damage. The Imp scowls and loses his turn.</p>
+  </div>
+  <div class="hud iron">
+    <button class="act"><strong>Flip the coin</strong>50%: you deal double damage and he loses his turn. Otherwise he deals double.</button>
+    <button class="act"><strong>Attack</strong>Deal 9 damage. Ends your streak and wears your gear down.</button>
+  </div>
+  <div class="orb hp"><i style="height:62%;background-image:url('../../Assets/Bar textures/Health.png');background-size:auto 420px"></i><span>62</span><small>of 100</small></div>
+  <button class="shield" data-t="shield" aria-label="Shield 5">5</button>
+  <div class="orb mp"><i style="height:60%;background-image:url('../../Assets/Bar textures/Mana.png')"></i><span>6</span><small>of 10 mana</small></div>
+</section>
+
+<section class="screen loot" id="loot" data-open="dodge 850 330">
+  <img class="art" src="../../Assets/Chests/Chest 5.png" alt="An open chest in the crypt" />
+  <div class="candlelight"></div>
+  <h2>Something in the chest</h2>
+  <div class="item old iron">
+    <div>You wear</div>
+    <img src="../../Assets/Loot/Sneakers.png" alt="Sneakers" />
+    <h3>Sneakers</h3>
+    <div class="stat">16% <button class="t" data-t="dodge">dodge</button></div>
+    <div><button class="t" data-t="durability">Durability</button> 11 of 25</div>
+  </div>
+  <div class="better">+8%</div>
+  <div class="item new iron">
+    <img src="../../Assets/Loot/Cowboy Yeehaa Boots.png" alt="Cowboy boots" />
+    <h3>Cowboy ‘Yeehaa’ boots</h3>
+    <div class="stat">24% <button class="t" data-t="dodge">dodge</button></div>
+    <div><button class="t" data-t="durability">Durability</button> 30 of 30, <button class="t" data-t="tier">tier</button> C</div>
+  </div>
+  <div class="choice">
+    <button class="act"><strong>Wear the boots</strong></button>
+    <button class="act"><strong>Leave them</strong></button>
+  </div>
+</section>
+<script src="shared.js"></script>
+</body>
+</html>

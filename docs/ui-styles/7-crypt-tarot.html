@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>UI style 7: Crypt Tarot, clickable</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze:wght@400;600&display=swap" />
+<link rel="stylesheet" href="gold.css" />
+<style>
+  /* Gold: doormen, items, and anything you can use. Purple: cursed. No filter: exploring, and items weaker than yours. */
+  :root { --hp: #a23a30; --mp: #34528f; --curse: #bb93ea; --curse-lo: #64458c; --move: .55s cubic-bezier(.6, 0, .2, 1); }
+  .jump { height: 46px; display: flex; gap: 6px; align-items: center; padding: 0 14px; background: #24211c; font-size: 18px; }
+  .jump span { margin-right: 8px; }
+  .jump button { padding: 4px 12px; border: 1px solid #5b5344; }
+  .jump button[aria-current] { background: var(--white); color: #16120b; }
+
+  /* The picture: one frame that is a wide scene or a tarot card, and moves from one to the other */
+  .view { left: 14px; top: 14px; width: 1046px; height: 548px; background: var(--k); transition: left var(--move), top var(--move), width var(--move), height var(--move); }
+  .view .pic { transition: bottom var(--move); }
+  .view img { object-position: var(--wide, 50% 30%); transition: object-position var(--move), opacity .3s; }
+  .boss .view img, .loot .view img, .worn img { filter: url(#gold); }
+  .loot.weaker .view img { filter: none; }
+  .loot.cursed .view img { filter: url(#purple); }
+  .dead .view img { opacity: .3; }
+  .view .name { position: absolute; left: 0; right: 0; bottom: 17px; text-align: center; font-size: 31px; opacity: 0; transition: opacity .2s; }
+  .fight .view { left: 316px; top: 24px; width: 488px; height: 672px; }
+  .loot .view { left: 316px; top: 24px; width: 420px; height: 584px; }
+  .fight .view .pic, .loot .view .pic { bottom: 66px; border-bottom: 1px solid var(--gold); }
+  .fight .view img, .loot .view img { object-position: var(--card, 50% 50%); }
+  .fight .view .name, .loot .view .name { opacity: 1; transition-delay: .4s; }
+  .fight .view .name.long { font-size: 26px; bottom: 20px; }
+  .cursed .view::after { border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' fill='none'%3E%3Cpath fill='%230a0908' d='M0 0h10v10H0zM50 0h10v10H50zM0 50h10v10H0zM50 50h10v10H50z'/%3E%3Cpath stroke='%23bb93ea' d='M10.5.5h39v10h10v39h-10v10h-39v-10H.5v-39h10z'/%3E%3Cpath stroke='%2364458c' d='M14.500 4.500h31v10h10v31h-10v10h-31v-10h-10v-31h10z'/%3E%3C/svg%3E"); }
+  .cursed .view .pic { border-color: var(--curse); }
+  .shade { position: absolute; inset: 0; background: linear-gradient(transparent 70%, rgba(10,9,8,.92) 93%); }
+  .fight .shade, .loot .shade { opacity: 0; }
+
+  /* Things that belong to one layout only */
+  .w, .c, .l { opacity: 0; visibility: hidden; transition: opacity .18s, visibility .18s; }
+  .wide .w, .fight .c, .loot .l { opacity: 1; visibility: visible; transition: opacity .35s .4s, visibility 0s .4s; }
+
+  /* Wide scene */
+  .plate { left: 32px; top: 32px; width: 330px; padding: 18px 22px 16px; background: rgba(10,9,8,.93); }
+  .plate h2 { font-size: 31px; } .plate p { margin-top: 5px; line-height: 1.3; }
+  .hub .plate, .walk .plate { display: none; }
+  .map { left: 890px; top: 32px; width: 152px; height: 152px; background: rgba(10,9,8,.93); display: none; }
+  .map svg { position: absolute; inset: 12px; width: 128px; height: 128px; }
+  .walk .map { display: block; }
+  .cap { position: absolute; left: 60px; width: 954px; top: 508px; text-align: center; font-size: 22px; }
+  .strip { left: 76px; top: 588px; width: 922px; height: 104px; padding: 0 76px 0 88px; display: flex; align-items: center; background: var(--k); }
+  .does { display: grid; grid-template-columns: 1.1fr .95fr .95fr 1.05fr .85fr; width: 100%; }
+  .does button { padding: 6px 8px 6px 13px; font-size: 17px; line-height: 1.2; }
+  .does button + button { border-left: 1px solid var(--gold-lo); }
+  .does strong { display: block; font: 600 21px/1.2 Grenze, serif; color: var(--gold); white-space: nowrap; }
+  .does button:hover strong { color: #fff; }
+  .does button:disabled { color: #a39c8e; cursor: default; } .does button:disabled strong { color: #a39c8e; }
+
+  /* You: the two orbs never move, on any screen */
+  .orb { position: absolute; top: 580px; width: 120px; height: 120px; border-radius: 50%; background: var(--k); border: 1px solid var(--gold); box-shadow: 0 0 0 4px var(--k), 0 0 0 5px var(--gold-lo), 0 0 0 9px var(--k); overflow: hidden; text-align: center; z-index: 2; }
+  .orb i { position: absolute; left: 0; right: 0; bottom: 0; border-top: 1px solid var(--gold); background: radial-gradient(rgba(0,0,0,.4) 1px, transparent 1.3px) 0 0 / 4px 4px var(--hp); transition: height .4s; }
+  .orb.mp i { background-color: var(--mp); }
+  .orb b, .orb small { position: relative; display: block; text-shadow: 0 1px 4px #000; }
+  .orb b { font: 600 36px/1 Grenze, serif; margin-top: 31px; } .orb small { font-size: 18px; line-height: 1.1; }
+  .orb.hp { left: 20px; } .orb.mp { left: 934px; }
+  .shield { position: absolute; z-index: 3; left: 124px; top: 572px; width: 36px; height: 42px; padding-bottom: 7px; text-align: center; font: 600 21px/1 Grenze, serif; color: #16120b; background: var(--white); clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%); }
+  .ready { position: absolute; left: 170px; top: 632px; width: 130px; font-size: 18px; line-height: 1.2; }
+  .wide .ready { display: none; }
+
+  /* Card table */
+  .sky { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; } .fight .sky, .loot .sky { opacity: 1; }
+  .log, .facts, .under { background: var(--k); box-shadow: 0 0 0 9px var(--k); }
+  .log { position: absolute; left: 34px; top: 40px; width: 246px; line-height: 1.35; }
+  .log p + p { margin-top: 10px; padding-top: 10px; border-top: 1px solid #3a3222; }
+  .log p:not(:first-child) { color: #bdb4a2; }
+  .facts { position: absolute; left: 840px; top: 40px; width: 214px; }
+  .facts h3 { margin-bottom: 10px; } .facts p { margin-top: 9px; line-height: 1.3; }
+  .line { display: flex; justify-content: space-between; margin-bottom: 5px; }
+  .facts .meter i { transition: width .4s; }
+  .opts { position: absolute; left: 830px; top: 290px; width: 228px; }
+  .opts .flip { display: block; width: 100%; padding: 16px 18px; line-height: 1.27; border: 1px solid var(--gold-lo); background: var(--k); }
+  .opts .flip:hover, .leave:hover { border-color: var(--gold); }
+  .flip .coin { float: left; margin: 0 14px 6px 0; width: 52px; height: 52px; } .flip h3 { padding-top: 9px; min-height: 58px; }
+  .flip h3 { white-space: nowrap; font-size: 24px; }
+
+  .under { position: absolute; left: 316px; top: 620px; width: 420px; text-align: center; }
+  .under strong { font-weight: 600; font-size: 25px; }
+  .cursed .under .t[data-t=cursed] { color: var(--curse); } .cursed .under .t[data-t=cursed]:hover { color: #fff; }
+  .worn { left: 790px; top: 24px; width: 254px; height: 330px; background: var(--k); }
+  .worn .pic { bottom: 50px; border-bottom: 1px solid var(--gold); } .worn h3 { font-size: 24px; position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; }
+  .wtext { left: 790px; top: 366px; width: 254px; }
+  .leave { position: absolute; left: 790px; top: 446px; width: 254px; padding: 12px; text-align: center; border: 1px solid var(--gold-lo); background: var(--k); }
+  .leave h3 { color: var(--gold); } .leave:hover h3 { color: #fff; }
+
+  .side { left: 1074px; top: 14px; width: 192px; height: 692px; padding: 24px 20px; background: var(--k); }
+  .side .lever { margin-top: 26px; }
+  .lever canvas { display: block; width: 152px; height: 376px; margin: 0 0 2px; image-rendering: pixelated; }
+  .lever { cursor: default; user-select: none; } .lever.armed strong { color: #fff; }
+  .hint { position: absolute; left: 20px; right: 20px; bottom: 22px; text-align: center; font-size: 18px; line-height: 1.25; color: #bdb4a2; }
+  .walk .view, .walk .strip button { cursor: pointer; } .strip .go { width: 100%; font-size: 20px; }
+  .stepping .view img { transform: scale(1.35); opacity: 0; transition: transform .38s ease-in, opacity .38s ease-in; }
+  @media (prefers-reduced-motion: reduce) { .wide .w, .fight .c, .loot .l { transition: none; } }
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true">
+  <filter id="gold" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0" /><feComponentTransfer><feFuncR type="table" tableValues=".035 .36 .80 .97" /><feFuncG type="table" tableValues=".03 .28 .65 .92" /><feFuncB type="table" tableValues=".025 .15 .38 .78" /></feComponentTransfer></filter>
+  <filter id="purple" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0" /><feComponentTransfer><feFuncR type="table" tableValues=".035 .29 .66 .94" /><feFuncG type="table" tableValues=".025 .16 .47 .88" /><feFuncB type="table" tableValues=".05 .44 .88 .99" /></feComponentTransfer></filter>
+</svg>
+<nav class="jump" aria-label="Jump to a screen"><span>Demo, jump to:</span></nav>
+<section class="screen" id="screen">
+  <svg class="sky" viewBox="0 0 1280 720" aria-hidden="true" fill="none" stroke="#77602f"><circle cx="560" cy="350" r="372"/><circle cx="560" cy="350" r="392" stroke-dasharray="1 13" stroke-width="3" stroke-linecap="round"/><circle cx="560" cy="350" r="470" opacity=".6"/><g fill="#d8b36c" stroke="none"><path d="M210 520l2 9 9 2-9 2-2 9-2-9-9-2 9-2zM824 640l2 8 8 2-8 2-2 8-2-8-8-2 8-2z"/></g></svg>
+
+  <div class="frame view"><div class="pic"><img id="art" alt="" /><div class="shade"></div></div><h2 class="name" id="name"></h2></div>
+  <div class="frame plate w" id="plate"></div>
+  <div class="frame map w" role="img" aria-label="Mini-map"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="#77602f" d="M7 12h2v3H7zM7 8h2v4H7zM3 8h4v2H3zM9 8h4v2H9zM11 4h2v4h-2z"/><path fill="#f3ebda" d="M1 7h3v4H1z"/><path fill="#d8b36c" d="M10 1h4v3h-4z"/><path fill="#fff" d="M7 9h1v1H7z"/></svg></div>
+  <div class="cap w" id="cap" aria-live="polite"></div>
+  <div class="frame strip w" id="strip"></div>
+
+  <div class="log c l" id="log" aria-live="polite"></div>
+  <div class="facts c" id="facts"></div>
+  <div class="opts c" id="opts"></div>
+
+  <div class="under l" id="under"></div>
+  <div class="frame worn l"><div class="pic"><img id="wornArt" alt="" /></div><h3 id="wornName"></h3></div>
+  <div class="under wtext l" id="wornText"></div>
+  <button class="leave l" id="leave"></button>
+
+  <div class="orb hp"><i id="hpFill"></i><b id="hp"></b><small>of 100</small></div>
+  <button class="shield" data-t="shield" id="shield"></button>
+  <div class="ready" id="ready"></div>
+  <div class="orb mp"><i id="mpFill"></i><b id="mp"></b><small>of 10 mana</small></div>
+
+  <div class="frame side">
+    <div class="wheels"><button class="t" data-t="depth">Depth</button><b id="depth"></b></div>
+    <div class="wheels" style="margin-top:7px">Coins<b id="coins"></b></div>
+    <button class="lever" id="lever"><canvas id="arm" aria-hidden="true"></canvas><strong id="does"></strong><span class="what" id="what"></span></button>
+    <div class="hint" id="hint">Drag the lever down past the middle.</div>
+  </div>
+</section>
+<script src="shared.js"></script>
+<script src="lever.js"></script>
+<script>
+// A demo of the look and the flow. The rules here are simplified; the real ones live in src/game.
+TERMS.cursed = ['Cursed luck', 'Stats of the tier above, but every cursed item you wear adds 1% to all odds against you.', ['tier']];
+TERMS.damage = ['Damage', 'Added to your own 5 damage with every attack.', ['tier']];
+var A = '../../Assets/', $ = function(id) { return document.getElementById(id); };
+var t = function(k, s) { return '<button class="t" data-t="' + k + '">' + s + '</button>'; };
+var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+var IMP = { boss: true, name: 'Imp Casino Owner', art: A + 'Boss enemies/Imp casino owner.png', wide: '50% 6%', card: '51% 50%', hp: 32, dmg: 7,
+  says: '“Heads you win, tails I win twice.”', who: 'He runs the only honest casino down here. That is what he tells everyone.' };
+var PUNK = { name: 'Pavel, The Skeleton Punk', art: A + 'Exploration and rest enemies/SP.png', wide: '50% 25%', card: '56% 50%', hp: 24, dmg: 6,
+  says: 'Something was waiting in the dark.', who: 'Died in 2003. Hasn’t updated his look. Still thinks it’s edgy.' };
+var BOOTS = { name: 'Cowboy ‘Yeehaa’ boots', art: A + 'Loot/Cowboy Yeehaa Boots.png', card: '60% 60%',
+  text: '<strong>24% ' + t('dodge', 'dodge') + ', 8% more than now</strong><br />' + t('durability', 'Durability') + ' 30 of 30, ' + t('tier', 'tier') + ' C',
+  worn: 'Sneakers', wornArt: A + 'Loot/Sneakers.png', wornText: 'You wear these: 16% ' + t('dodge', 'dodge') + '<br />' + t('durability', 'Durability') + ' 11 of 25',
+  wear: 'Wear the boots', wears: 'Your sneakers are thrown away.', leave: 'Leave them', leaves: 'Keep your sneakers on.', log: 'The chest creaks open. Something with spurs is inside.' };
+var BLADE = { cursed: true, name: 'Chipped Blade', art: A + 'Loot/Chipped Blade.png', card: '35% 50%',
+  text: '<strong>+11 ' + t('damage', 'damage') + ', 7 more than now</strong><br />' + t('cursed', 'Cursed luck') + ', +1% to all odds against you',
+  worn: 'Weak Hammer', wornArt: A + 'Loot/Weak Hammer.png', wornText: 'You hold this: +4 ' + t('damage', 'damage') + '<br />' + t('durability', 'Durability') + ' 19 of 25',
+  wear: 'Take the blade', wears: 'Your hammer is thrown away.', leave: 'Leave it', leaves: 'Keep your luck as it is.', log: 'The chest is warm. The blade hums when you look away.' };
+
+var SANDALS = { weaker: true, name: 'Sandals', art: A + 'Loot/Sandals.png', card: '50% 50%',
+  text: '<strong>10% ' + t('dodge', 'dodge') + ', 14% less than now</strong><br />' + t('durability', 'Durability') + ' 20 of 20, ' + t('tier', 'tier') + ' A',
+  worn: 'Cowboy ‘Yeehaa’ boots', wornArt: A + 'Loot/Cowboy Yeehaa Boots.png', wornText: 'You wear these: 24% ' + t('dodge', 'dodge') + '<br />' + t('durability', 'Durability') + ' 30 of 30',
+  wear: 'Leave them', wears: 'Yours are better.', leave: 'Wear the sandals', leaves: 'Your boots are thrown away.', log: 'The chest holds sandals. You have seen better feet on a goat.' };
+
+var PATH = [[19, 'The corridor stretches ahead. Something drips in the dark.'], [15, 'Bones crunch underfoot. You try not to think about it.'], [23, 'You feel watched. You keep walking. That doesn’t help.']];
+var step = 0, walking = false;
+var me, foe, scene, item, log, finds = 0, timer;
+function reset() { me = { hp: 62, mana: 6, shield: 5, depth: 7, coins: 214, spell: false, hidden: false }; log = []; }
+function say(s) { log.unshift(s); log = log.slice(0, 5); }
+function wheels(n) { return String(n).padStart(3, '0').split('').map(function(d) { return '<i>' + d + '</i>'; }).join(''); }
+function moons(n) { var h = ''; for (var i = 0; i < 3; i++) h += '<i' + (i < n ? ' class="on"' : '') + '></i>'; return '<span class="moons" role="img" aria-label="' + n + ' of 3">' + h + '</span>'; }
+
+function draw() {
+  var fight = scene === 'fight', loot = scene === 'loot', boss = foe && foe.boss && (fight || scene === 'intro');
+  $('screen').className = 'screen ' + (fight ? 'fight' : loot ? 'loot' : 'wide') + (scene === 'hub' ? ' hub' : scene === 'walk' ? ' walk' : '') + (boss ? ' boss' : '') + (loot && item.cursed ? ' cursed' : '') + (loot && item.weaker ? ' weaker' : '') + (fight && foe.hp <= 0 ? ' dead' : '');
+  var src = scene === 'hub' ? { art: A + 'Camp.png', wide: '50% 70%', name: '' } : scene === 'walk' ? { art: A + 'Exploration corridors/Corridor ' + PATH[step][0] + '.png', wide: '50% 45%', name: '' } : loot ? item : foe;
+  var img = $('art');
+  if (img.dataset.src !== src.art) { img.dataset.src = src.art; img.src = src.art; img.alt = src.name || (scene === 'hub' ? 'Your camp, with a tent and a fire' : 'A corridor'); }
+  img.style.setProperty('--wide', src.wide || '50% 50%'); img.style.setProperty('--card', src.card || '50% 50%');
+  $('name').textContent = src.name; $('name').classList.toggle('long', src.name.length > 22);
+
+  $('hp').textContent = me.hp; $('hpFill').style.height = me.hp + '%';
+  $('mp').textContent = me.mana; $('mpFill').style.height = me.mana * 10 + '%';
+  $('shield').textContent = me.shield; $('shield').setAttribute('aria-label', 'Shield ' + me.shield);
+  $('ready').textContent = me.spell ? 'Spell ready: next hit does 150%' : '';
+  $('depth').innerHTML = wheels(me.depth); $('coins').innerHTML = wheels(me.coins);
+  $('log').innerHTML = log.map(function(s) { return '<p>' + s + '</p>'; }).join('');
+
+  if (scene === 'hub') {
+    $('cap').textContent = log[0] || 'The dungeon stretches before you, damp and indifferent.';
+    $('strip').innerHTML = '<div class="does">' +
+      '<button data-do="door"><strong>Open the door</strong>Meet the doorman</button>' +
+      '<button data-do="rest"><strong>Rest</strong>Heal 10, may be ambushed</button>' +
+      '<button data-do="spell"' + (me.spell || me.mana < 1 ? ' disabled' : '') + '><strong>Spell</strong>' + (me.spell ? 'Ready' : '1 mana: next hit does 150%') + '</button>' +
+      '<button data-do="hide"' + (me.hidden || me.mana < 3 ? ' disabled' : '') + '><strong>Invisibility</strong>' + (me.hidden ? 'Ready' : '3 mana: a free first turn') + '</button>' +
+      '<button data-do="bag"><strong>Backpack</strong>What you wear</button></div>';
+    lever('Explore', '30% a chest, 70% a feral threat.');
+  }
+  if (scene === 'walk') {
+    $('cap').textContent = PATH[step][1];
+    $('strip').innerHTML = '<button class="opt go" data-do="walk"><span><h3>Keep walking</h3>There may be a chest around the corner. Or something with teeth.</span></button>';
+    lever('Keep walking', 'Or just click the picture.');
+  }
+  if (scene === 'intro') {
+    $('plate').innerHTML = '<h2>' + foe.name + '</h2><p>' + foe.who + '</p>';
+    $('cap').textContent = foe.says;
+    $('strip').innerHTML = foe.boss ? '<span>He guards the door to depth ' + (me.depth + 1) + '. Meet his conditions and your gear stays intact. Fight him, and every attack wears it down.</span>'
+      : '<span>A feral threat. It has no conditions and does not wait.</span>';
+    lever(foe.boss ? 'Sit down' : 'Fight', foe.boss ? 'Hear his conditions.' : 'It attacks in a moment.');
+  }
+  if (fight) {
+    var dead = foe.hp <= 0;
+    $('facts').innerHTML = '<h3>' + (foe.boss ? 'Doorman' : 'Feral threat') + '</h3><div class="line"><span>Health</span><span>' + Math.max(0, foe.hp) + ' of ' + foe.max + '</span></div><div class="meter"><i style="width:' + Math.max(0, foe.hp / foe.max * 100) + '%"></i></div>' +
+      '<p>Hits for ' + foe.dmg + ' damage</p>' + (foe.poison ? '<p>' + t('poison', 'Poisoned') + ', loses 2 a round</p>' : '') + (foe.boss ? '<p>' + t('streak', 'Win streak') + ' &nbsp;' + moons(foe.streak) + '</p>' : '');
+    $('opts').innerHTML = foe.boss && !dead ? '<button class="opt flip" data-do="flip"><span class="coin"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2C7 2 3.500 5.500 3.500 10c0 3 1.500 5 3.500 6.200V20h2v-2h1.500v2h3v-2H15v2h2v-3.800c2-1.200 3.500-3.200 3.500-6.200C20.500 5.500 17 2 12 2zM8.500 13a2.200 2.200 0 1 1 0-4.400 2.200 2.200 0 0 1 0 4.400zM15.500 13a2.200 2.200 0 1 1 0-4.400 2.200 2.200 0 0 1 0 4.400z"/></svg></span><h3>Flip the coin</h3>50%: you deal double damage and he loses his turn. Otherwise he deals double damage.</button>' : '';
+    if (dead) lever(foe.boss ? 'Go deeper' : 'Move on', foe.boss ? 'The door is open.' : 'Nobody will miss him.');
+    else lever('Attack', 'Deal ' + power() + ' damage.' + (foe.boss ? ' Ends your streak, wears your gear.' : ' Your gear stays intact.'));
+  }
+  if (loot) {
+    $('under').innerHTML = item.text; $('wornArt').src = item.wornArt; $('wornArt').alt = item.worn;
+    $('wornName').textContent = item.worn; $('wornText').innerHTML = item.wornText;
+    $('leave').innerHTML = '<h3>' + item.leave + '</h3>' + item.leaves;
+    lever(item.wear, item.wears);
+  }
+  document.querySelectorAll('.jump button').forEach(function(b) { if (b.dataset.on === now()) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+}
+function now() { return scene + (scene === 'loot' ? (item.cursed ? 'C' : item.weaker ? 'W' : '') : !foe ? '' : foe.boss ? 'B' : ''); }
+function lever(a, b) { $('does').textContent = a; $('what').textContent = b; }
+function power() { return Math.round(9 * (me.spell ? 1.5 : 1)); }
+
+function meet(e) {
+  clearTimeout(timer);
+  foe = Object.assign({ max: e.hp, streak: 0, lost: 0, poison: false }, e); scene = 'intro'; log = []; draw();
+  // Doormen wait for you. Feral threats do not.
+  if (!e.boss) timer = setTimeout(function() { if (scene === 'intro') sit(); }, 2200);
+}
+function sit() { clearTimeout(timer); scene = 'fight'; if (!log.length) say(foe.boss ? 'You sit down across from him.' : 'He swings his hammer. The fight is on.'); draw(); }
+function find(i, still) {
+  clearTimeout(timer); item = i; scene = 'loot'; log = []; say(i.log); draw();
+  if (still || calm) return;
+  // The card spins like a reel before it stops on what you found
+  var reel = ['Sandals', 'Lantern', 'Tooth Necklace', 'Turtle Shell', 'Boxer Gloves', 'Lighter', 'Shovel'], n = 0, img = $('art');
+  $('name').textContent = '';
+  (function next() {
+    if (scene !== 'loot') return;
+    if (n === reel.length) { img.src = i.art; img.dataset.src = i.art; $('name').textContent = i.name; return; }
+    img.src = A + 'Loot/' + reel[n++] + '.png'; timer = setTimeout(next, 70 + n * 16);
+  })();
+}
+function hub(s) { clearTimeout(timer); scene = 'hub'; foe = null; log = []; if (s) say(s); draw(); }
+
+function hurt(n) { var s = Math.min(me.shield, n); me.shield -= s; me.hp = Math.max(1, me.hp - (n - s)); return s ? ' Your shield takes ' + s + '.' : ''; }
+function strike(mult, words) {
+  var d = power() * mult; me.spell = false; foe.hp -= d; say(words + ' You deal ' + d + ' damage.');
+  if (foe.hp > 0 && !foe.poison) foe.poison = true; else if (foe.hp > 0) foe.hp -= 2;
+  if (foe.hp <= 0) { say(foe.boss ? 'The Imp folds. The door behind him swings open.' : 'Pavel falls apart, still in character.'); me.coins += foe.boss ? 20 : 6; }
+}
+var ACT = {
+  flip: function() {
+    if (Math.random() < .5) {
+      foe.streak++; foe.lost = 0; strike(2, 'Heads.');
+      if (foe.hp > 0 && foe.streak === 3) { foe.hp = 0; say('Three in a row. He lets you pass.'); }
+      else if (foe.hp > 0) say('He scowls and loses his turn.');
+    } else {
+      foe.streak = 0; foe.lost++; say('Tails. He deals ' + foe.dmg * 2 + ' damage.' + hurt(foe.dmg * 2));
+      if (foe.lost === 3) { foe.hp = foe.max; foe.lost = 0; say('Three losses. He is back to full health.'); }
+    }
+    draw();
+  },
+  walk: function() { walk(); },
+  door: function() { meet(IMP); },
+  rest: function() { me.hp = Math.min(100, me.hp + 10); log = ['You rest. The stones are almost comfortable.']; draw(); },
+  spell: function() { me.mana--; me.spell = true; log = ['Your hands tingle. The next hit will hurt.']; draw(); },
+  hide: function() { me.mana -= 3; me.hidden = true; log = ['You fade out. Even your own feet look surprised.']; draw(); },
+  bag: function() { log = ['The backpack is not part of this demo. Its items will be small cards.']; draw(); },
+};
+function explore() { clearTimeout(timer); foe = null; scene = 'walk'; step = 0; log = []; draw(); }
+// Step forward: the picture rushes past, then the next one is there
+function walk() {
+  if (walking) return;
+  walking = true; $('screen').classList.add('stepping');
+  setTimeout(function() { walking = false; if (scene !== 'walk') return; if (++step < PATH.length) draw(); else { step = 0; meetSomething(); } }, calm ? 0 : 380);
+}
+function meetSomething() { finds++; [function() { meet(PUNK); }, function() { find(BOOTS); }, function() { find(SANDALS); }, function() { find(BLADE); }][(finds - 1) % 4](); }
+function pull() {
+  $('hint').style.display = 'none';
+  if (scene === 'hub') explore();
+  else if (scene === 'walk') walk();
+  else if (scene === 'intro') sit();
+  else if (scene === 'loot') hub(item.cursed ? 'The blade is yours. Somewhere, a coin lands on its edge.' : item.weaker ? 'You leave the sandals to someone braver.' : 'They fit. That is the worrying part.');
+  else if (foe.hp <= 0) { if (foe.boss) me.depth++; hub(foe.boss ? 'One floor deeper. The air is worse here.' : 'Quiet again.'); }
+  else { foe.streak = 0; strike(1, 'You swing.'); if (foe.hp > 0) say((foe.boss ? 'The Imp' : 'Pavel') + ' hits back for ' + foe.dmg + '.' + hurt(foe.dmg)); draw(); }
+}
+makeLever($('lever'), $('arm'), pull);
+$('leave').addEventListener('click', function() { hub(item.cursed ? 'You leave it humming in the dark.' : item.weaker ? 'Sandals it is. Bold.' : 'You leave the boots. They look disappointed.'); });
+document.querySelector('.view').addEventListener('click', function() { if (scene === 'walk') walk(); });
+document.addEventListener('click', function(e) { var b = e.target.closest('[data-do]'); if (b && !b.disabled) ACT[b.dataset.do](); });
+
+// Screens to jump to while reviewing
+var SHOW = {
+  hub: ['Camp', function() { hub(); }],
+  walk: ['Corridor', explore],
+  introB: ['Doorman appears', function() { meet(IMP); }],
+  fightB: ['Doorman fight', function() { meet(IMP); foe.hp = 12; foe.streak = 1; foe.poison = true; log = ['He scowls and loses his turn.', 'Heads. You deal 18 damage.', 'You sit down across from him.']; sit(); }],
+  intro: ['Feral threat appears', function() { meet(PUNK); }],
+  fight: ['Feral fight', function() { meet(PUNK); sit(); }],
+  loot: ['Better loot', function() { find(BOOTS, true); }],
+  lootW: ['Weaker loot', function() { find(SANDALS, true); }],
+  lootC: ['Cursed loot', function() { find(BLADE, true); }],
+};
+Object.keys(SHOW).forEach(function(k) {
+  var b = document.createElement('button'); b.type = 'button'; b.dataset.on = k; b.textContent = SHOW[k][0];
+  b.addEventListener('click', function() { reset(); SHOW[k][1](); }); document.querySelector('.jump').append(b);
+});
+function fitAll() { document.body.style.zoom = Math.min(1.5, document.documentElement.clientWidth / 1280, innerHeight / 766); }
+addEventListener('resize', fitAll); fitAll();
+reset(); (SHOW[location.hash.slice(1)] || SHOW.hub)[1]();
+</script>
+</body>
+</html>

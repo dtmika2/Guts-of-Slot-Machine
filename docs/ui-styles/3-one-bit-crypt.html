@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>UI style 3: One-Bit Crypt</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Jersey+10&display=swap" />
+<style>
+  /* Black, white and fire. The orange of the campfire means "you can press this". */
+  :root { --w: #fff; --k: #000; --fire: #ff9436; --dither: conic-gradient(#fff 25%, #000 0 50%, #fff 0 75%, #000 0) 0 0 / 8px 8px; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #1b1b1b; color: var(--w); font: 400 27px/1.12 "Jersey 15", monospace; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  img { image-rendering: pixelated; }
+  .screen { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #000; }
+  .screen + .screen { margin-top: 24px; }
+
+  /* Pixel window: stepped corners, no curves anywhere */
+  .win { position: absolute; background: #000; padding: 20px 24px;
+    box-shadow: 0 -4px 0 0 #000, 0 4px 0 0 #000, -4px 0 0 0 #000, 4px 0 0 0 #000,
+      0 -8px 0 0 #fff, 0 8px 0 0 #fff, -8px 0 0 0 #fff, 8px 0 0 0 #fff,
+      4px -4px 0 0 #fff, -4px -4px 0 0 #fff, 4px 4px 0 0 #fff, -4px 4px 0 0 #fff,
+      0 -12px 0 0 #000, 0 12px 0 0 #000, -12px 0 0 0 #000, 12px 0 0 0 #000,
+      8px -8px 0 0 #000, -8px -8px 0 0 #000, 8px 8px 0 0 #000, -8px 8px 0 0 #000; }
+  h2 { font: 400 50px/.86 "Jersey 10", monospace; }
+  .t { background: none; border: 0; padding: 0; color: var(--fire); border-bottom: 4px dotted var(--fire); line-height: .95; }
+  .t:hover { background: var(--fire); color: #000; }
+  :focus-visible { outline: 4px solid var(--fire); outline-offset: 4px; }
+
+  .stage { position: absolute; left: 0; top: 0; width: 1280px; height: 500px; object-fit: cover; object-position: 50% 12%; }
+  .blocks { display: flex; gap: 4px; height: 24px; }
+  .blocks i { flex: 1; background: var(--w); }
+  .blocks i.off { background: var(--dither); opacity: .38; }
+  .enemy { left: 32px; top: 32px; width: 392px; }
+  .enemy .blocks { margin: 12px 0 10px; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; }
+  .place { right: 32px; top: 32px; text-align: right; }
+
+  .cmd { left: 32px; top: 508px; width: 700px; height: 180px; padding: 10px 14px; display: grid; gap: 8px; }
+  .opt { position: relative; text-align: left; background: none; border: 0; padding: 6px 12px 6px 48px; line-height: 1; font-size: 25px; }
+  .opt strong { display: block; font: 400 38px/.9 "Jersey 10", monospace; margin-bottom: 3px; }
+  .opt.on, .opt:hover { background: var(--fire); color: #000; }
+  .cmd:hover .opt.on:not(:hover) { background: none; color: #fff; }
+  .opt.on::before, .opt:hover::before { content: ""; position: absolute; left: 14px; top: 13px; border: 12px solid transparent; border-left: 18px solid #000; border-right: 0; }
+  .cmd:hover .opt.on:not(:hover)::before { display: none; }
+  .me { left: 772px; top: 508px; width: 476px; height: 180px; display: grid; gap: 9px; align-content: center; padding: 10px 24px; }
+  .me .line { display: grid; grid-template-columns: 96px 1fr 98px; gap: 14px; align-items: center; }
+  .me .line span:last-child { text-align: right; white-space: nowrap; }
+  .say { left: 180px; right: 180px; top: 408px; padding: 14px 24px; text-align: center; font-size: 30px; }
+
+  .loot .big { position: absolute; left: 0; top: 0; width: 640px; height: 720px; object-fit: cover; object-position: 40% 50%; }
+  .loot .edge { position: absolute; left: 592px; top: 0; width: 48px; height: 720px; background: linear-gradient(90deg, transparent, #000); }
+  .found { left: 700px; top: 40px; width: 540px; height: 248px; }
+  .found h2 { font-size: 56px; margin: 6px 0 24px; white-space: nowrap; }
+  .found .stat { font: 400 68px/.8 "Jersey 10", monospace; display: flex; gap: 16px; align-items: baseline; }
+  .found .stat span { font: 400 32px/1 "Jersey 15", monospace; }
+  .worn { left: 700px; top: 338px; width: 540px; height: 144px; display: grid; grid-template-columns: 148px 1fr; gap: 20px; align-items: center; padding: 14px 20px; }
+  .worn img { width: 148px; height: 114px; object-fit: cover; }
+  .worn h3 { font: 400 38px/.9 "Jersey 10", monospace; }
+  .loot .cmd { left: 700px; top: 530px; width: 540px; height: 146px; }
+  .loot .opt { padding-top: 13px; } .loot .opt::before { top: 18px !important; }
+
+  .tip { position: absolute; z-index: 9; width: 380px; padding: 18px 22px; background: #fff; color: #000; box-shadow: 0 -8px 0 #fff, 0 8px 0 #fff, -8px 0 0 #fff, 8px 0 0 #fff, 0 0 0 16px #000; }
+  .tip h4 { font: 400 42px/.9 "Jersey 10", monospace; margin-bottom: 6px; }
+  .tip .related { margin-top: 12px; } .tip .t { color: #000; border-color: #000; margin-right: 12px; }
+  .tip .t:hover { background: #000; color: #fff; }
+</style>
+</head>
+<body>
+<section class="screen" id="combat">
+  <img class="stage" src="../../Assets/Boss enemies/Imp casino owner.png" alt="The Imp Casino Owner spreads his hands over a table of chips and cards" />
+  <div class="win enemy">
+    <h2>Imp Casino Owner</h2>
+    <div class="blocks" role="img" aria-label="12 of 32 health" data-n="16" data-on="6"></div>
+    <div class="row"><span>Health 12/32</span><span>Hits for 7</span></div>
+    <div class="row" style="margin-top:7px"><span><button class="t" data-t="poison">Poison</button> −2 a round</span><span><button class="t" data-t="streak">Streak</button> 1/3</span></div>
+  </div>
+  <div class="win place">Depth 7<br />214 coins</div>
+  <div class="win say">Heads! You deal 18 damage. The Imp loses his turn.</div>
+  <div class="win cmd">
+    <button class="opt on"><strong>Flip the coin</strong>50%: double damage and he loses his turn. Or he deals double.</button>
+    <button class="opt"><strong>Attack</strong>Deal 9 damage. Ends your streak, wears your gear.</button>
+  </div>
+  <div class="win me">
+    <div class="line"><button class="t" data-t="health" style="justify-self:start">Health</button><div class="blocks" data-n="20" data-on="12"></div><span>62/100</span></div>
+    <div class="line"><button class="t" data-t="mana" style="justify-self:start">Mana</button><div class="blocks" data-n="10" data-on="6"></div><span>6/10</span></div>
+    <div class="line"><button class="t" data-t="shield" style="justify-self:start">Shield</button><div class="blocks" data-n="13" data-on="5"></div><span>5/13</span></div>
+  </div>
+</section>
+
+<section class="screen loot" id="loot" data-open="dodge 28 32">
+  <img class="big" src="../../Assets/Loot/Cowboy Yeehaa Boots.png" alt="Cowboy boots standing in the dark" />
+  <div class="edge"></div>
+  <div class="win found">
+    <div>You found</div>
+    <h2>Cowboy ‘Yeehaa’ boots</h2>
+    <div class="stat">24% <span><button class="t" data-t="dodge">dodge</button> &nbsp;8% more than now</span></div>
+    <div style="margin-top:20px"><button class="t" data-t="durability">Durability</button> 30/30 &nbsp; <button class="t" data-t="tier">Tier</button> C</div>
+  </div>
+  <div class="win worn">
+    <img src="../../Assets/Loot/Sneakers.png" alt="Sneakers" />
+    <div>You wear<h3>Sneakers</h3>16% <button class="t" data-t="dodge">dodge</button> &nbsp; <button class="t" data-t="durability">Durability</button> 11/25</div>
+  </div>
+  <div class="win cmd">
+    <button class="opt on"><strong>Wear the boots</strong></button>
+    <button class="opt"><strong>Leave them</strong></button>
+  </div>
+</section>
+<script>
+  document.querySelectorAll('.blocks').forEach(function(b) {
+    for (var i = 0; i < +b.dataset.n; i++) { var c = document.createElement('i'); if (i >= +b.dataset.on) c.className = 'off'; b.append(c); }
+  });
+</script>
+<script src="shared.js"></script>
+</body>
+</html>

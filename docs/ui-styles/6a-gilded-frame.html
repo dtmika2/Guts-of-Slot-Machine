@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>UI style 6a: Gilded Frame</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze:wght@400;600&display=swap" />
+<link rel="stylesheet" href="gold.css" />
+<style>
+/* Red and blue appear only where they mean health and mana, and both are dulled */
+  :root { --hp: #a23a30; --mp: #34528f; }
+  .stage { left: 14px; top: 14px; width: 1046px; height: 548px; }
+  .side { left: 1074px; top: 14px; width: 192px; height: 692px; padding: 24px 20px; }
+  .side .lever { margin-top: 84px; }
+  .knob { background: radial-gradient(circle at 36% 30%, #fff, #ecd092 16%, #b88d42 58%, #6b4d1c); border: 1px solid #f0d9a4; box-shadow: 0 0 0 4px var(--k), 0 0 0 5px var(--gold); }
+  .combat .pic img { object-position: 50% 6%; }
+  .combat .pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 72%, rgba(10,9,8,.92) 93%); }
+  .enemy { left: 32px; top: 32px; width: 316px; padding: 18px 22px 16px; background: rgba(10,9,8,.93); z-index: 1; }
+  .enemy h2 { font-size: 31px; }
+  .enemy .meter { margin: 9px 0 3px; }
+  .log { position: absolute; left: 60px; width: 954px; top: 510px; text-align: center; font-size: 22px; z-index: 1; }
+  .strip { left: 76px; top: 588px; width: 922px; height: 104px; padding: 0 84px; display: flex; align-items: center; }
+  .opt { display: flex; gap: 20px; align-items: center; line-height: 1.25; }
+  .orb { position: absolute; top: 580px; width: 120px; height: 120px; border-radius: 50%; background: var(--k); border: 1px solid var(--gold); box-shadow: 0 0 0 4px var(--k), 0 0 0 5px var(--gold-lo), 0 0 0 9px var(--k); overflow: hidden; text-align: center; z-index: 2; }
+  .orb i { position: absolute; left: 0; right: 0; bottom: 0; border-top: 1px solid var(--gold); background: radial-gradient(rgba(0,0,0,.4) 1px, transparent 1.3px) 0 0 / 4px 4px var(--hp); }
+  .orb.mp i { background-color: var(--mp); }
+  .orb b, .orb small { position: relative; display: block; text-shadow: 0 1px 4px #000; }
+  .orb b { font: 600 36px/1 Grenze, serif; margin-top: 31px; } .orb small { font-size: 18px; line-height: 1.1; }
+  .orb.hp { left: 20px; } .orb.mp { left: 934px; }
+  .shield { position: absolute; z-index: 3; left: 124px; top: 572px; width: 36px; height: 42px; padding-bottom: 7px; text-align: center; font: 600 21px/1 Grenze, serif; color: #16120b; background: var(--white); clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%); }
+
+  .reels { position: absolute; inset: 82px 28px 28px; display: grid; grid-template-columns: 1fr 1.25fr .72fr; }
+  .loot h2 { position: absolute; left: 0; right: 0; top: 28px; text-align: center; }
+  .reel { padding: 4px 30px; text-align: center; }
+  .reel + .reel { border-left: 1px solid var(--gold-lo); }
+  .reel .pic { position: relative; inset: auto; height: 250px; margin: 8px 0 14px; border: 1px solid var(--gold-lo); }
+  .reel.new .pic { border-color: var(--gold); }
+  .reel.new img { object-position: 50% 82%; }
+  .reel.diff { padding: 116px 10px 0; } .diff b { display: block; font: 600 58px/1 Grenze, serif; }
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true"><filter id="gold" color-interpolation-filters="sRGB">
+  <feColorMatrix type="saturate" values="0" />
+  <feComponentTransfer><feFuncR type="table" tableValues=".035 .36 .80 .97" /><feFuncG type="table" tableValues=".03 .28 .65 .92" /><feFuncB type="table" tableValues=".025 .15 .38 .78" /></feComponentTransfer>
+</filter></svg>
+<section class="screen combat" id="combat">
+<div class="frame stage"><div class="pic toned"><img src="../../Assets/Boss enemies/Imp casino owner.png" alt="The Imp Casino Owner spreads his hands over a table of chips and cards" /></div></div>
+  <div class="frame enemy">
+    <h2>Imp Casino Owner</h2>
+    <div class="meter"><i style="width:37.5%"></i></div>
+    <div>12 of 32 health, hits for 7</div>
+    <div><button class="t" data-t="poison">Poisoned</button>, loses 2 a round</div>
+    <div><button class="t" data-t="streak">Win streak</button> &nbsp;<span class="moons" role="img" aria-label="1 of 3"><i class="on"></i><i></i><i></i></span></div>
+  </div>
+  <div class="log">Heads. You deal 18 damage. The Imp scowls and loses his turn.</div>
+  <div class="orb hp"><i style="height:62%"></i><b>62</b><small>of 100</small></div>
+  <button class="shield" data-t="shield" aria-label="Shield 5">5</button>
+  <div class="orb mp"><i style="height:60%"></i><b>6</b><small>of 10 mana</small></div>
+  <div class="frame strip"><button class="opt flip"><span class="coin"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2C7 2 3.500 5.500 3.500 10c0 3 1.500 5 3.500 6.200V20h2v-2h1.500v2h3v-2H15v2h2v-3.800c2-1.200 3.500-3.200 3.500-6.200C20.500 5.500 17 2 12 2zM8.500 13a2.200 2.200 0 1 1 0-4.400 2.200 2.200 0 0 1 0 4.400zM15.500 13a2.200 2.200 0 1 1 0-4.400 2.200 2.200 0 0 1 0 4.400z"/></svg></span><span><h3>Flip the coin</h3>50%: you deal double damage and he loses his turn. Otherwise he deals double damage.</span></button></div>
+  <div class="frame side"><div class="wheels"><button class="t" data-t="depth">Depth</button><b><i>0</i><i>0</i><i>7</i></b></div><div class="wheels" style="margin-top:7px">Coins<b><i>2</i><i>1</i><i>4</i></b></div><button class="lever"><span class="track"><span class="rod"></span><span class="collar"></span><span class="knob"></span></span><strong>Attack</strong><span class="what">Deal 9 damage. Ends your streak, wears your gear.</span></button></div>
+</section>
+
+<section class="screen loot" id="loot" data-open="dodge 736 372">
+<div class="frame stage">
+    <h2>The chest pays out</h2>
+    <div class="reels">
+      <div class="reel">You wear<div class="pic toned"><img src="../../Assets/Loot/Sneakers.png" alt="Sneakers" /></div><h3>Sneakers</h3>16% <button class="t" data-t="dodge">dodge</button><br /><button class="t" data-t="durability">Durability</button> 11 of 25</div>
+      <div class="reel new">You found<div class="pic toned"><img src="../../Assets/Loot/Cowboy Yeehaa Boots.png" alt="Cowboy boots" /></div><h3>Cowboy ‘Yeehaa’ boots</h3>24% <button class="t" data-t="dodge">dodge</button><br /><button class="t" data-t="durability">Durability</button> 30 of 30, <button class="t" data-t="tier">tier</button> C</div>
+      <div class="reel diff"><b>+8%</b>better at dodging</div>
+    </div>
+  </div>
+  <div class="orb hp"><i style="height:62%"></i><b>62</b><small>of 100</small></div>
+  <button class="shield" data-t="shield" aria-label="Shield 5">5</button>
+  <div class="orb mp"><i style="height:60%"></i><b>6</b><small>of 10 mana</small></div>
+  <div class="frame strip"><button class="opt leave"><span><h3>Leave them</h3>Keep your sneakers on.</span></button></div>
+  <div class="frame side"><div class="wheels"><button class="t" data-t="depth">Depth</button><b><i>0</i><i>0</i><i>7</i></b></div><div class="wheels" style="margin-top:7px">Coins<b><i>2</i><i>1</i><i>4</i></b></div><button class="lever"><span class="track"><span class="rod"></span><span class="collar"></span><span class="knob"></span></span><strong>Wear the boots</strong><span class="what">Your sneakers are thrown away.</span></button></div>
+</section>
+<script src="shared.js"></script>
+<script>
+  // A click finishes the whole pull
+  document.querySelectorAll('.lever').forEach(function(l) {
+    l.addEventListener('click', function() { l.classList.add('pulled'); setTimeout(function() { l.classList.remove('pulled'); }, 260); });
+  });
+</script>
+</body>
+</html>

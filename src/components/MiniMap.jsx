@@ -37,14 +37,14 @@ function MiniMap({ map }) {
     var ctx = canvasRef.current.getContext('2d');
     var size = MAP_VIEW * MAP_BLOCK;
     var left = map.player[0] - MAP_VIEW / 2, top = map.player[1] - MAP_VIEW / 2;
-    var colors = { path: '#5a4a32', room: '#7a6236', door: '#c9921a' };
-    ctx.fillStyle = '#0b0a08';
+    var colors = { path: '#77602f', room: '#a88847', door: '#f3ebda' };
+    ctx.fillStyle = '#0a0908';
     ctx.fillRect(0, 0, size, size);
     for (var x = 0; x < MAP_VIEW; x++) {
       for (var y = 0; y < MAP_VIEW; y++) {
         var key = (left + x) + ',' + (top + y);
         if (map.seen[key]) {
-          ctx.fillStyle = map.cells[key] ? colors[map.cells[key]] : '#15130f';
+          ctx.fillStyle = map.cells[key] ? colors[map.cells[key]] : '#1c1912';
           ctx.fillRect(x * MAP_BLOCK, y * MAP_BLOCK, MAP_BLOCK, MAP_BLOCK);
         }
         ctx.strokeStyle = 'rgba(255,255,255,0.035)';
@@ -57,7 +57,7 @@ function MiniMap({ map }) {
       ctx.arc((mx - left + 0.5) * MAP_BLOCK, (my - top + 0.5) * MAP_BLOCK, r, 0, Math.PI * 2);
       ctx.fill();
     }
-    map.rooms.forEach(function(r) { mark(r.x, r.y, r.type === 'loot' ? '#ffd35a' : '#cc3333', 4); });
+    map.rooms.forEach(function(r) { mark(r.x, r.y, r.type === 'loot' ? '#ffe6ae' : '#a23a30', 4); });
     mark(map.player[0], map.player[1], '#ffffff', 2.5);
   }, [map]);
 
@@ -67,7 +67,8 @@ function MiniMap({ map }) {
       ref={canvasRef}
       width={MAP_VIEW * MAP_BLOCK}
       height={MAP_VIEW * MAP_BLOCK}
-      style={{ position: 'absolute', top: 12, right: 12, border: '1px solid #3a2e18', borderRadius: 4, opacity: 0.92, zIndex: 15, pointerEvents: 'none' }}
+      role="img"
+      aria-label="Map of the corridors you walked"
     />
   );
 }

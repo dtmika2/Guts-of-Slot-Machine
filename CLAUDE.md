@@ -6,9 +6,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Crypt of Greed** — an endless dungeon crawler web game where every action is a hidden gamble. The full design spec is in `Inside of a Slot Machine.md`.
 
-**Current state:** Implemented and playable. Game logic lives in `src/game/*.js`, UI in `src/components/*.jsx` and `src/App.jsx`, all loaded via plain `<script>` tags from `index.html` (React 18 + Babel Standalone via CDN — no bundler). Serve with `npx serve .` or VS Code Live Server. Live backlog and balance notes are tracked in `Where to pickup from on the next session.txt` and `balancing_guide.md`.
+**Current state:** Implemented and playable. Game logic lives in `src/game/*.js`, UI in `src/components/*.jsx` and `src/App.jsx`, all loaded via plain `<script>` tags from `index.html` (React 18 + Babel Standalone via CDN — no bundler). Serve with `npx serve .` or VS Code Live Server. The live to-do list for look, sound and clarity is `TODO.md`; the rules backlog and balance notes are in `Where to pickup from on the next session.txt` and `balancing_guide.md`.
 
-**Balance numbers** all live in `src/game/balance.js` (`BALANCE`). After changing any of them, or any combat/loot rule, run `node tools/simulate.js --checks` (needs only Node). It plays the real `src/game/*.js` files with bots and compares the result to the target falloff. `simulations/index.html` charts the recorded results from `simulations/data.js`; it does not update by itself.
+**Balance numbers** all live in `src/game/balance.js` (`BALANCE`). After changing any of them, or any combat/loot rule, run `node tools/simulate.js --checks` (needs only Node, takes over 5 minutes; `--runs 300` is a quick check). Runs are seeded, so a refactor that should not change the rules must give identical output. It plays the real `src/game/*.js` files with bots and compares the result to the target falloff. `simulations/index.html` charts the recorded results from `simulations/data.js`; it does not update by itself.
 
 **Simulator traps:**
 - A new file in `src/game/` goes into `index.html`, and into the file list in `tools/simulate.js` if it affects the rules (`minimap.js` is left out on purpose).
@@ -20,10 +20,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Implementation Notes
 
-- **No build tooling**: React 18 + ReactDOM + Babel Standalone via CDN `<script>` tags; game logic in `src/game/*.js`, UI in `src/components/*.jsx`, loaded in dependency order from `index.html`
+- **No build tooling**: React 18 + ReactDOM + Babel Standalone via CDN `<script>` tags; game logic in `src/game/*.js`, UI in `src/components/*.jsx`, loaded in dependency order from `index.html`. All files share one global scope, so two top-level names that match overwrite each other without an error
 - All game state via `useState`/`useReducer` — no localStorage, no backend
 - All randomness via `Math.random()`
-- SVG pixel-art boss portraits in `src/assets/portraits/*.jsx`; explore/rest enemies and items use PNG assets from `Assets/`
+- All enemies, items and scenes use PNG assets from `Assets/`. `EnemyPortraits.jsx` and `src/assets/portraits/` are old and not loaded
 - Players may be on Windows 10: emoji newer than about 2019 (such as the coin) show as an empty box there
 - `src/game/bosses.js` is old design notes and is not loaded; the real logic is in `bossFight.js`
 
@@ -55,7 +55,7 @@ The suggested top-level state (from the GDD):
 
 ```
 action_select → (Explore) → combat OR loot → action_select
-action_select → (Open Door) → boss decision overlay → combat → fountain → action_select (depth+1)
+action_select → (Open Door) → doorman introduction → combat → fountain → action_select (depth+1)
 action_select → (Rest) → ambush check → [combat] → action_select
 ```
 
@@ -69,7 +69,7 @@ action_select → (Rest) → ambush check → [combat] → action_select
 - **Exploration enemies outgrow boss enemies.** The GDD asks for ~30–40% more raw stats, but the tuned numbers give less: about 20% less HP at depth 0, roughly equal at depth 10, 13–17% more HP and damage from depth 20. Boss danger comes from mechanics.
 - **Enemy scaling:** `hp = base * (1 + hpPerDepth*D + hpCurve*D²) * hpMult`, `dmg = (base + dmgPerDepth*D + dmgCurve*D²) * dmgMult`, with separate `BALANCE.door` and `BALANCE.explore` values (`scaleEnemy` in `enemies.js`).
 - **The Thing Behind The Wall** additionally randomizes its scaled HP by ±15% per encounter.
-- **Explore odds:** `getExploreOdds(state)` in `items.js`. 70% base + light source + `lootModifier`, minus cursed luck; a witness takes its 5% evenly from loot and combat. The Explore button shows the result.
+- **Explore odds:** `getExploreOdds(state)` in `items.js`. 70% base + light source + `lootModifier`, minus cursed luck; a witness takes its 5% evenly from loot and combat. The camp shows the result under the lever while Explore is selected.
 - **Durability:** every direct attack on a doorman (`ATTACK`, `opts.wear`) takes 1 durability off all worn gear except the shield; at 0 the item is destroyed. Doorman options and exploration fights never wear gear. Items must be created with `forgeItem`, which sets durability.
 - **Shield:** its points are its durability and never refill. At 0 it is `broken` and gives 1/2/3/4/5 points (by tier) at the start of each fight (`readyShield`).
 - **Dexterity:** starts at 10, every worn item lowers it (`getDexterity`). It sets the hidden compartment odds (`getCompartmentChance`), 35-65%.
@@ -97,11 +97,16 @@ action_select → (Rest) → ambush check → [combat] → action_select
 
 ### UI Structure
 
-- Single screen, no navigation
-- Top: player stat bar (HP, Mana, Shield, Depth)
-- Center: context panel (enemy portrait / chest / fountain / dungeon scene)
-- Bottom: action buttons or combat log + Attack button
-- Decision overlays: full-screen semi-transparent split (50/50 for 2 options), force-covering the screen
+- Style "Crypt Tarot" (`docs/ui-styles/7-crypt-tarot.html`), all CSS in `src/style.css`. Fixed 1280 x 720 stage, scaled to the window.
+- One permanent `Stage` (picture, HP and mana orbs, depth, coins, lever). Each phase only returns a scene object (`campScene`, `fightScene`, ...), so the picture can move between the wide layout and the card. Don't mount a separate screen per phase; that would break the transition. The scene fields are listed at the top of `Stage.jsx`.
+- The camp is alone in `CampScreen.jsx`. Explore / Rest / Open the door sit at the bottom of the lever column and only select; the action's name is repeated right under the lever, and pulling the lever does the selected one (Explore by default, and again after leaving the camp). Spells work on click, the backpack is a button in the picture's bottom left corner.
+- Every decision between equal options goes through `makeChoice` (`Stage.jsx`): camp, chest, found items, fountain, witnesses, and a doorman's offer. The player picks an option (on its card or below the lever; both only set the lever), and pulling the lever does it. In a fight the pick stays from round to round, and clicking the doorman's card again goes back to Attack. The lever starts on something the player can't regret: Take it and go, Decline, Keep the pact, Attack, and for a find that is worse than what is worn, Leave (any other find starts on taking it, the fountain on Drink).
+- The lever is dragged past the middle, never clicked. Keyboard Enter and `element.click()` also pull it (useful in tests). Where there is nothing to decide it is simply the next step.
+- Colours: gold filter = doormen and items, purple = cursed luck, no filter = camp, exploring, feral threats, and a find that is worse than what is worn. Gold text is always clickable. Red and blue only for HP and mana.
+- Every enemy, feral ones too, first fills the wide picture. Doormen wait for the lever, feral threats move on by themselves.
+- Terms: `src/glossary.js` underlines its `words` in any text shown through `<Txt>`; `{id|word}` marks one by hand. New rules need a glossary entry. Wording rule: say what happens, when, and to whom.
+- New pictures whose subject is off-centre need an entry in `FOCUS` (`PictureEffects.jsx`).
+- Text at 17px or more. Damage shown on screen comes from `getAttackDamage` / `getEnemyDamage` in `combat.js`, the same functions the fight uses.
 
 ### Balance Constraint: Boss Survivability
 

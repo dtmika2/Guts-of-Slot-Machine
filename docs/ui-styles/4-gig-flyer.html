@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>UI style 4: Gig Flyer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Pirata+One&family=Special+Elite&family=Alfa+Slab+One&family=Permanent+Marker&display=swap" />
+<style>
+  /* A photocopied flyer on a venue wall: copier white, toner black, one red ink, a yellow marker. */
+  :root { --paper: #ecebe6; --toner: #0a0a0a; --red: #d3131f; --marker: #ffe92e; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #3a3a3a; color: var(--toner); font: 400 20px/1.3 "Special Elite", monospace; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .screen { position: relative; width: 1280px; height: 720px; overflow: hidden; background: var(--paper); }
+  .screen + .screen { margin-top: 24px; }
+  .grain { position: absolute; inset: 0; pointer-events: none; opacity: .3; z-index: 1;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.85' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -11 3.9'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .copy { position: absolute; object-fit: cover; filter: contrast(1.35) brightness(1.08); }
+
+  .t { background: linear-gradient(transparent 12%, var(--marker) 12% 88%, transparent 88%); border: 0; border-bottom: 3px solid currentColor; padding: 0 5px; color: var(--toner); }
+  .t:hover { background: var(--toner); color: var(--marker); }
+  :focus-visible { outline: 4px solid var(--red); outline-offset: 3px; }
+
+  /* Name in cut-out letters */
+  .cut { display: flex; flex-wrap: wrap; align-items: center; }
+  .cut span { display: inline-block; padding: 0 9px; margin-right: 3px; font: 400 74px/86px Anton, sans-serif; background: #fff; color: #000; box-shadow: 3px 4px 0 rgba(0,0,0,.4); }
+  .cut span:nth-child(3n+1) { background: #000; color: #fff; transform: rotate(-4deg); }
+  .cut span:nth-child(4n+2) { font-family: "Alfa Slab One"; font-size: 62px; transform: rotate(3deg) translateY(4px); }
+  .cut span:nth-child(5n+3) { font-family: "Pirata One"; font-size: 88px; background: var(--red); color: #fff; transform: rotate(-2deg) translateY(-5px); }
+  .cut span:nth-child(7n) { transform: rotate(5deg); background: var(--marker); color: #000; }
+
+  .strip { position: absolute; background: #fff; clip-path: polygon(0 6%, 4% 0, 22% 4%, 41% 0, 63% 5%, 82% 1%, 100% 5%, 99% 94%, 86% 100%, 61% 95%, 38% 100%, 17% 96%, 1% 100%); padding: 16px 24px; }
+  .dark { background: var(--toner); color: #fff; }
+
+  .combat .copy { left: 392px; top: -26px; width: 930px; height: 560px; transform: rotate(1.4deg); clip-path: polygon(3% 2%, 30% 0, 100% 0, 100% 97%, 81% 100%, 60% 96%, 39% 100%, 18% 97%, 0 99%, 2% 61%, 0 33%); object-position: 50% 10%; }
+  .combat .cut { position: absolute; left: 26px; top: 28px; width: 470px; row-gap: 6px; transform: rotate(-2.5deg); z-index: 3; }
+  .cut br { display: none; } .brk { flex-basis: 100%; height: 0; }
+  .his { left: 34px; top: 336px; width: 402px; transform: rotate(-1deg); z-index: 2; line-height: 1.5; }
+  .his strong { font: 400 40px/1.1 Anton, sans-serif; }
+  .ink { height: 20px; background: #c6c4bd; margin: 4px 0 9px; } .ink i { display: block; height: 100%; background: var(--red); clip-path: polygon(0 8%, 100% 0, 98% 52%, 100% 100%, 0 92%); }
+  .shout { right: 28px; top: 416px; max-width: 610px; transform: rotate(-1.6deg); font-size: 25px; padding: 17px 30px; z-index: 3; }
+  .place { position: absolute; right: 26px; top: 22px; z-index: 3; background: var(--marker); padding: 8px 18px 6px; font: 400 33px/1.15 Anton, sans-serif; transform: rotate(3deg); text-align: center; }
+  .place small { display: block; font: 400 20px/1.2 "Special Elite", monospace; }
+
+  .ticket { position: absolute; left: 30px; bottom: 22px; width: 400px; height: 158px; background: #fff; border: 4px solid var(--toner); padding: 12px 18px; transform: rotate(.7deg); display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 12px; text-align: center; z-index: 2; }
+  .ticket div + div { border-left: 3px dashed var(--toner); }
+  .ticket b { display: block; font: 400 62px/1.12 Anton, sans-serif; }
+  .ticket div:first-child b { color: var(--red); }
+  .yell { position: absolute; border: 0; text-align: left; color: #fff; padding: 14px 40px 12px 34px; font-size: 20px; line-height: 1.25; transition: transform .12s; z-index: 2; }
+  .yell strong { display: block; font: 400 50px/1.1 Anton, sans-serif; text-transform: uppercase; margin-bottom: 4px; }
+  .yell.r { background: var(--red); clip-path: polygon(3% 0, 100% 5%, 97% 100%, 0 94%); }
+  .yell.k { background: var(--toner); clip-path: polygon(2% 7%, 98% 0, 100% 93%, 0 100%); }
+  .yell:hover { transform: scale(1.04) rotate(-1deg); } .yell:active { transform: scale(.98); }
+  .combat .r { left: 452px; bottom: 18px; width: 436px; height: 168px; }
+  .combat .k { left: 900px; bottom: 18px; width: 356px; height: 168px; }
+
+  .loot .cut { position: absolute; left: 34px; top: 24px; width: 760px; transform: rotate(-1.5deg); z-index: 3; }
+  .loot .main { z-index: 3; position: absolute; left: 420px; top: 112px; width: 460px; height: 440px; background: #fff; padding: 14px; transform: rotate(-2deg); box-shadow: 6px 8px 0 rgba(0,0,0,.35); }
+  .loot .main img { position: static; width: 100%; height: 342px; object-position: 50% 80%; display: block; filter: contrast(1.4) brightness(1.5); }
+  .loot .main h3 { font: 400 37px/1.7 Anton, sans-serif; text-align: center; white-space: nowrap; }
+  .loot .mini { z-index: 2; position: absolute; left: 46px; top: 168px; width: 300px; background: #fff; padding: 10px 10px 14px; transform: rotate(3deg); box-shadow: 4px 6px 0 rgba(0,0,0,.35); text-align: center; line-height: 1.45; }
+  .loot .mini img { position: static; width: 100%; height: 180px; display: block; margin-bottom: 8px; }
+  .loot .mini h3 { font: 400 32px/1.25 Anton, sans-serif; }
+  .tape { position: absolute; width: 120px; height: 32px; background: rgba(225,214,160,.85); z-index: 4; }
+  .burst { position: absolute; left: 818px; top: 92px; width: 254px; height: 254px; z-index: 5; background: var(--red); color: #fff; text-align: center; padding-top: 62px; transform: rotate(9deg);
+    clip-path: polygon(50% 0, 58% 15%, 72% 4%, 74% 20%, 91% 16%, 86% 32%, 100% 38%, 89% 50%, 100% 62%, 86% 68%, 91% 84%, 74% 80%, 72% 96%, 58% 85%, 50% 100%, 42% 85%, 28% 96%, 26% 80%, 9% 84%, 14% 68%, 0 62%, 11% 50%, 0 38%, 14% 32%, 9% 16%, 26% 20%, 28% 4%, 42% 15%); }
+  .burst b { display: block; font: 400 78px/1 Anton, sans-serif; } .burst span { font-size: 23px; }
+  .note { position: absolute; left: 908px; top: 350px; width: 340px; z-index: 3; font: 400 25px/1.3 "Permanent Marker", cursive; transform: rotate(-2deg); }
+  .loot .r { left: 46px; bottom: 26px; width: 470px; height: 104px; text-align: center; padding: 18px 20px; }
+  .loot .k { left: 536px; bottom: 26px; width: 350px; height: 104px; text-align: center; padding: 18px 20px; }
+
+  .tip { position: absolute; z-index: 9; width: 330px; padding: 20px 22px; background: var(--marker); border: 4px solid var(--toner); transform: rotate(-1deg); box-shadow: 6px 8px 0 rgba(0,0,0,.45); }
+  .tip h4 { font: 400 34px/1.1 Anton, sans-serif; margin-bottom: 7px; }
+  .tip .related { margin-top: 11px; } .tip .t { background: none; margin-right: 10px; padding: 0; } .tip .t:hover { background: var(--toner); }
+</style>
+</head>
+<body>
+<section class="screen combat" id="combat">
+  <img class="copy" src="../../Assets/Boss enemies/Imp casino owner.png" alt="The Imp Casino Owner spreads his hands over a table of chips and cards" />
+  <h2 class="cut" data-cut="Imp Casino Owner" aria-label="Imp Casino Owner"></h2>
+  <div class="strip his">
+    <strong>12 of 32 health</strong>
+    <div class="ink"><i style="width:37.5%"></i></div>
+    Hits you for 7 damage<br />
+    <button class="t" data-t="poison">Poisoned</button> loses 2 every round<br />
+    <button class="t" data-t="streak">Win streak</button> 1 of 3
+  </div>
+  <div class="place">Depth 7<small>214 coins</small></div>
+  <div class="strip dark shout">Heads. You deal 18 damage. The Imp scowls and loses his turn.</div>
+  <div class="ticket">
+    <div><b>62</b><button class="t" data-t="health">Health</button><br />of 100</div>
+    <div><b>6</b><button class="t" data-t="mana">Mana</button><br />of 10</div>
+    <div><b>5</b><button class="t" data-t="shield">Shield</button><br />of 13</div>
+  </div>
+  <button class="yell r"><strong>Flip the coin</strong>50%: you deal double damage, he loses his turn. Otherwise he deals double.</button>
+  <button class="yell k"><strong>Attack</strong>Deal 9 damage. Ends your streak, wears your gear down.</button>
+  <div class="grain"></div>
+</section>
+
+<section class="screen loot" id="loot" data-open="dodge 912 446">
+  <h2 class="cut" data-cut="Fresh loot" aria-label="Fresh loot"></h2>
+  <div class="mini">
+    <img class="copy" src="../../Assets/Loot/Sneakers.png" alt="Sneakers" />
+    You wear<h3>Sneakers</h3>16% <button class="t" data-t="dodge">dodge</button><br /><button class="t" data-t="durability">Durability</button> 11 of 25
+  </div>
+  <div class="tape" style="left:136px;top:150px;transform:rotate(-4deg)"></div>
+  <div class="main"><img class="copy" src="../../Assets/Loot/Cowboy Yeehaa Boots.png" alt="Cowboy boots" /><h3>Cowboy ‘Yeehaa’ boots</h3></div>
+  <div class="tape" style="left:470px;top:104px;transform:rotate(-14deg)"></div>
+  <div class="burst"><b>24%</b><span>dodge, up 8%</span></div>
+  <div class="note">Brand new! Good for 30 attacks on doormen.</div>
+  <button class="yell r"><strong>Wear the boots</strong></button>
+  <button class="yell k"><strong>Leave them</strong></button>
+  <div class="grain"></div>
+</section>
+<script>
+  document.querySelectorAll('[data-cut]').forEach(function(h) {
+    h.dataset.cut.split(' ').forEach(function(word, i, all) {
+      word.split('').forEach(function(c) { var s = document.createElement('span'); s.textContent = c; h.append(s); });
+      if (i < all.length - 1) { var b = document.createElement('div'); b.className = 'brk'; if (h.closest('.loot')) b.style.cssText = 'flex-basis:22px'; h.append(b); }
+    });
+  });
+</script>
+<script src="shared.js"></script>
+</body>
+</html>
