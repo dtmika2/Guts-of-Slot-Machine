@@ -107,7 +107,7 @@ action_select → (Rest) → ambush check → [combat] → action_select
 - Terms: `src/glossary.js` underlines its `words` in any text shown through `<Txt>`; `{id|word}` marks one by hand. New rules need a glossary entry. Wording rule: say what happens, when, and to whom.
 - New pictures whose subject is off-centre need an entry in `FOCUS` (`PictureEffects.jsx`).
 - `requestAnimationFrame` can pass a time slightly before `performance.now()` at the start of an animation; clamp progress to 0.
-- Text at 17px or more. Damage shown on screen comes from `getAttackDamage` / `getEnemyDamage` in `combat.js`, the same functions the fight uses.
+- Text at 17px or more; only the fight log is 16px, on purpose. Damage shown on screen comes from `getAttackDamage` / `getEnemyDamage` in `combat.js`, the same functions the fight uses.
 
 ### Balance Constraint: Boss Survivability
 

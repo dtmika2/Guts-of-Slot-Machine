@@ -147,8 +147,8 @@ h3 { font: 600 25px/1.15 Grenze, Georgia, serif; }
 .fight .sky, .loot .sky { opacity: 1; }
 .log, .right, .under, .status { background: var(--k); box-shadow: 0 0 0 8px var(--k); }
 .status:empty { display: none; }
-.log { position: absolute; left: 34px; top: 38px; width: 254px; max-height: 520px; overflow-y: auto; line-height: 1.32; scrollbar-width: thin; scrollbar-color: var(--gold-lo) transparent; }
-.log h4 { font: 600 20px/1.2 Grenze, Georgia, serif; margin-bottom: 5px; }
+.log { position: absolute; left: 34px; top: 38px; width: 254px; max-height: 520px; overflow-y: auto; font-size: 16px; line-height: 1.32; scrollbar-width: thin; scrollbar-color: var(--gold-lo) transparent; }
+.log h4 { font: 600 17px/1.2 Grenze, Georgia, serif; margin-bottom: 5px; }
 .log p + p { margin-top: 7px; }
 .log section + section { margin-top: 12px; padding-top: 11px; border-top: 1px solid #3a3222; color: var(--dim); }
 .log section + section .t { color: inherit; }

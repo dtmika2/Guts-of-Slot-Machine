@@ -122,5 +122,5 @@ Every action gets a sound.
 
 
 
-slightly smaller texts in the fight description window
+slightly smaller texts in the fight description window - done (the log on the left)
 short into animation on first game open - about 20 sec as a slide show
