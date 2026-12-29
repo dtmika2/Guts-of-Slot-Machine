@@ -3,7 +3,7 @@
 Written 29 December 2026. The rules backlog is in `Where to pickup from on the next session.txt`.
 Lines marked *(note)* are additions from looking at the current code. David's original text is at the bottom.
 
-**Status:** parts 1 and 2 are done, except two doorman pictures. Next is part 3 (mini-map), then part 4 (sound, effects, animations).
+**Status:** parts 1, 2 and 3 are done, except two doorman pictures. Next is part 4 (sound, effects, animations).
 
 **Suggested order:** 1 → 2 → 3 → 4. The chosen UI style decides how tooltips, the mini-map frame and hit effects look.
 
@@ -60,13 +60,13 @@ Rule: a player who has never seen the game must know **what happens, when, and t
 
 ## 3. Mini-map with more love
 
-- [ ] Animate the walk tile by tile **while the corridor image fades**
-- [ ] Add lighting and shadows
-- [ ] More inspired tiles: floors, walls, doors, rooms
-- [ ] Reflect the current depth
+- [x] Animate the walk tile by tile **while the corridor image fades**
+- [x] Add lighting and shadows
+- [x] More inspired tiles: floors, walls, doors, rooms
+- [x] Reflect the current depth: a new look every 5 depths
 
-*(note)* The map now jumps to the end of each corridor and uses flat coloured squares. It is only decoration and must stay that way.
-*(note)* Idea: a worn light source (Matches to Lighting Orb) could make the light circle bigger.
+*(note, before the update)* The map now jumps to the end of each corridor and uses flat coloured squares. It is only decoration and must stay that way.
+*(note)* Idea: a worn light source (Matches to Lighting Orb) could make the light circle bigger. Done.
 
 ## 4. Sound and small visual effects
 
@@ -102,7 +102,7 @@ Every action gets a sound.
 
 ## Questions for David
 
-1. **Mini-map and depth:** show the depth number on the map, change its look the deeper you go, or both?
+1. **Mini-map and depth:** show the depth number on the map, change its look the deeper you go, or both? (Built as a changing look for now, because the depth counter is right next to it.)
 2. **Tooltips:** click only, or also a short preview on hover? (Built as click only for now.)
 
 ---
@@ -118,3 +118,9 @@ Every action gets a sound.
 > SFX - give all actions synthetic SFX, also give SFX to moment like - enemy reveal, dirnking fountain, attacking, getting damaged, walking across the hallway, meeting a hidden npc etc. In this pass, also introduce a slight, small VFX, like blood splatter on attack etc.
 >
 > animation on door to boss transition, anticipation animation on opening the hidden compartment, fountain drinking.
+
+
+
+
+slightly smaller texts in the fight description window
+short into animation on first game open - about 20 sec as a slide show

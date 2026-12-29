@@ -15,7 +15,7 @@ function App() {
   var bagOpen = _bag[0], met = _met[0], step = _step[0];
 
   useMusic(phase, state.depth);
-  var map = useMiniMap(state);
+  var map = useMiniMap(state, step);
   var reel = useLootReel(state);
 
   // ─── Things that move on by themselves ───

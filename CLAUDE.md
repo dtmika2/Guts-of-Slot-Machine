@@ -76,7 +76,7 @@ action_select → (Rest) → ambush check → [combat] → action_select
 - **Cursed luck items:** 5% of finds, 15% if the same item is worn. Stats of the tier above (tier E above D), and each one worn adds 1% to all odds against the player. Every new random roll must go through `oddsFor` / `oddsAgainst`. They are never auto-equipped.
 - **Loot tiers** reach their best odds at depth 20.
 - **Peaceful door exits** go through `_passDoorPeacefully`, so they give the same max HP, coins and fountain as a kill.
-- **Mini-map** (`minimap.js`, `MiniMap.jsx`) is cosmetic and lives outside the reducer.
+- **Mini-map** (`minimap.js`, `MiniMap.jsx`) is cosmetic and lives outside the reducer. `minimap.js` adds a whole corridor or room to `trail` at once, and `MiniMap` walks along it; `seen` stores from which trail position a tile is visible, so nothing ahead shows early. The next two stretches (`legs`) are dug before they are walked and their end stays dark, so the way on never shows a wall. On the first corridor screen the player stands still; the first pull is the first move. A room's mark waits until the picture reveals it (`shows`, timed to `EFFECTS` in `PictureEffects.jsx`). The look changes every 5 depths (`MAP_LOOKS`). Without a light source it is black and white and its outer quarter is black; what each light source adds is in `MAP_LAMPS`, in steps that grow with the tier (small even steps looked the same on screen). The player's helmet shows the best tier carried (`_mapHelmet`).
 - **Player max HP per depth crossing (boss kill):** diminishing step, not flat — `step = max(1, 5 - floor(newDepth / 5))`; `newMaxHp = prevMaxHp + step`. Keeps late-game HP from snowballing past boss damage (`_advanceDepth` in `combat.js`).
 - **Fountain heal %** decreases with depth: `max(0.12, 0.20 - 0.02 * floor(depth / 5))` of max HP, instead of a flat 20% (`FOUNTAIN_DRINK` in `state.js`).
 - **Talisman:** converts damage dealt into mana — +1 mana every `manaPerDamage` points of damage dealt while equipped, tracked via `player.talismanProgress`.
@@ -106,6 +106,7 @@ action_select → (Rest) → ambush check → [combat] → action_select
 - Every enemy, feral ones too, first fills the wide picture. Doormen wait for the lever, feral threats move on by themselves.
 - Terms: `src/glossary.js` underlines its `words` in any text shown through `<Txt>`; `{id|word}` marks one by hand. New rules need a glossary entry. Wording rule: say what happens, when, and to whom.
 - New pictures whose subject is off-centre need an entry in `FOCUS` (`PictureEffects.jsx`).
+- `requestAnimationFrame` can pass a time slightly before `performance.now()` at the start of an animation; clamp progress to 0.
 - Text at 17px or more. Damage shown on screen comes from `getAttackDamage` / `getEnemyDamage` in `combat.js`, the same functions the fight uses.
 
 ### Balance Constraint: Boss Survivability

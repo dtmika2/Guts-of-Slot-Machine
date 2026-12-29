@@ -41,7 +41,7 @@ function Stage({ scene, state, map }) {
 
       {scene.plate && <div id="plate" className={'frame plate zone' + (focus.plate === 'right' && !scene.inside && !scene.map ? ' on-right' : '')} key={'plate' + scene.key}>{scene.plate}</div>}
       {scene.inside}
-      {scene.map && <div className="frame map zone"><MiniMap map={map} /></div>}
+      {scene.map && <div className="frame map zone"><MiniMap map={map} equipment={state.player.equipment} depth={state.depth} /></div>}
       {scene.cap && <div id="caption" className="cap zone" aria-live="polite">{scene.cap}</div>}
       {scene.strip && <div id="strip" className="frame strip zone">{scene.strip}</div>}
 
