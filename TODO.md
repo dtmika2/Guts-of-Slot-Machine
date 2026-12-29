@@ -105,7 +105,7 @@ Every action gets a sound.
 - [x] New shield icon above the HP orb
 - [x] Clearer descriptions of what the doormen offer
 - [x] The item in "You have" can be clicked to see its stats
-- [x] The lever has its own sound: clicks, a heavy clunk that rings, and the spring
+- [x] The lever has its own sound: clicks, a heavy clunk, and the spring
 - [x] Resting dips to black
 - [x] Toll Collector: every payment is a random 10-40% of max mana, so the third one can be too much
 - [x] Durability 35% lower, and a card that breaks when an item breaks in a fight
@@ -113,6 +113,8 @@ Every action gets a sound.
 - [x] In the chest, an item worse than yours is black and white
 - [x] What an enemy can inflict on you stays on the right for the whole fight
 - [x] Options and Menu next to the lever
+- [x] Options are icons only, and a volume's scale opens on hover or click
+- [x] Zoom out on the mini-map to see everything you have revealed
 - [x] Chest coins arrive when you leave the chest, and the trap destroys at least half of them
 - [x] *(decided 30 December 2026)* The game stays this hard. A sensible player now reaches depth 10 in 41% of runs instead of 47%, almost only because of the lower durability
 

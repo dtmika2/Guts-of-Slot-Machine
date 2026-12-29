@@ -26,9 +26,9 @@ function setSound(change) {
 
 var SOUNDS = {
   // The machine
-  // The lever is the voice of the machine: clicks on the way down, a heavy clunk with a ringing fifth, and the spring
+  // The lever is the voice of the machine: clicks on the way down, a heavy clunk, and the spring. Nothing in it rings, it is heard all the time
   ratchet: [['band', 2700, 1900, .02, .5], ['square', 330, 240, .02, .1]],
-  lever:   [['low', 1100, 80, .18, 1.1], ['square', 98, 44, .15, .28], ['band', 2300, 900, .04, .5, .045], ['triangle', 392, 392, .34, .24, .05], ['triangle', 587, 587, .42, .19, .05], ['triangle', 1109, 1100, .26, .08, .05]],
+  lever:   [['low', 1100, 80, .18, 1.1], ['square', 98, 44, .15, .28], ['band', 2300, 900, .04, .5, .045]],
   leverBack: [['band', 700, 2300, .2, .25, 0, .1], ['low', 800, 250, .05, .5, .2]],
   pick:    [['band', 2100, 1700, .025, .75], ['square', 420, 380, .03, .13]],
   page:    [['high', 2600, 4200, .06, .25]],

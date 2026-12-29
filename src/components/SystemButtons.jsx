@@ -1,4 +1,4 @@
-// Depends on: React + ReactDOM (global UMD), sound.js (soundSettings, setSound, playSound), stats.js, Terms.jsx (Txt), Stage.jsx (Icon)
+// Depends on: React + ReactDOM (global UMD), sound.js (soundSettings, setSound, playSound), stats.js, witnesses.js, Terms.jsx (Txt), Stage.jsx (Icon)
 // The two buttons next to the lever. Options: volumes and full screen. Menu: stats, highscore, the intro and basic info.
 // Everything that makes a sound must follow soundSettings / useSoundSettings.
 
@@ -15,33 +15,53 @@ document.addEventListener('keydown', function(e) { if (e.key === 'm' || e.key ==
 
 // ─── Options ────────────────────────────────────────────────────────────────
 
-function Volume({ label, name, settings }) {
+// Only an icon. Its scale appears next to it while the pointer is on it, and stays after a click.
+function Volume({ label, name, icon, settings, shown, onShow, onPin }) {
   function set(e) { setSound({ [name]: +e.target.value / 100, muted: false }); }
   function sample() { if (name === 'effects') playSound('coin'); }
   return (
-    <label>{label}
-      <input type="range" id={'volume-' + name} min="0" max="100" step="5" value={Math.round(settings[name] * 100)} onChange={set} onPointerUp={sample} onKeyUp={sample} />
-    </label>
+    <div className="volume" onPointerEnter={onShow}>
+      <button type="button" id={'btn-' + name} className={settings.muted || !settings[name] ? 'off' : ''} title={label} aria-label={label} aria-expanded={shown} onClick={onPin}><Icon name={icon} /></button>
+      {shown && <label className="scale">{label}
+        <input type="range" id={'volume-' + name} min="0" max="100" step="5" value={Math.round(settings[name] * 100)} onChange={set} onPointerUp={sample} onKeyUp={sample} />
+      </label>}
+    </div>
   );
 }
 
-function Options() {
-  var settings = useSoundSettings();
+function FullscreenButton({ onPointerEnter }) {
   var _full = React.useState(!!document.fullscreenElement), full = _full[0];
   React.useEffect(function() {
     function onChange() { _full[1](!!document.fullscreenElement); } // also when the player leaves with Escape
     document.addEventListener('fullscreenchange', onChange);
     return function() { document.removeEventListener('fullscreenchange', onChange); };
   }, []);
-  function toggleFull() {
+  function toggle() {
     (full ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(function() {});
   }
+  if (!document.fullscreenEnabled) return null;
+  var label = full ? 'Leave full screen' : 'Full screen';
+  return <button type="button" id="btn-fullscreen" title={label} aria-label={label} onClick={toggle} onPointerEnter={onPointerEnter}><Icon name={full ? 'shrink' : 'grow'} /></button>;
+}
+
+// fullscreen: left out in the intro, which has that button outside
+function Options({ fullscreen }) {
+  var settings = useSoundSettings();
+  var _shown = React.useState(null), shown = _shown[0], _pin = React.useState(null), pinned = _pin[0];
+  function hide() { _shown[1](null); _pin[1](null); }
+  function volume(label, name, icon) {
+    return <Volume label={label} name={name} icon={icon} settings={settings} shown={shown === name}
+      onShow={function() { if (shown !== name) { _shown[1](name); _pin[1](null); } }}
+      onPin={function() { _shown[1](pinned === name ? null : name); _pin[1](pinned === name ? null : name); }} />;
+  }
+  // e.buttons: the pointer may leave the window while it drags the scale
   return (
-    <div id="options" className="popup" role="dialog" aria-label="Options">
-      <Volume label="SFX" name="effects" settings={settings} />
-      <Volume label="Music" name="music" settings={settings} />
-      <button type="button" id="btn-mute" aria-pressed={settings.muted} title="M" onClick={function() { setSound({ muted: !settings.muted }); }}>{settings.muted ? 'Turn sound on' : 'Mute everything'}</button>
-      {document.fullscreenEnabled && <button type="button" id="btn-fullscreen" onClick={toggleFull}>{full ? 'Leave full screen' : 'Full screen'}</button>}
+    <div id="options" className="popup icons" role="dialog" aria-label="Options" onPointerLeave={function(e) { if (!pinned && !e.buttons) hide(); }}>
+      {volume('SFX', 'effects', 'sound')}
+      {volume('Music', 'music', 'note')}
+      <button type="button" id="btn-mute" className={settings.muted ? 'on' : ''} aria-pressed={settings.muted} title={settings.muted ? 'Turn sound on (M)' : 'Mute everything (M)'} aria-label="Mute everything"
+        onClick={function() { setSound({ muted: !settings.muted }); }} onPointerEnter={hide}><Icon name="muted" /></button>
+      {fullscreen && <FullscreenButton onPointerEnter={hide} />}
     </div>
   );
 }
@@ -53,8 +73,10 @@ function StatsPage() {
     <table className="numbers">
       <thead><tr><td /><th>This run</th><th>All runs</th></tr></thead>
       <tbody>{STATS.map(function(s) {
-        var best = s[0] === 'depth' || s[0] === 'coins';
-        return <tr key={s[0]}><th>{s[1]}</th><td>{s[0] === 'deaths' ? '' : runStats[s[0]]}</td><td>{(best ? 'best ' : '') + records.all[s[0]]}</td></tr>;
+        var best = s[0] === 'depth' || s[0] === 'coins', of = s[0] === 'met' ? '/' + WITNESSES.length : '';
+        // Nobody knows about the witnesses before the first one shows up
+        if ((s[0] === 'witnesses' || s[0] === 'met') && !records.all.witnesses) return <tr key={s[0]}><th>?</th><td /><td /></tr>;
+        return <tr key={s[0]}><th>{s[1]}</th><td>{s[0] === 'deaths' ? '' : runStats[s[0]] + of}</td><td>{(best ? 'best ' : '') + records.all[s[0]] + of}</td></tr>;
       })}</tbody>
     </table>
   );
@@ -95,7 +117,7 @@ var MENU_PAGES = {
 };
 
 // ─── The buttons ────────────────────────────────────────────────────────────
-// menu: left out in the intro, which only needs the options
+// menu: left out in the intro, which has the full screen button there instead
 
 function SystemButtons({ menu }) {
   var ref = React.useRef(null), pageRef = React.useRef(null);
@@ -121,7 +143,8 @@ function SystemButtons({ menu }) {
     <div className={'system' + (open ? ' open' : '')} ref={ref}>
       <button type="button" id="btn-options" title="Options" aria-label="Options" aria-expanded={open === 'options'} onClick={function() { show('options'); }}><Icon name="gear" /></button>
       {menu && <button type="button" id="btn-menu" title="Menu" aria-label="Menu" aria-expanded={open === 'menu'} onClick={function() { show('menu'); }}><Icon name="menu" /></button>}
-      {open === 'options' && <Options />}
+      {!menu && <FullscreenButton />}
+      {open === 'options' && <Options fullscreen={menu} />}
       {open === 'menu' && (
         <div id="menu" className="popup" role="dialog" aria-label="Menu">
           <button type="button" id="btn-stats" onClick={function() { show('stats'); }}>{MENU_PAGES.stats.button}</button>

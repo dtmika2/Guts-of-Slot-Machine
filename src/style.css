@@ -76,6 +76,9 @@ h3 { font: 600 25px/1.15 Grenze, Georgia, serif; }
 .plate .moons { margin-left: 8px; }
 .map { left: 890px; top: 32px; width: 152px; height: 152px; }
 .map canvas { position: absolute; inset: 11px; width: 130px; height: 130px; image-rendering: pixelated; }
+#btn-zoom { position: absolute; right: 11px; bottom: 11px; width: 28px; height: 28px; padding: 5px; }
+#btn-zoom svg { display: block; width: 18px; height: 18px; fill: var(--gold); filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 2px #000); }
+#btn-zoom:hover svg { fill: #fff; }
 .inside { left: 834px; top: 32px; width: 208px; height: 262px; }
 .inside .pic { bottom: 46px; border-bottom: 1px solid var(--gold); }
 .inside h3 { position: absolute; left: 8px; right: 8px; bottom: 11px; text-align: center; font-size: 21px; white-space: nowrap; }
@@ -240,13 +243,27 @@ h3 { font: 600 25px/1.15 Grenze, Georgia, serif; }
 .system #btn-menu { padding: 3px; }
 .system #btn-menu svg { width: 30px; height: 30px; }
 .system button:hover svg { fill: #fff; }
-/* Their windows look like an explanation */
-.popup { position: absolute; z-index: 9; right: calc(100% + 26px); top: -8px; width: 250px; padding: 15px 18px; background: var(--white); color: #16120b; border: 1px solid var(--k); box-shadow: 0 0 0 1px var(--gold), 0 12px 34px #000; pointer-events: auto; }
-.popup label { display: grid; grid-template-columns: 66px 1fr; align-items: center; gap: 10px; font-weight: 600; height: 32px; }
-.popup input { width: 100%; accent-color: #624708; cursor: pointer; }
-.system .popup button { width: 100%; height: 36px; padding: 0; text-align: center; font-weight: 600; border: 1px solid #624708; color: #624708; }
-.system .popup button:hover { background: #624708; color: #fff; }
+/* Their windows are dark like the frames, not like an explanation */
+.popup { position: absolute; z-index: 9; right: calc(100% + 26px); top: -8px; width: 250px; padding: 15px 18px; background: var(--k); color: var(--white); border: 1px solid var(--gold); box-shadow: 0 8px 24px #000; pointer-events: auto; }
+.system .popup button { width: 100%; height: 36px; padding: 0; text-align: center; font-weight: 600; border: 1px solid #624708; color: var(--gold); }
+.system .popup button:hover { border-color: var(--gold); color: #fff; }
 .popup > * + button { margin-top: 8px; }
+/* Options: a column of icons. The scale opens on the side away from the lever, in the intro to the right. */
+.popup.icons { width: auto; padding: 6px; }
+.system .popup.icons button { display: block; width: 40px; height: 40px; margin: 0; padding: 7px; border: 0; }
+.system .popup.icons button[aria-expanded="true"] svg { fill: #fff; }
+.system .popup.icons button.on { background: var(--gold); }
+.system .popup.icons button.on svg { fill: var(--k); }
+.popup .off svg { opacity: .45; }
+.volume { position: relative; }
+.scale { position: absolute; right: calc(100% + 6px); top: -1px; display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 16px; font-weight: 600; background: var(--k); border: 1px solid var(--gold); }
+/* A ball on a thin line, like the ball of the lever */
+.scale input { appearance: none; -webkit-appearance: none; width: 150px; height: 30px; margin: 0; cursor: pointer; background: linear-gradient(var(--gold), var(--gold)) center / 100% 1px no-repeat; }
+.scale input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--gold); }
+.scale input::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--gold); }
+.scale input:hover::-webkit-slider-thumb { background: #fff; }
+.scale input:hover::-moz-range-thumb { background: #fff; }
+.popup :focus-visible { outline: 1px solid var(--white); outline-offset: 1px; }
 /* A page of the menu */
 .veil { position: absolute; z-index: 8; inset: 0; background: rgba(0, 0, 0, .72); }
 .page-frame { left: 180px; top: 38px; width: 716px; height: 644px; padding: 32px 46px; }
@@ -258,7 +275,7 @@ h3 { font: 600 25px/1.15 Grenze, Georgia, serif; }
 .numbers thead th { color: var(--dim); font-size: 18px; text-align: right; }
 .numbers td { font-weight: 600; text-align: right; }
 .numbers td, .numbers thead th { padding-left: 14px; }
-.numbers tbody tr > * { padding-top: 5px; padding-bottom: 5px; border-top: 1px solid #3a3222; }
+.numbers tbody tr > * { padding-top: 3px; padding-bottom: 3px; border-top: 1px solid #3a3222; }
 .ranks tbody tr > * { padding-top: 11px; padding-bottom: 11px; }
 .ranks tr.last > * { background: #2c2415; }
 .ranks tr > :first-child { padding-left: 8px; }
@@ -266,8 +283,10 @@ h3 { font: 600 25px/1.15 Grenze, Georgia, serif; }
 #btn-close-page { position: absolute; right: 46px; top: 32px; font: 600 22px/1.4 Grenze, Georgia, serif; color: var(--gold); }
 #btn-close-page:hover { color: #fff; }
 #intro .popup { right: auto; left: 0; top: auto; bottom: 46px; }
+#intro .scale { right: auto; left: calc(100% + 6px); }
 #intro .system { left: 24px; right: auto; top: auto; bottom: 20px; gap: 8px; }
 #intro .system svg { filter: drop-shadow(0 0 3px #000); }
+#intro .popup svg { filter: none; }
 .wheels { display: flex; justify-content: space-between; align-items: center; font-size: 19px; }
 .wheels + .wheels { margin-top: 7px; }
 .wheels b { display: flex; gap: 3px; }
