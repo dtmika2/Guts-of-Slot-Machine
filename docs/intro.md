@@ -24,6 +24,6 @@ The story lines at the bottom are the `lines` of `INTRO_SHOTS`, together with th
 The voice also reads the title, but that part is left out: the title gets a drum, made in code.
 `Background.aac` lies under everything. It is very quiet by itself, `INTRO_MUSIC_LOUD` raises it.
 
-Browsers block sound until the first click, so the intro starts with the button "Insert a coin".
+Browsers block sound until the first click, so the intro starts with a coin that has to go into a slot (`src/coin.js`, drawn like the lever). Drag it, or just click.
 
 The new pictures are reduced to 64 or 256 colours to load faster (11 MB instead of 33). The originals are not in the repository.

@@ -21,7 +21,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Implementation Notes
 
 - **No build tooling**: React 18 + ReactDOM + Babel Standalone via CDN `<script>` tags; game logic in `src/game/*.js`, UI in `src/components/*.jsx`, loaded in dependency order from `index.html`. All files share one global scope, so two top-level names that match overwrite each other without an error
-- All game state via `useState`/`useReducer` — no backend. `localStorage` holds one thing only: `intro-seen`, so the intro (`Intro.jsx`) plays once. `?intro` in the address plays it again
+- All game state via `useState`/`useReducer` — no backend. `localStorage` holds two things only: `muted`, and `intro-seen`, so the intro (`Intro.jsx`) plays once. `?intro` in the address plays it again
+- Everything that makes a sound must follow the mute button (`soundMuted` / `useMuted` in `SystemButtons.jsx`)
 - All randomness via `Math.random()`
 - All enemies, items and scenes use PNG assets from `Assets/`. `EnemyPortraits.jsx` and `src/assets/portraits/` are old and not loaded
 - When reducing a picture to a small palette, give strong colours their own share of it. A normal reduction to 64 colours silently turned the red in the intro pictures gray, and the average difference did not show it
@@ -108,7 +109,7 @@ action_select → (Rest) → ambush check → [combat] → action_select
 - Terms: `src/glossary.js` underlines its `words` in any text shown through `<Txt>`; `{id|word}` marks one by hand. New rules need a glossary entry. Wording rule: say what happens, when, and to whom.
 - New pictures whose subject is off-centre need an entry in `FOCUS` (`PictureEffects.jsx`).
 - `requestAnimationFrame` can pass a time slightly before `performance.now()` at the start of an animation; clamp progress to 0.
-- **Intro** (`Intro.jsx`, storyboard in `docs/intro.md`): pictures, timing, story lines and voice all sit in `INTRO_SHOTS`. A line stores its start and end in `Voice.mp3`, so nothing has to be cut or encoded again. It opens with a button because browsers block all sound before the first click.
+- **Intro** (`Intro.jsx`, storyboard in `docs/intro.md`): pictures, timing, story lines and voice all sit in `INTRO_SHOTS`. A line stores its start and end in `Voice.mp3`, so nothing has to be cut or encoded again. It opens with a coin to insert (`src/coin.js`) because browsers block all sound before the first click.
 - Animations in the game itself stay subtle and oldschool. The intro is the only place that may be intense, but keep its flashes below .35 and at least half a second apart.
 - Text at 17px or more; only the fight log is 16px, on purpose. Damage shown on screen comes from `getAttackDamage` / `getEnemyDamage` in `combat.js`, the same functions the fight uses.
 

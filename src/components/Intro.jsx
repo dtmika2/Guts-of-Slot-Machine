@@ -1,4 +1,4 @@
-// Depends on: React (global UMD), Stage.jsx (useStageFit), PictureEffects.jsx (CALM, preload)
+// Depends on: React (global UMD), Stage.jsx (useStageFit), SystemButtons.jsx, coin.js, PictureEffects.jsx (CALM, preload)
 // The slide show before the very first game. Story and storyboard: docs/intro.md
 // It plays once per browser. Add ?intro to the address to see it again.
 
@@ -55,7 +55,7 @@ var INTRO_READY = Math.min(8, INTRO_SHOTS.length); // starts when this many pict
 function introArt(shot) { return 'Assets/Intro/' + shot.art + '.png'; }
 
 // ─── Sound ───
-// Browsers only allow sound after a click, that is why the intro starts with a button.
+// Browsers only allow sound after a click, that is why the intro starts with a coin.
 var introVoice = null, introMusic = null; // decoded sounds. If one is missing, the intro does without it
 var INTRO_MUSIC_LOUD = 4; // the recording is very quiet
 
@@ -89,6 +89,20 @@ function playIntroLine(ctx, out, when, from, to) {
   source.start(when, from, to - from);
 }
 
+// The coin hits the slot, then rattles down inside the machine
+function playIntroCoin(ctx, out, when) {
+  [[0, 1, .5], [.21, .7, .3], [.33, .45, .22], [.42, .3, .18], [.49, .2, .3]].forEach(function(hit, n) { // seconds, volume, length
+    [2310, 3870, 5230, 7110].forEach(function(hz, i) {
+      var tone = ctx.createOscillator(), gain = ctx.createGain(), t = when + hit[0];
+      tone.frequency.value = hz * (1 - n * .04);
+      gain.gain.setValueAtTime(.16 * hit[1] / (i + 1), t);
+      gain.gain.exponentialRampToValueAtTime(.0001, t + hit[2] / (1 + i * .4));
+      tone.connect(gain).connect(out);
+      tone.start(t); tone.stop(t + hit[2]);
+    });
+  });
+}
+
 // One deep drum with a skin that slackens, a short thud of noise, and an echo that dies away
 function playIntroDrum(ctx, out, when) {
   var bus = ctx.createGain(), echo = ctx.createDelay(1), back = ctx.createGain();
@@ -116,10 +130,12 @@ function introWanted() {
   try { return !localStorage.getItem('intro-seen'); } catch (e) { return false; }
 }
 
+var INTRO_IDLE = 1000; // ms
 function Intro({ onDone }) {
   var stage = useStageFit(), began = React.useRef(0);
   var _loaded = React.useState({}), _at = React.useState(-1), _bye = React.useState(false), _go = React.useState(false), _heard = React.useState(false), sound = React.useRef(null);
   var loaded = _loaded[0], at = _at[0], bye = _bye[0], go = _go[0];
+  var muted = useMuted();
   var ready = 0; // pictures loaded without a gap, from the first one on
   while (ready < INTRO_SHOTS.length && loaded[ready]) ready++;
 
@@ -137,13 +153,42 @@ function Intro({ onDone }) {
     return function() { alive = false; if (sound.current) sound.current.ctx.close(); };
   }, []);
 
-  function start() {
-    var ctx = new (window.AudioContext || window.webkitAudioContext)(), out = ctx.createGain();
-    out.connect(ctx.destination);
+  // Once the coin is in, the buttons and the mouse pointer leave after a second without input
+  var _paid = React.useState(false), _idle = React.useState(false), paid = _paid[0];
+  React.useEffect(function() {
+    if (!paid) return;
+    var timer, last = '';
+    function awake(e) {
+      // Browsers also report a move when only the picture under a resting mouse has changed
+      if (e && e.type === 'pointermove') { if (last === e.screenX + ',' + e.screenY) return; last = e.screenX + ',' + e.screenY; }
+      clearTimeout(timer);
+      _idle[1](false);
+      timer = setTimeout(function() { _idle[1](true); }, INTRO_IDLE);
+    }
+    var events = ['pointermove', 'pointerdown', 'keydown'];
+    events.forEach(function(n) { document.addEventListener(n, awake); });
+    awake();
+    return function() { clearTimeout(timer); events.forEach(function(n) { document.removeEventListener(n, awake); }); };
+  }, [paid]);
+
+  // The coin keeps the very first version of this function, so it must not read state
+  function insert() {
+    _paid[1](true);
+    var ctx = new (window.AudioContext || window.webkitAudioContext)(), out = ctx.createGain(), mute = ctx.createGain();
+    out.connect(mute).connect(ctx.destination);
+    mute.gain.value = soundMuted ? 0 : 1;
     ctx.resume();
-    sound.current = { ctx: ctx, out: out, music: introMusic && playIntroMusic(ctx, out) };
+    sound.current = { ctx: ctx, out: out, mute: mute.gain };
+    playIntroCoin(ctx, out, ctx.currentTime + (COIN_GLIDE + COIN_PUSH / 2) / 1000);
+  }
+  function start() {
+    if (introMusic) sound.current.music = playIntroMusic(sound.current.ctx, sound.current.out);
     _go[1](true);
   }
+  // On a touch screen only letting go counts as a click, and by then the coin may already be falling
+  function wake() { if (sound.current) sound.current.ctx.resume(); }
+
+  React.useEffect(function() { if (sound.current) sound.current.mute.value = muted ? 0 : 1; }, [muted]);
 
   // The voice and the drum start together with their picture
   React.useEffect(function() {
@@ -185,7 +230,7 @@ function Intro({ onDone }) {
   var lines = (said.lines || []).filter(function(l) { return l[1]; });
 
   return (
-    <div id="intro" ref={stage} className={bye ? 'bye' : ''}>
+    <div id="intro" ref={stage} className={(bye ? 'bye' : '') + (_idle[0] ? ' idle' : '')}>
       {INTRO_SHOTS.map(function(shot, i) {
         var cls = 'shot' + (i <= at ? ' on' : '') + (shot.over ? ' over' : ''), style = { transitionDuration: shot.fade + 'ms' };
         if (shot.page) return <div key={i} className={cls + ' page'} style={style}>{shot.page}</div>;
@@ -198,8 +243,21 @@ function Intro({ onDone }) {
       <p id="intro-text" className={lines.length ? 'on' : ''} aria-live="polite">
         {lines.map(function(l) { return <span key={said.art + l[0]} style={{ animationDelay: l[0] + 'ms' }}>{l[1] + ' '}</span>; })}
       </p>
-      {!go && _heard[0] && ready >= INTRO_READY && <button type="button" id="btn-start-intro" onClick={start} autoFocus>Insert a coin</button>}
+      {at < 1 && _heard[0] && ready >= INTRO_READY && <IntroCoin gone={go} onInsert={insert} onDone={start} onPointerUp={wake} />}
+      <SystemButtons />
       <button type="button" id="btn-skip-intro" onClick={skip}>Skip</button>
     </div>
+  );
+}
+
+// A slot in the dark, a coin, and what to do with it
+function IntroCoin({ gone, onInsert, onDone, onPointerUp }) {
+  var buttonRef = React.useRef(null), canvasRef = React.useRef(null);
+  React.useEffect(function() { return makeCoin(buttonRef.current, canvasRef.current, onInsert, onDone); }, []);
+  return (
+    <button type="button" id="btn-start-intro" ref={buttonRef} className={gone ? 'gone' : ''} onPointerUp={onPointerUp}>
+      <canvas ref={canvasRef} aria-hidden="true" />
+      Insert a coin
+    </button>
   );
 }

@@ -1,4 +1,4 @@
-// Depends on: React (global UMD)
+// Depends on: React (global UMD), SystemButtons.jsx (useMuted)
 // Background music: one track per depth, crossfaded. Starts with the first click, because browsers block it before that.
 
 var MUSIC_TRACKS = [
@@ -68,6 +68,9 @@ function useMusic(phase, depth) {
     document.addEventListener('click', tryStart);
     return function() { document.removeEventListener('click', tryStart); };
   }, []);
+
+  var muted = useMuted();
+  React.useEffect(function() { audioA.current.muted = audioB.current.muted = muted; }, [muted]);
 
   // Depth change → crossfade to the track for this level
   React.useEffect(function() {

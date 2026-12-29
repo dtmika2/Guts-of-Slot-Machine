@@ -171,6 +171,13 @@ h3 { font: 600 25px/1.15 Grenze, Georgia, serif; }
 
 /* ─── Depth, coins and the lever ─── */
 .side { left: 1074px; top: 14px; width: 192px; height: 692px; padding: 24px 20px; }
+/* Sound and full screen, left and right of the lever's ball */
+.system { position: absolute; z-index: 2; left: 14px; right: 14px; top: 98px; display: flex; justify-content: space-between; pointer-events: none; }
+.system button { width: 36px; height: 36px; padding: 6px; pointer-events: auto; }
+.system svg { display: block; width: 24px; height: 24px; fill: var(--gold); }
+.system button:hover svg { fill: #fff; }
+#intro .system { left: 24px; right: auto; top: auto; bottom: 20px; gap: 8px; }
+#intro .system svg { filter: drop-shadow(0 0 3px #000); }
 .wheels { display: flex; justify-content: space-between; align-items: center; font-size: 19px; }
 .wheels + .wheels { margin-top: 7px; }
 .wheels b { display: flex; gap: 3px; }
@@ -224,9 +231,15 @@ h3 { font: 600 25px/1.15 Grenze, Georgia, serif; }
 #intro-text.on { opacity: 1; }
 #intro-text span { white-space: pre-wrap; animation: intro-text .4s ease-out both; }
 @keyframes intro-text { from { opacity: 0; } }
-#btn-start-intro { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px 44px 22px; border: 1px solid var(--gold); font: 600 40px/1 Grenze, Georgia, serif; color: var(--gold); }
-#btn-start-intro:hover { background: var(--gold); color: #16120b; }
+#btn-start-intro { position: absolute; left: 320px; top: 46px; width: 640px; text-align: center; font: 600 34px/1.2 Grenze, Georgia, serif; color: var(--gold); user-select: none; animation: intro-text .8s; transition: opacity .5s; }
+#btn-start-intro canvas { display: block; width: 640px; height: 500px; margin-bottom: 14px; image-rendering: pixelated; }
+#btn-start-intro:focus-visible { outline: none; color: #fff; }
+#btn-start-intro.gone { opacity: 0; pointer-events: none; }
 #btn-skip-intro { position: absolute; right: 32px; bottom: 24px; padding: 6px 10px; font: 600 21px/1 Grenze, Georgia, serif; color: var(--gold); text-shadow: 0 0 6px #000, 0 0 2px #000; }
+#intro .system, #btn-skip-intro { transition: opacity .3s; }
+#intro.idle { cursor: none; }
+#intro.idle .system, #intro.idle #btn-skip-intro { opacity: 0; }
+#intro.idle .system button, #intro.idle #btn-skip-intro { pointer-events: none; }
 #btn-skip-intro:hover { color: #fff; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } .orb.hurt::after { display: none; } }
