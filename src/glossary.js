@@ -39,10 +39,10 @@ var GLOSSARY = {
 
   // ─── Places and people ───
   depth: { title: 'Depth', words: ['depth'], text: 'How far down you are. Every door takes you one deeper. Enemies get tougher, and chests hold better items.', see: ['doorman', 'tier', 'maxHp'] },
-  doorman: { title: 'Doorman', words: ['doormen', 'doorman'], text: 'He guards the door to the next depth. Fight him, or use his own rules against him. Every attack you make in this fight wears your gear down. His offers never do.', see: ['depth', 'durability', 'feral'] },
+  doorman: { title: 'Doorman', words: ['doormen', 'doorman'], text: 'He guards the door to the next depth. Fight him, or use his own rules against him. Every attack you make in this fight wears your gear down. His offers never do. If he lets you pass, you get the same coins, max HP and fountain as for a win.', see: ['depth', 'durability', 'feral'] },
   feral: { title: 'Feral threat', words: ['feral threats', 'feral threat'], text: 'The things that roam the corridors. They have no conditions and hit hard, but fighting them never wears your gear down.', see: ['explore', 'ambush', 'doorman'] },
   chest: { title: 'Chest', text: 'Holds coins and one item. Every chest also has a hidden compartment. A spell or invisibility you prepared is lost when you find one.', see: ['compartment', 'tier', 'coins', 'explore'] },
-  compartment: { title: 'Hidden compartment', words: ['hidden compartments', 'hidden compartment'], text: 'A gamble in every chest. If it opens, you keep your item and get a second one. If the trap springs, your item crumbles to dust.', see: ['dexterity', 'chest'],
+  compartment: { title: 'Hidden compartment', words: ['hidden compartments', 'hidden compartment'], text: 'A gamble in every chest. If it opens, you keep your item and get a second one. If the trap springs, your item crumbles to dust, and with it at least half of the coins in this chest, often all of them. Coins you already carry are safe.', see: ['dexterity', 'chest'],
     now: function(s) { return 'It opens ' + _pct(getCompartmentChance(s.player, s.witnessEffects)) + ' of the time for you.'; } },
   fountain: { title: 'Fountain', words: ['fountains', 'fountain'], text: 'Behind every door there is one. It heals you, but sometimes it takes mana instead.', see: ['hp', 'mana', 'doorman'],
     now: function(s) { return 'Here it heals ' + _pct(getFountainHealPct(s.depth)) + ' of your max HP. ' + _pct(oddsAgainst(s.player, BALANCE.fountainDrainChance)) + ' chance that it takes ' + fountainDrain(s) + ' mana.'; } },
@@ -76,7 +76,8 @@ var GLOSSARY = {
     now: function(s) { return _pct(oddsFor(s.player, BALANCE.demon.passChance)) + ' chance that he lets you pass after the third.'; } },
   limbs: { title: 'Limbs', text: 'Each limb the Moose loses takes a quarter off its damage. With none left it cannot attack at all, and you can finish it in peace.', see: ['doorman', 'damage'] },
   looks: { title: 'Looking at it', text: 'It cannot strike while you watch. Its damage starts over and stays there for ' + BALANCE.thing.freezeRounds + ' rounds. After 3 looks you can also see its HP.', see: ['doorman', 'damage'] },
-  toll: { title: 'The toll', text: BALANCE.toll.payments + ' payments of ' + BALANCE.toll.cost + ' mana and the barrier lifts. He does not attack while you pay. But every hit of his that costs you HP also takes ' + BALANCE.toll.manaDrain + ' mana.', see: ['mana', 'shield', 'doorman'] },
+  toll: { title: 'The toll', text: 'After ' + BALANCE.toll.payments + ' payments the barrier lifts. He does not attack while you pay. Each time he names a new price, from ' + _pct(BALANCE.toll.minPrice) + ' to ' + _pct(BALANCE.toll.maxPrice) + ' of your max mana. If you cannot pay it, you have to fight, and what you paid is gone. Every hit of his that costs you HP also takes ' + BALANCE.toll.manaDrain + ' mana.', see: ['mana', 'shield', 'doorman'],
+    now: function(s) { return s.isBoss && s.currentEnemy && s.currentEnemy.id === 'toll' ? 'He wants ' + s.bossState.price + ' mana now. You have ' + s.player.mana + '.' : ''; } },
   claim: { title: 'His claim', text: 'He wants the most valuable thing you wear. Hand it over and he lets you pass. Fight, and every hit that costs you HP wears one of your items down by ' + BALANCE.repo.gearWear + '.', see: ['durability', 'shield', 'doorman'] },
 };
 
@@ -86,6 +87,23 @@ WITNESSES.forEach(function(w) {
 });
 
 function fountainDrain(state) { return state.witnessEffects.knowableLich ? 6 : 5; }
+
+// ─── Items the player wears ─────────────────────────────────────────────────
+// {worn_slot|name} explains the item in that slot, with its numbers right now.
+
+function wornTerm(item) { return '{worn_' + item.slot + '|' + itemTitle(item) + '}'; }
+function isTerm(id) { return !!GLOSSARY[id] || /^worn_/.test(id); }
+
+// The entry behind a term, or null
+function termEntry(id, state) {
+  if (!/^worn_/.test(id)) return GLOSSARY[id] || null;
+  var item = state.player.equipment[id.slice(5)];
+  return item && {
+    title: itemTitle(item), item: item, text: item.broken ? '' : itemStatLine(item) + '.',
+    see: [item.slot === 'shield' ? 'shield' : 'durability', 'tier'].concat(item.cursed ? 'cursed' : []),
+    now: function(s) { return plainText(itemDetails(item, s.player.shield)); },
+  };
+}
 
 // ─── Finding terms in a text ────────────────────────────────────────────────
 
@@ -111,7 +129,7 @@ function splitTerms(text) {
     var term = m[1] || (m[4] && _termOfWord[m[4].toLowerCase()]), shown = m[2] || m[0];
     if (m[3] || (seen[term] && !m[1])) continue; // a name, or a repeated word: leave it in the text
     if (m.index > at) out.push(text.slice(at, m.index));
-    out.push(GLOSSARY[term] && !seen[term] ? { term: term, text: shown } : shown);
+    out.push(isTerm(term) && !seen[term] ? { term: term, text: shown } : shown);
     seen[term] = true;
     at = m.index + m[0].length;
   }

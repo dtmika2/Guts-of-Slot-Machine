@@ -1,4 +1,4 @@
-// Depends on: React (global UMD)
+// Depends on: React (global UMD), sound.js
 // Effects that play on top of the big picture while it changes from one image to another.
 //
 // PictureEffect kinds:
@@ -6,6 +6,9 @@
 //   chest   : corridor dissolves into big pixels, a chest appears
 //   feral   : corridor tears apart, a feral threat appears
 //   witness : corridor pulses in pure black and white, a witness appears
+//   door    : into the doorway until it is black, then the doorman steps out of the dark
+//   drink   : ripples in the fountain
+// sound: what you hear when the new picture arrives, or at once if there is no new picture
 
 var CALM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -31,6 +34,11 @@ var FOCUS = {
   'Cowboy Yeehaa Boots.png':       { card: '60% 60%' },
   'Chipped Blade.png':             { card: '35% 50%' },
 };
+
+// Where the way leads on in the door pictures, and where the water is in the fountain pictures. In percent of the wide scene.
+var DOORWAYS = { 'Door.png': [80, 36], 'Door 1.png': [70, 40], 'Door 2.png': [75, 40], 'Door 3.png': [80, 38], 'Door 4.png': [68, 40] };
+var BASINS = { 'Fountain.png': [55, 73], 'Fountain 1.png': [55, 66], 'Fountain 2.png': [51, 76], 'Fountain 3.png': [50, 76], 'Fountain 4.png': [51, 68] };
+function spotOf(table, src) { return table[String(src).split('/').pop()] || [50, 50]; }
 
 function focusOf(src) {
   return Object.assign({ wide: '50% 30%', card: '50% 50%' }, FOCUS[String(src).split('/').pop()]);
@@ -97,6 +105,21 @@ function applyThreshold(d, w, h, strength, threshold) {
   }
 }
 
+// Rings run outwards from the middle of the water, at: [x, y] in percent
+function applyRipple(d, w, h, t, at) {
+  var cx = w * at[0] / 100, cy = h * at[1] / 100, rx = Math.round(w * .2), ry = Math.round(h * .13), copy = new Uint8ClampedArray(d);
+  for (var y = Math.max(0, Math.round(cy - ry)); y < Math.min(h, cy + ry); y++) {
+    for (var x = Math.max(0, Math.round(cx - rx)); x < Math.min(w, cx + rx); x++) {
+      var far = Math.hypot((x - cx) / rx, (y - cy) / ry);
+      if (far > 1) continue;
+      var push = Math.round(Math.sin(far * 16 - t * 22) * 5 * Math.sin(t * Math.PI) * (1 - far)) * 2;
+      var fx = Math.max(0, Math.min(w - 1, x + push)), fy = Math.max(0, Math.min(h - 1, y + (push >> 1)));
+      var from = (fy * w + fx) * 4, to = (y * w + x) * 4;
+      d[to] = copy[from]; d[to + 1] = copy[from + 1]; d[to + 2] = copy[from + 2];
+    }
+  }
+}
+
 // ─── Timelines: what to draw after `ms` milliseconds. null means finished. ──
 
 var EFFECTS = {
@@ -111,27 +134,38 @@ var EFFECTS = {
     if (ms < 3300) return { arrived: true, fn: applyThreshold, t: 1 - (ms - 2300) / 1000, extra: 0.5 + 0.32 * Math.sin((ms - 2300) / 1000 * 3 * Math.PI) };
     return null;
   },
+  // zoom: towards the doorway. light: 0 is black
+  door: function(ms) {
+    var p = ms / 1200;
+    if (p < 1) return { zoom: 1 + 1.6 * p * p, light: 1 - Math.max(0, p - .35) / .65 };
+    return ms < 2000 ? { arrived: true, light: (ms - 1200) / 800 } : null;
+  },
+  drink: function(ms) { return ms < 1100 ? { fn: applyRipple, t: ms / 1100 } : null; },
 };
 function _halfAndHalf(ms, fn) {
   return ms < 1000 ? { fn: fn, t: ms / 1000 } : ms < 2000 ? { arrived: true, fn: fn, t: 2 - ms / 1000 } : null;
 }
 
 // Same crop as object-fit: cover with the wide focus point, so the canvas lines up with the picture under it
-function _drawCover(canvas, img) {
+function _drawCover(canvas, img, zoom, spot) {
   var cw = canvas.width, ch = canvas.height, scale = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
   var w = img.naturalWidth * scale, h = img.naturalHeight * scale, at = focusOf(img.dataset.src).wide.split(' ').map(parseFloat);
-  canvas.getContext('2d').drawImage(img, (cw - w) * at[0] / 100, (ch - h) * at[1] / 100, w, h);
+  var z = zoom || 1, x = cw * spot[0] / 100, y = ch * spot[1] / 100;
+  canvas.getContext('2d').drawImage(img, x + ((cw - w) * at[0] / 100 - x) * z, y + ((ch - h) * at[1] / 100 - y) * z, w * z, h * z);
 }
 
-function PictureEffect({ kind, from, to, onDone }) {
+// tone: 'gold' if the new picture will be shown in gold
+function PictureEffect({ kind, from, to, onDone, sound, tone }) {
   var canvasRef = React.useRef(null);
 
   React.useEffect(function() {
     var canvas = canvasRef.current, ctx = canvas.getContext('2d', { willReadFrequently: true });
     var frame, start = null, over = false, waiting = to ? 2 : 1;
+    var spot = kind === 'door' ? spotOf(DOORWAYS, from) : kind === 'drink' ? spotOf(BASINS, from) : [50, 50];
+    function arrive() { if (sound) playSound(sound); sound = null; }
     canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight;
 
-    function finish() { if (!over) { over = true; onDone(); } }
+    function finish() { if (!over) { over = true; arrive(); onDone(); } }
     function load(src) {
       var img = new Image();
       img.dataset.src = src;
@@ -146,10 +180,13 @@ function PictureEffect({ kind, from, to, onDone }) {
       if (start === null) start = now;
       var step = EFFECTS[kind](now - start), img = step && step.arrived ? b : a;
       if (!step || !img.naturalWidth) { finish(); return; }
-      _drawCover(canvas, img);
+      if (step.arrived || !to) arrive();
+      canvas.style.filter = step.arrived && tone === 'gold' ? 'url(#gold)' : '';
+      _drawCover(canvas, img, step.zoom, spot);
+      if (step.light < 1) { ctx.fillStyle = 'rgba(10, 9, 8, ' + (1 - step.light) + ')'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
       if (step.fn && step.t > 0.015) {
         var data = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        step.fn(data.data, canvas.width, canvas.height, step.t, step.extra);
+        step.fn(data.data, canvas.width, canvas.height, step.t, step.extra || spot);
         ctx.putImageData(data, 0, 0);
       }
       frame = requestAnimationFrame(draw);
@@ -173,6 +210,7 @@ function useReel(key) {
     if (!key || CALM) return;
     var timer, n = 0;
     (function next() {
+      playSound(n < REEL.length ? 'reel' : 'reelStop');
       setReel({ key: key, at: n });
       if (n < REEL.length) timer = setTimeout(next, 70 + ++n * 16);
     })();

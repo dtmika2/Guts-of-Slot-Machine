@@ -1,4 +1,4 @@
-// Depends on: React (global UMD), Stage.jsx (useStageFit), SystemButtons.jsx, coin.js, PictureEffects.jsx (CALM, preload)
+// Depends on: React (global UMD), Stage.jsx (useStageFit), SystemButtons.jsx, sound.js, coin.js, PictureEffects.jsx (CALM, preload)
 // The slide show before the very first game. Story and storyboard: docs/intro.md
 // It plays once per browser. Add ?intro to the address to see it again.
 
@@ -89,42 +89,6 @@ function playIntroLine(ctx, out, when, from, to) {
   source.start(when, from, to - from);
 }
 
-// The coin hits the slot, then rattles down inside the machine
-function playIntroCoin(ctx, out, when) {
-  [[0, 1, .5], [.21, .7, .3], [.33, .45, .22], [.42, .3, .18], [.49, .2, .3]].forEach(function(hit, n) { // seconds, volume, length
-    [2310, 3870, 5230, 7110].forEach(function(hz, i) {
-      var tone = ctx.createOscillator(), gain = ctx.createGain(), t = when + hit[0];
-      tone.frequency.value = hz * (1 - n * .04);
-      gain.gain.setValueAtTime(.16 * hit[1] / (i + 1), t);
-      gain.gain.exponentialRampToValueAtTime(.0001, t + hit[2] / (1 + i * .4));
-      tone.connect(gain).connect(out);
-      tone.start(t); tone.stop(t + hit[2]);
-    });
-  });
-}
-
-// One deep drum with a skin that slackens, a short thud of noise, and an echo that dies away
-function playIntroDrum(ctx, out, when) {
-  var bus = ctx.createGain(), echo = ctx.createDelay(1), back = ctx.createGain();
-  echo.delayTime.value = .46; back.gain.value = .32; bus.gain.value = .78;
-  bus.connect(out); bus.connect(echo); echo.connect(back).connect(echo); back.connect(out);
-  [[95, 38, .85, 1.5], [170, 62, .3, .5]].forEach(function(d) { // from Hz, to Hz, volume, seconds
-    var skin = ctx.createOscillator(), gain = ctx.createGain();
-    skin.frequency.setValueAtTime(d[0], when);
-    skin.frequency.exponentialRampToValueAtTime(d[1], when + .16);
-    gain.gain.setValueAtTime(d[2], when);
-    gain.gain.exponentialRampToValueAtTime(.001, when + d[3]);
-    skin.connect(gain).connect(bus);
-    skin.start(when); skin.stop(when + d[3]);
-  });
-  var noise = ctx.createBuffer(1, ctx.sampleRate * .1, ctx.sampleRate), data = noise.getChannelData(0);
-  for (var i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 4);
-  var thud = ctx.createBufferSource(), low = ctx.createBiquadFilter(), soft = ctx.createGain();
-  thud.buffer = noise; low.type = 'lowpass'; low.frequency.value = 700; soft.gain.value = .5;
-  thud.connect(low).connect(soft).connect(bus);
-  thud.start(when);
-}
-
 function introWanted() {
   if (/[?&]intro\b/.test(location.search)) return true;
   try { return !localStorage.getItem('intro-seen'); } catch (e) { return false; }
@@ -135,7 +99,7 @@ function Intro({ onDone }) {
   var stage = useStageFit(), began = React.useRef(0);
   var _loaded = React.useState({}), _at = React.useState(-1), _bye = React.useState(false), _go = React.useState(false), _heard = React.useState(false), sound = React.useRef(null);
   var loaded = _loaded[0], at = _at[0], bye = _bye[0], go = _go[0];
-  var muted = useMuted();
+  var settings = useSoundSettings();
   var ready = 0; // pictures loaded without a gap, from the first one on
   while (ready < INTRO_SHOTS.length && loaded[ready]) ready++;
 
@@ -174,21 +138,29 @@ function Intro({ onDone }) {
   // The coin keeps the very first version of this function, so it must not read state
   function insert() {
     _paid[1](true);
-    var ctx = new (window.AudioContext || window.webkitAudioContext)(), out = ctx.createGain(), mute = ctx.createGain();
-    out.connect(mute).connect(ctx.destination);
-    mute.gain.value = soundMuted ? 0 : 1;
+    var ctx = new (window.AudioContext || window.webkitAudioContext)(), out = ctx.createGain(), music = ctx.createGain(), all = ctx.createGain();
+    out.connect(all);
+    music.connect(all).connect(ctx.destination);
     ctx.resume();
-    sound.current = { ctx: ctx, out: out, mute: mute.gain };
+    sound.current = { ctx: ctx, out: out, musicOut: music, all: all.gain };
+    setVolumes();
     playIntroCoin(ctx, out, ctx.currentTime + (COIN_GLIDE + COIN_PUSH / 2) / 1000);
   }
   function start() {
-    if (introMusic) sound.current.music = playIntroMusic(sound.current.ctx, sound.current.out);
+    if (introMusic) sound.current.music = playIntroMusic(sound.current.ctx, sound.current.musicOut);
     _go[1](true);
   }
   // On a touch screen only letting go counts as a click, and by then the coin may already be falling
   function wake() { if (sound.current) sound.current.ctx.resume(); }
 
-  React.useEffect(function() { if (sound.current) sound.current.mute.value = muted ? 0 : 1; }, [muted]);
+  // The voice belongs to the effects. At the standard volumes everything plays as it was mixed.
+  function setVolumes() {
+    if (!sound.current) return;
+    sound.current.all.value = soundSettings.muted ? 0 : 1;
+    sound.current.out.gain.value = Math.min(1, soundSettings.effects / SOUND_STANDARD.effects);
+    sound.current.musicOut.gain.value = Math.min(1, soundSettings.music / SOUND_STANDARD.music);
+  }
+  React.useEffect(setVolumes, [settings]);
 
   // The voice and the drum start together with their picture
   React.useEffect(function() {
@@ -212,7 +184,7 @@ function Intro({ onDone }) {
 
   React.useEffect(function() {
     if (!bye) return;
-    if (sound.current) sound.current.out.gain.setTargetAtTime(0, sound.current.ctx.currentTime, .12);
+    if (sound.current) sound.current.all.setTargetAtTime(0, sound.current.ctx.currentTime, .12);
     try { localStorage.setItem('intro-seen', '1'); } catch (e) { /* it simply plays again next time */ }
     var timer = setTimeout(onDone, 600);
     return function() { clearTimeout(timer); };

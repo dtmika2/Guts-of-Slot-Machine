@@ -184,7 +184,7 @@ function resolveExploreCommit(state) {
       currentChestImage: outcome.chestImage || null,
       combatLog: [],
       lootModifier: (state.lootModifier || 0) + BALANCE.loot.perChest,
-      coins: (state.coins || 0) + chestCoins,
+      chestCoins: chestCoins,
       lastCoinsEarned: chestCoins,
     });
   }
@@ -265,8 +265,12 @@ function resolveRest(state) {
   });
 }
 
+function _takeChestCoins(state) {
+  return Object.assign({}, state, { coins: (state.coins || 0) + state.chestCoins, chestCoins: 0 });
+}
+
 function resolveChestLeave(state) {
-  return Object.assign({}, state, {
+  return Object.assign({}, _takeChestCoins(state), {
     lootedItems: [state.lootItem],
     lootRevealTrap: false,
     lootStep: 'reveal',
@@ -286,7 +290,9 @@ function resolveChestOpenCompartment(state) {
     });
   }
 
+  var all = Math.random() < oddsAgainst(state.player, BALANCE.trap.allCoinsChance);
   return Object.assign({}, state, {
+    chestCoins: all ? 0 : Math.floor(state.chestCoins * Math.random() * BALANCE.trap.maxCoinsKept),
     lootedItems: [],
     lootRevealTrap: true,
     lootStep: 'reveal',

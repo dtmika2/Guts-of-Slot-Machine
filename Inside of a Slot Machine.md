@@ -303,7 +303,7 @@ Every time loot is found (via Explore), it appears in a chest. The player receiv
 
 | Choice | Outcome |
 |--------|---------|
-| **"Open hidden compartment"** | 50% chance: bonus loot (roll another item from the loot table). 50% chance: trap destroys the item you just found. |
+| **"Open hidden compartment"** | 50% chance: bonus loot (roll another item from the loot table). 50% chance: trap destroys the item you just found and at least half of the coins in that chest (all of them one time in three). |
 | **"Leave it"** | Keep the item you found. No risk. |
 
 This is a pure greed check. The name of the game.

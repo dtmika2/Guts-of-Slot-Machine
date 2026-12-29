@@ -13,7 +13,7 @@ function corridorScene(state, step, walk, stepDone) {
     art: here, alt: 'A corridor', map: true, onPicture: walk,
     plate: buffed ? status : null,
     cap: <Txt>{state.exploreScenes[at].text}</Txt>,
-    effect: step === 'glitch' ? { kind: 'glitch', from: here, onDone: stepDone } : null,
+    effect: step === 'glitch' ? { kind: 'glitch', from: here, onDone: stepDone, sound: 'glitch' } : null,
     strip: <Choice id="btn-keep-exploring" label="Keep walking" onPick={walk}>There may be a chest around the corner. Or something with teeth.</Choice>,
     lever: { id: 'lever-walk', label: 'Keep walking', what: 'Or just click the picture.', pull: walk },
   };
@@ -26,7 +26,7 @@ function arrivalScene(state, act) {
   return {
     key: 'arrival', layout: 'wide', art: last, alt: 'A corridor', map: true,
     cap: <Txt>{state.exploreRevealText}</Txt>,
-    effect: { kind: loot ? 'chest' : 'feral', from: last, to: loot ? state.exploreOutcome.chestImage || CHEST_ART : outcome.enemy.image, onDone: function() { act('EXPLORE_COMMIT'); } },
+    effect: { kind: loot ? 'chest' : 'feral', from: last, to: loot ? state.exploreOutcome.chestImage || CHEST_ART : outcome.enemy.image, onDone: function() { act('EXPLORE_COMMIT'); }, sound: loot ? 'chest' : 'feral' },
     strip: <p>Something is around the corner.</p>,
     lever: { label: 'Wait', what: '', pull: null },
   };
@@ -35,18 +35,20 @@ function arrivalScene(state, act) {
 function doorScene(state, enter) {
   return {
     key: 'door', layout: 'wide', art: state.doorImage, alt: 'An open door',
+    effect: CALM ? null : { kind: 'door', from: state.doorImage, to: state.pendingBossEnemy.image, tone: 'gold', onDone: enter, sound: 'doorman' },
     cap: <Txt>The door swings open. Every door has a doorman.</Txt>,
     strip: <p><Txt>{'He is a clerk, not a hunter. Weaker than a feral threat, but he has conditions.'}</Txt></p>,
     lever: { id: 'decision-opt-enter', label: 'Enter', what: 'He is expecting you.', pull: enter },
   };
 }
 
-function fountainScene(state, act, picks) {
+// wait: set while you drink (see suspense in App.jsx)
+function fountainScene(state, act, picks, suspense, wait) {
   var heal = Math.max(1, Math.floor(state.player.maxHp * getFountainHealPct(state.depth)));
   var champion = state.witnessEffects.terribleBodybuilder;
   var drain = oddsAgainst(state.player, BALANCE.fountainDrainChance);
   var choice = makeChoice(picks, 'fountain', 'btn-drink', [
-    { id: 'btn-drink', label: 'Drink', icon: 'drop', what: _pct(1 - drain) + ': +' + heal + ' HP.', pull: function() { act('FOUNTAIN_DRINK'); },
+    { id: 'btn-drink', label: 'Drink', icon: 'drop', what: _pct(1 - drain) + ': +' + heal + ' HP.', pull: function() { suspense('drink', function() { act('FOUNTAIN_DRINK'); }); },
       about: _pct(1 - drain) + ': +' + heal + ' HP. ' + _pct(drain) + ': −' + fountainDrain(state) + ' mana.' + (champion ? ' Next rest: +10% ambush risk.' : '') },
     { id: 'btn-walk-away', label: 'Walk away', icon: 'leave', pull: function() { act('FOUNTAIN_SKIP'); },
       what: champion ? '+2 shield.' : 'Nothing gained, nothing risked.',
@@ -62,9 +64,11 @@ function fountainScene(state, act, picks) {
         {champion && <p><Txt>{'After drinking, your next rest has +10% ambush risk.'}</Txt></p>}
       </React.Fragment>
     ),
-    cap: 'It might be safe. Most things down here aren’t.',
-    strip: choice.bar,
-    lever: choice.lever,
+    cap: wait ? 'You drink. It is cold, and it takes a while to decide.' : 'It might be safe. Most things down here aren’t.',
+    effect: wait ? { kind: 'drink', from: state.fountainImage, onDone: wait.end, sound: 'water' } : null,
+    cls: wait ? 'waiting' : '', onPicture: wait && wait.end,
+    strip: wait ? <p>Red would be good. Blue would not.</p> : choice.bar,
+    lever: wait ? { id: 'lever-skip', label: 'Swallow', what: 'Get it over with.', pull: wait.end } : choice.lever,
   };
 }
 
@@ -76,7 +80,7 @@ function witnessScene(state, arrived, setArrived, act, picks) {
     return {
       key: 'witness-arrival', layout: 'wide', art: from, alt: 'A corridor', map: true,
       cap: 'Someone is already here.',
-      effect: { kind: 'witness', from: from, to: w.image, onDone: setArrived },
+      effect: { kind: 'witness', from: from, to: w.image, onDone: setArrived, sound: 'witness' },
       strip: <p>You are not alone.</p>,
       lever: { label: 'Wait', what: '', pull: null },
     };

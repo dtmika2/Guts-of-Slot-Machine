@@ -3,6 +3,12 @@
 Numbers from 29 December 2026. All of them come from `tools/simulate.js`, which plays the real game code.
 Every tunable value is in `src/game/balance.js`. The April version of this guide is in git history.
 
+**Later the same day** durability went down by 35% and the Toll Collector's price became random. The sensible player now reaches
+depth 10 in 41% of runs (target 50%), depth 15 in 19% (25%), depth 20 in 8% (10%), depth 25 in 2% (5%).
+Almost all of that comes from durability. David played a run to depth 13, found it easier and longer than expected, and decided
+on 30 December to keep it this hard: **do not tune it back up to the targets below.**
+The results below and the charts are from before that change.
+
 ---
 
 ## 1. The goal

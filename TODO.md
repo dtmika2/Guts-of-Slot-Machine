@@ -3,7 +3,7 @@
 Written 29 December 2026. The rules backlog is in `Where to pickup from on the next session.txt`.
 Lines marked *(note)* are additions from looking at the current code. David's original text is at the bottom.
 
-**Status:** parts 1, 2 and 3 are done. Next is part 4 (sound, effects, animations).
+**Status:** all four parts are built. Every sound can be heard one by one in `docs/sounds.html`.
 
 **Suggested order:** 1 → 2 → 3 → 4. The chosen UI style decides how tooltips, the mini-map frame and hit effects look.
 
@@ -73,37 +73,55 @@ Rule: a player who has never seen the game must know **what happens, when, and t
 ### Synthetic sound effects
 Every action gets a sound.
 
-- [ ] Actions: explore, open door, cast spell, invisibility, rest, open backpack, equip, discard
-- [ ] Walking along the corridor
-- [ ] Enemy reveal
-- [ ] Meeting a hidden NPC (witness)
-- [ ] Attacking
-- [ ] Getting damaged
-- [ ] Drinking from the fountain
-- [ ] *(note)* Also: dodge, shield block, item or shield breaking, chest opening, trap, cursed item found, coins, new depth, death, each doorman's option
+- [x] Actions: explore, open door, cast spell, invisibility, rest, open backpack, equip, discard
+- [x] Walking along the corridor
+- [x] Enemy reveal
+- [x] Meeting a hidden NPC (witness)
+- [x] Attacking
+- [x] Getting damaged
+- [x] Drinking from the fountain
+- [x] *(note)* Also: dodge, shield block, item or shield breaking, chest opening, trap, cursed item found, coins, new depth, death, each doorman's option
 
 *(note)* The sounds can be generated in the browser, so no audio files are needed.
 *(note)* They have to work next to the existing music, with their own volume and mute.
 
 ### Small visual effects
-- [ ] Blood splatter on attack
-- [ ] *(note)* Also: a light shake when hit, sparks on a shield block, pieces when an item breaks, a glow for spells and mana, drops at the fountain
-- [ ] Keep them short and subtle
-- [ ] *(note)* Respect the system setting for reduced motion
+- [x] Blood splatter on attack
+- [x] *(note)* Also: a light shake when hit, sparks on a shield block, pieces when an item breaks, a glow for spells and mana, drops at the fountain
+- [x] Keep them short and subtle
+- [x] *(note)* Respect the system setting for reduced motion
 
 ### Animations
-- [ ] Transition from the door to the doorman
-- [ ] Opening the hidden compartment: a moment of anticipation before the result shows
-- [ ] Drinking from the fountain
+- [x] Transition from the door to the doorman
+- [x] Opening the hidden compartment: a moment of anticipation before the result shows
+- [x] Drinking from the fountain
 
-*(note)* Now the open door switches to the doorman after 2 seconds, and the compartment and the fountain show their result right away. Only a second item spins before it appears.
+*(note, before the update)* Now the open door switches to the doorman after 2 seconds, and the compartment and the fountain show their result right away. Only a second item spins before it appears.
+
+---
+
+## 5. Second round, 29 December 2026
+
+- [x] New shield icon above the HP orb
+- [x] Clearer descriptions of what the doormen offer
+- [x] The item in "You have" can be clicked to see its stats
+- [x] The lever has its own sound: clicks, a heavy clunk that rings, and the spring
+- [x] Resting dips to black
+- [x] Toll Collector: every payment is a random 10-40% of max mana, so the third one can be too much
+- [x] Durability 35% lower, and a card that breaks when an item breaks in a fight
+- [x] No black corners on the cards
+- [x] In the chest, an item worse than yours is black and white
+- [x] What an enemy can inflict on you stays on the right for the whole fight
+- [x] Options and Menu next to the lever
+- [x] Chest coins arrive when you leave the chest, and the trap destroys at least half of them
+- [x] *(decided 30 December 2026)* The game stays this hard. A sensible player now reaches depth 10 in 41% of runs instead of 47%, almost only because of the lower durability
 
 ---
 
 ## Questions for David
 
-1. **Mini-map and depth:** show the depth number on the map, change its look the deeper you go, or both? (Built as a changing look for now, because the depth counter is right next to it.)
-2. **Tooltips:** click only, or also a short preview on hover? (Built as click only for now.)
+1. **Mini-map and depth:** show the depth number on the map, change its look the deeper you go, or both? Decided: only the changing look, no number, because the depth counter is right next to it.
+2. **Tooltips:** click only, or also a short preview on hover? Decided: click only.
 
 ---
 
@@ -124,6 +142,6 @@ Every action gets a sound.
 
 slightly smaller texts in the fight description window - done (the log on the left)
 short into animation on first game open - about 20 sec as a slide show - done (docs/intro.md)
-On animation pass, also reflect the coins gained from killing an enemy and from opening a chest - also make a small image reflecting a size of coin pile on deciding wether to open the chest
-on animation pass, also make it clear who attacks first if this is set in the code 
+On animation pass, also reflect the coins gained from killing an enemy and from opening a chest - also make a small image reflecting a size of coin pile on deciding wether to open the chest - done (the pile shows only the coins from this chest)
+on animation pass, also make it clear who attacks first if this is set in the code - done (you do, except in an ambush)
 animations must stay on the subtle side, the game still must feel oldschool, not overwhelemed by many rich animations

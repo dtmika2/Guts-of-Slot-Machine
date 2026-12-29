@@ -21,8 +21,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Implementation Notes
 
 - **No build tooling**: React 18 + ReactDOM + Babel Standalone via CDN `<script>` tags; game logic in `src/game/*.js`, UI in `src/components/*.jsx`, loaded in dependency order from `index.html`. All files share one global scope, so two top-level names that match overwrite each other without an error
-- All game state via `useState`/`useReducer` — no backend. `localStorage` holds two things only: `muted`, and `intro-seen`, so the intro (`Intro.jsx`) plays once. `?intro` in the address plays it again
-- Everything that makes a sound must follow the mute button (`soundMuted` / `useMuted` in `SystemButtons.jsx`)
+- All game state via `useState`/`useReducer` — no backend. `localStorage` holds three things only: `sound` (volumes and mute), `records` (statistics and highscore, `src/stats.js`), and `intro-seen`, so the intro (`Intro.jsx`) plays once. `?intro` in the address plays it again
+- **Sound effects** are made in the browser, no files: one line each in `SOUNDS` (`src/sound.js`), played with `playSound(name)`. A new one also goes into `docs/sounds.html`. Loud moments sit around -15 to -20 dB, small ones like a step around -28 dB, next to music at about -20 dB. The same sound again within 40 ms is dropped without a warning; one that has to repeat faster needs an entry in `SOUND_GAP`, like the clicks of the lever
+- Everything that makes a sound must follow the player's volumes and mute (`soundSettings` / `useSoundSettings`)
 - All randomness via `Math.random()`
 - All enemies, items and scenes use PNG assets from `Assets/`. `EnemyPortraits.jsx` and `src/assets/portraits/` are old and not loaded
 - When reducing a picture to a small palette, give strong colours their own share of it. A normal reduction to 64 colours silently turned the red in the intro pictures gray, and the average difference did not show it
@@ -72,9 +73,9 @@ action_select → (Rest) → ambush check → [combat] → action_select
 - **Enemy scaling:** `hp = base * (1 + hpPerDepth*D + hpCurve*D²) * hpMult`, `dmg = (base + dmgPerDepth*D + dmgCurve*D²) * dmgMult`, with separate `BALANCE.door` and `BALANCE.explore` values (`scaleEnemy` in `enemies.js`).
 - **The Thing Behind The Wall** additionally randomizes its scaled HP by ±15% per encounter.
 - **Explore odds:** `getExploreOdds(state)` in `items.js`. 70% base + light source + `lootModifier`, minus cursed luck; a witness takes its 5% evenly from loot and combat. The camp shows the result under the lever while Explore is selected.
-- **Durability:** every direct attack on a doorman (`ATTACK`, `opts.wear`) takes 1 durability off all worn gear except the shield; at 0 the item is destroyed. Doorman options and exploration fights never wear gear. Items must be created with `forgeItem`, which sets durability.
+- **Durability:** every direct attack on a doorman (`ATTACK`, `opts.wear`) takes 1 durability off all worn gear except the shield; at 0 the item is destroyed. Durability is by far the strongest difficulty knob: 35% less cost the sensible player 5 points at depth 10, the random toll price next to nothing. Doorman options and exploration fights never wear gear. Items must be created with `forgeItem`, which sets durability.
 - **Shield:** its points are its durability and never refill. At 0 it is `broken` and gives 1/2/3/4/5 points (by tier) at the start of each fight (`readyShield`).
-- **Dexterity:** starts at 10, every worn item lowers it (`getDexterity`). It sets the hidden compartment odds (`getCompartmentChance`), 35-65%.
+- **Dexterity:** starts at 10, every worn item lowers it (`getDexterity`). It sets the hidden compartment odds (`getCompartmentChance`), 35-65%. The trap destroys the found item and at least half of that chest's coins (`BALANCE.trap`). Chest coins wait in `chestCoins` and are only paid out when the player leaves the chest.
 - **Cursed luck items:** 5% of finds, 15% if the same item is worn. Stats of the tier above (tier E above D), and each one worn adds 1% to all odds against the player. Every new random roll must go through `oddsFor` / `oddsAgainst`. They are never auto-equipped.
 - **Loot tiers** reach their best odds at depth 20.
 - **Peaceful door exits** go through `_passDoorPeacefully`, so they give the same max HP, coins and fountain as a kill.
@@ -94,7 +95,7 @@ action_select → (Rest) → ambush check → [combat] → action_select
 | Imp Casino Owner | Per-round coin flip: win = 2x damage and he loses his turn, loss = he deals 2x damage; 3-win streak = instant surrender; 3-loss streak = Imp fully heals |
 | The Wailing Moose | 4 limbs (20% dodge each); each one destroyed takes 25% off its damage; destroy all = Moose can't attack but retains body HP |
 | The Thing Behind The Wall | Hidden HP bar; damage ramps every round; "Look at it" = it can't strike this round, ramp resets and stays frozen for 2 rounds; 3 looks reveals bar |
-| The Toll Collector | Hits drain 2 mana; pay 2 mana per round instead of fighting; 3 payments = free pass |
+| The Toll Collector | Hits drain 2 mana; pay instead of fighting, 3 payments = free pass. Each price is rolled anew, 10-40% of max mana, and only the next one is known, so the player can run dry and still has to fight |
 | The Repossessor | Hits wear a random item by 3; he demands your best item, hand it over = free pass |
 
 ### UI Structure
@@ -103,13 +104,19 @@ action_select → (Rest) → ambush check → [combat] → action_select
 - One permanent `Stage` (picture, HP and mana orbs, depth, coins, lever). Each phase only returns a scene object (`campScene`, `fightScene`, ...), so the picture can move between the wide layout and the card. Don't mount a separate screen per phase; that would break the transition. The scene fields are listed at the top of `Stage.jsx`.
 - The camp is alone in `CampScreen.jsx`. Explore / Rest / Open the door sit at the bottom of the lever column and only select; the action's name is repeated right under the lever, and pulling the lever does the selected one (Explore by default, and again after leaving the camp). Spells work on click, the backpack is a button in the picture's bottom left corner.
 - Every decision between equal options goes through `makeChoice` (`Stage.jsx`): camp, chest, found items, fountain, witnesses, and a doorman's offer. The player picks an option (on its card or below the lever; both only set the lever), and pulling the lever does it. In a fight the pick stays from round to round, and clicking the doorman's card again goes back to Attack. The lever starts on something the player can't regret: Take it and go, Decline, Keep the pact, Attack, and for a find that is worse than what is worn, Leave (any other find starts on taking it, the fountain on Drink).
-- The lever is dragged past the middle, never clicked. Keyboard Enter and `element.click()` also pull it (useful in tests). Where there is nothing to decide it is simply the next step.
-- Colours: gold filter = doormen and items, purple = cursed luck, no filter = camp, exploring, feral threats, and a find that is worse than what is worn. Gold text is always clickable (except the title in the intro and the two big numbers on the death screen). Red and blue only for HP and mana.
+- The lever is dragged past the middle, never clicked. Keyboard Enter and `element.click()` also pull it (useful in tests). The action follows 120 ms after the lever hits the bottom, so that its sound stands alone. Where there is nothing to decide it is simply the next step.
+- Colours: gold filter = doormen and items, purple = cursed luck, no filter = camp, exploring, feral threats, and a find that is worse than what is worn. Gold text is always clickable (except the title in the intro and the two big numbers on the death screen). Red and blue only for HP and mana (blood has the red of the HP orb).
 - Every enemy, feral ones too, first fills the wide picture. Doormen wait for the lever, feral threats move on by themselves.
 - Terms: `src/glossary.js` underlines its `words` in any text shown through `<Txt>`; `{id|word}` marks one by hand. New rules need a glossary entry. Wording rule: say what happens, when, and to whom.
 - New pictures whose subject is off-centre need an entry in `FOCUS` (`PictureEffects.jsx`).
 - `requestAnimationFrame` can pass a time slightly before `performance.now()` at the start of an animation; clamp progress to 0.
 - **Intro** (`Intro.jsx`, storyboard in `docs/intro.md`): pictures, timing, story lines and voice all sit in `INTRO_SHOTS`. A line stores its start and end in `Voice.mp3`, so nothing has to be cut or encoded again. It opens with a coin to insert (`src/coin.js`) because browsers block all sound before the first click.
+- **Moments** (`Moments.jsx`): `act(type, extra)` from `useGame` is the only way to change the game. The reducer decides a whole round at once; `framesOf` splits it into two beats for showing, so what is on screen can lag behind the real state for up to about a second. `CUES` gives each kind of log entry its sound and effect, so a new log type that should be heard needs a line there. The rules in `src/game/` know nothing about any of this.
+- A pause before a result (hidden compartment, fountain, falling asleep) goes through `suspense` in `App.jsx`; the action is sent only when it ends. The lever or a click on the picture skips it. With reduced motion there is no pause, shake or splatter, only sound.
+- **Next to the lever:** Options (SFX, music, mute, full screen) and Menu (stats, highscore, replay intro, basic info), both in `SystemButtons.jsx`. `countStep` in `stats.js` sees every change of the game; nothing else may count. While the intro plays again, the game stays mounted but hidden (`Game` in `App.jsx`) and its music is held.
+- **An item that breaks** is shown by `BreakLayer`: any `CUES` line with `breaks: true` whose log text contains the item's name.
+- `{worn_slot|name}` (`wornTerm(item)`) makes the item in that slot clickable, with its numbers right now.
+- `.frame` cuts its corners out with `clip-path`, so anything that sticks out of a frame disappears. The lever column switches it off because of its windows.
 - Animations in the game itself stay subtle and oldschool. The intro is the only place that may be intense, but keep its flashes below .35 and at least half a second apart.
 - Text at 17px or more; only the fight log is 16px, on purpose. Damage shown on screen comes from `getAttackDamage` / `getEnemyDamage` in `combat.js`, the same functions the fight uses.
 
@@ -117,7 +124,7 @@ action_select → (Rest) → ambush check → [combat] → action_select
 
 **Rule:** Up to depth 5, a player with no equipment (5 base damage, full HP) must be able to beat every boss. From depth 6 on, gear is expected: the question for the player should be "am I strong enough to pass, or should I explore once more?"
 
-**Target falloff** for a sensible player: 50% of runs reach depth 10, 25% reach 15, 10% reach 20, 5% reach 25, 1% reach 35. There should be no sudden wall and no point after which the player is safe.
+**Target falloff** for a sensible player: 50% of runs reach depth 10, 25% reach 15, 10% reach 20, 5% reach 25, 1% reach 35. Since the durability cut the game sits below that on purpose (41 / 19 / 8 / 2 / 0%, David's decision on 30 December 2026), so compare new changes with those numbers and do not tune back up. There should be no sudden wall and no point after which the player is safe.
 
 Both are checked by `node tools/simulate.js --checks`. Tolerance: 5 points up to depth 15, 3 points after that. High-HP enemies (Moose, Goat) are the first to break when HP scaling goes up.
 

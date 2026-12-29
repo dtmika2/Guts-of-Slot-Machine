@@ -1,4 +1,4 @@
-// Depends on: React (global UMD), minimap.js, PictureEffects.jsx (CALM)
+// Depends on: React (global UMD), minimap.js, PictureEffects.jsx (CALM), sound.js
 // useMiniMap follows the game phases and keeps the cosmetic map. MiniMap walks you through it and draws it.
 
 // step: the corridor effect in progress (see walk in App.jsx). The map starts walking with it, not after it.
@@ -311,7 +311,9 @@ function MiniMap({ map, equipment, depth }) {
     function draw(now) {
       if (start === null) start = now;
       var t = Math.max(0, Math.min(1, (now - start) / time)); // the first frame can be dated before the start
+      var tile = Math.floor(w.at);
       w.at = from + (end - from) * t;
+      if (Math.floor(w.at) > tile) playSound('step');
       if (w.at < end || now - drawn > 60) { drawn = now; drawMiniMap(canvasRef.current, map, w.at, lamp, depth, CALM ? 0 : now, w.memory, helmet); }
       if (!CALM) frame = requestAnimationFrame(draw);
     }

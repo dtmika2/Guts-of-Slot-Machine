@@ -18,39 +18,46 @@ var ITEM_VERBS = {
 // Picture shown while the card spins, or null. Only real surprises spin.
 function useLootReel(state) {
   var key = null;
-  if (state.phase === 'loot' && state.lootStep === 'chest') key = 'chest' + state.coins;
-  if (state.phase === 'loot' && state.lootStep === 'reveal' && state.lootedItems.length === 2) key = 'bonus' + state.coins;
+  if (state.phase === 'loot' && state.lootStep === 'chest') key = 'chest';
+  if (state.phase === 'loot' && state.lootStep === 'reveal' && state.lootedItems.length === 2) key = 'bonus';
   return useReel(key);
 }
 
-function chestScene(state, act, reel, picks) {
+// wait: set while the hidden compartment decides (see suspense in App.jsx)
+function chestScene(state, act, reel, picks, suspense, wait) {
   var item = state.lootItem, worn = state.player.equipment[item.slot];
   var chance = getCompartmentChance(state.player, state.witnessEffects);
   var choice = makeChoice(picks, 'chest', 'btn-chest-leave', [
-    { id: 'btn-chest-leave', label: 'Take it and go', icon: 'bag', what: 'Keep what you found.',
-      about: 'Keep what you found. The {compartment|hidden compartment} stays shut.', pull: function() { act('CHEST_LEAVE'); } },
-    { id: 'btn-chest-open', label: 'Open it', title: 'Open the hidden compartment', icon: 'lock', what: _pct(chance) + ': a second item. Otherwise {compartment|you lose this one}.',
-      about: _pct(chance) + ': a second item. ' + _pct(1 - chance) + ': {compartment|a trap}, and you lose this one.', pull: function() { act('CHEST_OPEN_COMPARTMENT'); } },
+    { id: 'btn-chest-leave', label: 'Take it and go', icon: 'bag', what: 'Keep the item and the coins.',
+      about: 'Keep the item and the coins. The {compartment|hidden compartment} stays shut.', pull: function() { act('CHEST_LEAVE'); } },
+    { id: 'btn-chest-open', label: 'Open it', title: 'Open the hidden compartment', icon: 'lock', what: _pct(chance) + ': a second item. Otherwise {compartment|you lose this one} and at least half the coins.',
+      about: _pct(chance) + ': a second item. ' + _pct(1 - chance) + ': {compartment|a trap}. You lose this one and at least half the coins.', pull: function() { suspense('compartment', function() { act('CHEST_OPEN_COMPARTMENT'); }); } },
   ], !!reel);
   return {
-    key: 'chest', layout: 'wide', art: state.currentChestImage || CHEST_ART, alt: 'A chest',
-    inside: <ItemFrame item={item} art={reel} className="inside zone" />,
+    key: 'chest', layout: 'wide', cls: wait ? 'waiting trembling' : '', art: state.currentChestImage || CHEST_ART, alt: 'A chest',
+    inside: (
+      <React.Fragment>
+        <ItemFrame item={item} art={reel} found={state.player} className="inside zone" />
+        <div id="found-coins" className="frame found-coins zone"><CoinPile coins={state.chestCoins} /></div>
+      </React.Fragment>
+    ),
     plate: (
       <React.Fragment>
         <h2>A chest</h2>
-        <p><Txt>{state.lastCoinsEarned + ' coins' + (reel ? ', and something else...' : ', and this:')}</Txt></p>
+        <p><Txt>{state.chestCoins + ' coins' + (reel ? ', and something else...' : ', and this:')}</Txt></p>
         {!reel && (
           <div id="chest-item-info">
             <p><strong className="find">{itemTitle(item)}</strong><br /><Txt>{itemStatLine(item) + itemCompareLine(item, worn, state.player.shield) + '.'}</Txt></p>
             <p><Txt>{itemDetails(item)}</Txt></p>
-            <p style={{ color: 'var(--dim)' }}>{worn ? 'You have: ' + itemTitle(worn) + '.' : 'You have nothing like it.'}</p>
+            <p style={{ color: 'var(--dim)' }}><Txt>{worn ? 'You have: ' + wornTerm(worn) + '.' : 'You have nothing like it.'}</Txt></p>
           </div>
         )}
       </React.Fragment>
     ),
-    cap: <Txt>There is a hidden compartment. Most secrets are traps. Some, however, are not.</Txt>,
-    strip: choice.bar,
-    lever: choice.lever,
+    cap: wait ? 'Click. Click. Something in there gives way.' : <Txt>There is a hidden compartment. Most secrets are traps. Some, however, are not.</Txt>,
+    onPicture: wait && wait.end,
+    strip: wait ? <p>You hold your breath.</p> : choice.bar,
+    lever: wait ? { id: 'lever-skip', label: 'Force it', what: 'Now or never.', pull: wait.end } : choice.lever,
   };
 }
 
@@ -63,20 +70,20 @@ function itemScene(state, picks, item, wear, leave) {
   var choice = leave && makeChoice(picks, 'item' + state.lootStep + state.lootedItems.length + item.name, weaker ? 'btn-discard' : 'btn-equip', [
     { id: 'btn-equip', label: (clothes ? 'Wear ' : 'Take ') + (many ? 'them' : 'it'), title: verbs[0], pull: wear,
       about: worn ? 'You throw away the one above.' : curse,
-      what: curse || 'You throw away your ' + itemTitle(worn) + '.' },
+      what: curse || 'You throw away your ' + wornTerm(worn) + '.' },
     { id: 'btn-discard', label: 'Leave ' + (many ? 'them' : 'it'), title: verbs[1], pull: leave,
       about: worn ? 'You keep the one above.' : 'Keep your luck as it is.',
-      what: worn ? 'Keep your ' + itemTitle(worn) + '.' : 'Keep your luck as it is.' },
+      what: worn ? 'Keep your ' + wornTerm(worn) + '.' : 'Keep your luck as it is.' },
   ]);
   return {
     key: 'item' + item.name, layout: 'loot', art: itemArt(item), name: itemTitle(item),
-    tone: item.cursed ? 'purple' : weaker ? '' : 'gold',
+    tone: findTone(item, state.player),
     log: <LogView entries={[{ type: 'system', text: item.cursed ? 'It is warm, and it hums when you look away.' : weaker ? 'Not bad. But you have seen better.' : worn ? 'This could be worth the space.' : 'It fits. That is the worrying part.' }].concat(state.lootStep === 'equip' ? state.combatLog : [])} />,
     under: <React.Fragment><strong><Txt>{itemStatLine(item) + itemCompareLine(item, worn, shield)}</Txt></strong><Txt>{itemDetails(item, undefined, true)}</Txt></React.Fragment>,
     right: (
       <React.Fragment>
         {worn && <ItemFrame item={worn} className="worn" />}
-        {worn && <p><Txt>{'You have: ' + (worn.broken ? '' : _lower(itemStatLine(worn)) + '. ') + itemDetails(worn, shield)}</Txt></p>}
+        {worn && <p><Txt>{'{worn_' + worn.slot + '|You have}: ' + (worn.broken ? '' : _lower(itemStatLine(worn)) + '. ') + itemDetails(worn, shield)}</Txt></p>}
         {choice && choice.card('btn-equip')}
         {choice && choice.card('btn-discard')}
       </React.Fragment>
@@ -86,8 +93,8 @@ function itemScene(state, picks, item, wear, leave) {
 }
 function _lower(s) { return /^(Your|When|Absorbs)/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s; }
 
-function lootScene(state, act, reel, picks) {
-  if (state.lootStep === 'chest') return chestScene(state, act, reel, picks);
+function lootScene(state, act, reel, picks, suspense, wait) {
+  if (state.lootStep === 'chest') return chestScene(state, act, reel, picks, suspense, wait);
 
   if (state.lootStep === 'equip') {
     return itemScene(state, picks, state.lootItem, function() { act('EQUIP_ITEM'); }, function() { act('DISCARD_ITEM'); });
@@ -98,12 +105,13 @@ function lootScene(state, act, reel, picks) {
   function goOn() { act('CHEST_REVEAL_CONTINUE'); }
 
   if (items.length === 0) {
+    var left = state.chestCoins, had = state.lastCoinsEarned;
     return {
       key: 'trap', layout: 'loot', cls: 'dim', art: itemArt(state.lootItem), tone: itemTone(state.lootItem), name: 'Dust',
       log: <LogView entries={[{ type: 'system', text: 'The trap springs. Greed claimed it.' }]} />,
       under: <strong>{'This is all that is left of your ' + itemTitle(state.lootItem)}</strong>,
-      right: <p>The compartment was empty. It usually is.</p>,
-      lever: { id: 'btn-claim-loot', label: 'Move on', what: 'You keep the coins.', pull: goOn },
+      right: <p><Txt>{'The compartment was empty. It usually is. The trap also destroyed ' + (left ? had - left + ' of the ' + had : 'all ' + had) + ' coins.'}</Txt></p>,
+      lever: { id: 'btn-claim-loot', label: 'Move on', what: left ? 'You keep the ' + left + (left === 1 ? ' coin that is' : ' coins that are') + ' left.' : 'You leave with nothing.', pull: goOn },
     };
   }
 
@@ -118,12 +126,12 @@ function lootScene(state, act, reel, picks) {
   var bonus = items[1], first = items[0], player = state.player;
   var decide = bonus.slot === first.slot || items.some(function(i) { return i.cursed || player.equipment[i.slot]; });
   return {
-    key: 'bonus' + (reel ? '' : bonus.name), layout: 'loot', art: reel || itemArt(bonus), alt: 'A second item', tone: reel ? 'gold' : itemTone(bonus), name: reel ? '' : itemTitle(bonus),
+    key: 'bonus' + (reel ? '' : bonus.name), layout: 'loot', art: reel || itemArt(bonus), alt: 'A second item', tone: reel ? 'gold' : findTone(bonus, player), name: reel ? '' : itemTitle(bonus),
     log: <LogView entries={[{ type: 'system', text: 'The compartment springs open. Something glints in the dark.' }]} />,
     under: !reel && <React.Fragment><strong><Txt>{itemStatLine(bonus) + itemCompareLine(bonus, player.equipment[bonus.slot], player.shield)}</Txt></strong><Txt>{itemDetails(bonus, undefined, true)}</Txt></React.Fragment>,
     right: (
       <React.Fragment>
-        <ItemFrame item={first} className="worn" />
+        <ItemFrame item={first} found={player} className="worn" />
         <p><Txt>{'You keep this too: ' + _lower(itemStatLine(first)) + '. ' + itemDetails(first)}</Txt></p>
       </React.Fragment>
     ),

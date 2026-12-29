@@ -238,9 +238,9 @@ const LOG_POOLS = {
   ],
 
   toll_paid: [
-    ({ paid }) => `Mana leaves you, one jar at a time. ${paid}/3 paid. He does not say thank you.`,
-    ({ paid }) => `The Toll Collector weighs your mana. "Acceptable." ${paid}/3 paid.`,
-    ({ paid }) => `He stamps your hand. ${paid}/3 paid. It does not wash off.`,
+    ({ paid, amount }) => `${amount} mana leaves you, one jar at a time. ${paid}/3 paid. He does not say thank you.`,
+    ({ paid, amount }) => `The Toll Collector weighs ${amount} of your mana. "Acceptable." ${paid}/3 paid.`,
+    ({ paid, amount }) => `${amount} mana gone. He stamps your hand. ${paid}/3 paid. It does not wash off.`,
   ],
   toll_pass: [
     () => `Paid in full. The barrier lifts. No receipt.`,

@@ -18,7 +18,7 @@ var BALANCE = {
   goatMasochism: [1.15, 1.25, 1.35, 1.50],
 
   // Gear
-  durability: { A: 20, B: 25, C: 30, D: 35, E: 40 },   // direct attacks at doors before it breaks
+  durability: { A: 13, B: 16, C: 20, D: 23, E: 26 },   // direct attacks at doors before it breaks
   brokenShieldPoints: { A: 1, B: 2, C: 3, D: 4, E: 5 }, // per fight, once the shield is broken
 
   // Dexterity: starts at base, every worn item weighs it down. Sets the chest compartment odds.
@@ -28,6 +28,9 @@ var BALANCE = {
     compartmentBase: 0.35,
     compartmentPerPoint: 0.03,
   },
+
+  // The trap in the hidden compartment also destroys coins from that chest: all of them, or at least half
+  trap: { allCoinsChance: 1 / 3, maxCoinsKept: 0.5 },
 
   // Cursed luck items
   curse: { chance: 0.05, ownedChance: 0.15, oddsPerItem: 0.01 },
@@ -41,7 +44,7 @@ var BALANCE = {
   imp:       { winChance: 0.50 },
   moose:     { limbDodge: 0.20 },
   thing:     { rampPct: 0.15, freezeRounds: 2 },
-  toll:      { cost: 2, payments: 3, manaDrain: 2 },
+  toll:      { minPrice: 0.10, maxPrice: 0.40, payments: 3, manaDrain: 2 }, // each payment: a random share of max mana
   repo:      { gearWear: 3 },
 
   // Fountain and rest

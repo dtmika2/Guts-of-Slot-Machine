@@ -48,16 +48,18 @@ function campNews(log) {
   return lines.map(function(e) { return e.text; }).join(' ') || CAMP_QUIET;
 }
 
-function campScene(state, act, openBackpack, picks) {
+// wait: set while the player falls asleep (see suspense in App.jsx)
+function campScene(state, act, openBackpack, picks, suspense, wait) {
+  function rest() { playSound('rest'); suspense('rest', function() { act('REST'); }); }
   var choice = makeChoice(picks, 'camp', CAMP_FIRST_PICK, CAMP_PATHS.map(function(p) {
-    return { id: p.id, label: p.label, what: p.about(state), pull: function() { act(p.action); } };
+    return { id: p.id, label: p.label, what: p.about(state), pull: p.action === 'REST' ? rest : function() { act(p.action); } };
   }));
   return {
-    key: 'camp', layout: 'wide', cls: 'camp',
+    key: 'camp', layout: 'wide', cls: wait ? 'camp asleep' : 'camp',
     art: CAMP_ART, alt: 'Your camp, with a tent and a fire',
     cap: <Txt>{campNews(state.combatLog)}</Txt>,
     strip: <CampSpells state={state} act={act} />,
     children: <button type="button" id="btn-backpack" className="frame corner zone" onClick={openBackpack}><Icon name="bag" />Backpack</button>,
-    lever: choice.lever,
+    lever: wait ? Object.assign({}, choice.lever, { pull: wait.end }) : choice.lever,
   };
 }

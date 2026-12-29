@@ -1,5 +1,5 @@
-// Depends on: React (global UMD), glossary.js (GLOSSARY, splitTerms)
-// Txt shows a text and makes every term in it clickable. Term is one clickable word.
+// Depends on: React (global UMD), glossary.js (GLOSSARY, splitTerms, termEntry)
+// Txt shows a text and makes every term in it clickable. A full stop after a term stays on its line. Term is one clickable word.
 // TipWindow (one per stage) opens the explanation of whatever term was clicked.
 
 function Term({ id, children, className }) {
@@ -7,8 +7,11 @@ function Term({ id, children, className }) {
 }
 
 function Txt({ children }) {
-  return splitTerms(String(children || '')).map(function(part, i) {
-    return part.term ? <Term key={i} id={part.term}>{part.text}</Term> : <React.Fragment key={i}>{part}</React.Fragment>;
+  var parts = splitTerms(String(children || ''));
+  return parts.map(function(part, i) {
+    var next = parts[i + 1], mark = part.term && typeof next === 'string' ? /^[.,:;!?)]*/.exec(next)[0] : '';
+    if (part.term) return <span key={i} className="tw"><Term id={part.term}>{part.text}</Term>{mark}</span>;
+    return <React.Fragment key={i}>{i && parts[i - 1].term ? part.replace(/^[.,:;!?)]*/, '') : part}</React.Fragment>;
   });
 }
 
@@ -25,6 +28,7 @@ function TipWindow({ state, closeOn }) {
         if (!boxRef.current || !boxRef.current.contains(e.target)) setTip(null);
         return;
       }
+      playSound('page');
       if (boxRef.current && boxRef.current.contains(term)) {
         setTip(function(old) { return old && Object.assign({}, old, { id: term.dataset.t }); });
         return;
@@ -49,12 +53,14 @@ function TipWindow({ state, closeOn }) {
     box.style.top = Math.max(16, below + h <= 704 ? below : tip.top - 10 - h) + 'px';
   }, [tip]);
 
-  if (!tip || !GLOSSARY[tip.id]) return null;
-  var entry = GLOSSARY[tip.id], now = entry.now && entry.now(state);
+  var entry = tip && termEntry(tip.id, state);
+  if (!entry) return null;
+  var now = entry.now && entry.now(state);
   return (
     <div className="tip" id="tip" ref={boxRef} role="dialog" aria-label={entry.title}>
+      {entry.item && <div className={'tip-item ' + itemTone(entry.item)}><img src={itemArt(entry.item)} alt="" style={{ objectPosition: focusOf(itemArt(entry.item)).card }} /></div>}
       <h4>{entry.title}</h4>
-      <p>{plainText(entry.text)}</p>
+      {entry.text && <p>{plainText(entry.text)}</p>}
       {now && <p className="now">{now}</p>}
       <div className="related">
         See also{' '}

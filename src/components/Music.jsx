@@ -1,4 +1,4 @@
-// Depends on: React (global UMD), SystemButtons.jsx (useMuted)
+// Depends on: React (global UMD), sound.js, SystemButtons.jsx (useSoundSettings)
 // Background music: one track per depth, crossfaded. Starts with the first click, because browsers block it before that.
 
 var MUSIC_TRACKS = [
@@ -8,6 +8,10 @@ var MUSIC_TRACKS = [
   'Assets/Music/Reality is twisting.mp3',
 ];
 
+// Silences the game's music while the intro plays again
+var _musicHeld = false;
+function holdMusic(on) { _musicHeld = on; setSound({}); }
+
 function useMusic(phase, depth) {
   var audioA     = React.useRef(new Audio());
   var audioB     = React.useRef(new Audio());
@@ -16,6 +20,9 @@ function useMusic(phase, depth) {
   var fadingRef  = React.useRef(null);
   var startedRef = React.useRef(false);
   var wasOverRef = React.useRef(false);
+
+  // level: how far the track is faded in. The volume also depends on what the player has set.
+  function setLevel(el, level) { el.level = level; el.volume = _musicHeld ? 0 : level * soundSettings.music; }
 
   function buildSongMap() {
     var shuffled = MUSIC_TRACKS.slice().sort(function() { return Math.random() - 0.5; });
@@ -28,18 +35,18 @@ function useMusic(phase, depth) {
     if (fadingRef.current) clearInterval(fadingRef.current);
     var outEl = activeRef.current === 'A' ? audioA.current : audioB.current;
     var inEl  = activeRef.current === 'A' ? audioB.current : audioA.current;
-    var startOutVol = outEl.volume;
+    var startOutVol = outEl.level || 0;
     inEl.src    = src;
     inEl.loop   = true;
-    inEl.volume = 0;
+    setLevel(inEl, 0);
     inEl.play().catch(function() {});
     var steps = 40;
     var step  = 0;
     fadingRef.current = setInterval(function() {
       step++;
       var progress = step / steps;
-      outEl.volume = Math.max(0, startOutVol * (1 - progress));
-      inEl.volume  = Math.min(1, progress);
+      setLevel(outEl, Math.max(0, startOutVol * (1 - progress)));
+      setLevel(inEl, Math.min(1, progress));
       if (step >= steps) {
         clearInterval(fadingRef.current);
         fadingRef.current = null;
@@ -58,7 +65,7 @@ function useMusic(phase, depth) {
       var el = audioA.current;
       el.src    = songMapRef.current[0];
       el.loop   = true;
-      el.volume = 1;
+      setLevel(el, 1);
       el.play().then(function() {
         startedRef.current = true;
         document.removeEventListener('click', tryStart);
@@ -69,8 +76,10 @@ function useMusic(phase, depth) {
     return function() { document.removeEventListener('click', tryStart); };
   }, []);
 
-  var muted = useMuted();
-  React.useEffect(function() { audioA.current.muted = audioB.current.muted = muted; }, [muted]);
+  var settings = useSoundSettings();
+  React.useEffect(function() {
+    [audioA.current, audioB.current].forEach(function(el) { el.muted = settings.muted; setLevel(el, el.level || 0); });
+  }, [settings]);
 
   // Depth change → crossfade to the track for this level
   React.useEffect(function() {
@@ -84,10 +93,10 @@ function useMusic(phase, depth) {
       wasOverRef.current = true;
       if (fadingRef.current) clearInterval(fadingRef.current);
       var el = activeRef.current === 'A' ? audioA.current : audioB.current;
-      var vol = el.volume;
+      var vol = el.level || 0;
       fadingRef.current = setInterval(function() {
         vol = Math.max(0, vol - 0.05);
-        el.volume = vol;
+        setLevel(el, vol);
         if (vol <= 0) {
           clearInterval(fadingRef.current);
           fadingRef.current = null;

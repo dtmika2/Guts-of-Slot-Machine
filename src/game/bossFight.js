@@ -13,7 +13,7 @@ function initBossState(enemyId, player) {
     case 'imp':         return { streak: 0 };  // positive = player wins, negative = imp wins
     case 'moose':       return { limbsRemaining: 4, mooseCollapsed: false };
     case 'thing':       return { lookCount: 0, rampFrozenRounds: 0, hpRevealed: false };
-    case 'toll':        return { paid: 0 };
+    case 'toll':        return { paid: 0, price: rollTollPrice(player) };
     case 'repossessor': return { demandedSlot: pickDemandedSlot(player) };
     default:            return {};
   }
@@ -192,16 +192,25 @@ function resolveThingLook(state) {
 }
 
 // --- Toll Collector: pay mana instead of fighting ---
+// He names a new price for every payment, so the player can run dry after having paid already.
+
+function tollRange(player) {
+  return [Math.round(player.maxMana * BALANCE.toll.minPrice), Math.round(player.maxMana * BALANCE.toll.maxPrice)];
+}
+function rollTollPrice(player) {
+  var r = tollRange(player);
+  return r[0] + Math.floor(Math.random() * (r[1] - r[0] + 1));
+}
 
 function resolveTollPay(state) {
-  var cost = BALANCE.toll.cost;
+  var cost = state.bossState.price;
   if (state.player.mana < cost) return state;
   var tollRound = state.combatRound || 0;
   var paid = (state.bossState.paid || 0) + 1;
-  var log = [{ type: 'round_divider', round: tollRound }, logEntry('toll_paid', { paid: paid })];
+  var log = [{ type: 'round_divider', round: tollRound }, logEntry('toll_paid', { paid: paid, amount: cost })];
   var s = Object.assign({}, state, {
     player: Object.assign({}, state.player, { mana: state.player.mana - cost }),
-    bossState: Object.assign({}, state.bossState, { paid: paid }),
+    bossState: Object.assign({}, state.bossState, { paid: paid, price: rollTollPrice(state.player) }),
     combatRound: tollRound + 1,
   });
   if (paid >= BALANCE.toll.payments) {

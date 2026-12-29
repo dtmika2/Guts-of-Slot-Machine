@@ -53,7 +53,8 @@ var initialState = {
   lootModifier: 0,        // see getExploreOdds; resets at each new depth
   peacefulWin: false,     // the last doorman stepped aside instead of dying
   coins: 0,
-  lastCoinsEarned: 0,
+  lastCoinsEarned: 0,     // from the last fight or chest, before a trap takes its share
+  chestCoins: 0,          // still in the open chest; the player gets them on leaving it
   combatSource: 'explore',
   witnessEffects: {
     ironGiant: false,
@@ -181,7 +182,7 @@ function gameReducer(state, action) {
       return resolveChestOpenCompartment(state);
 
     case 'CHEST_REVEAL_CONTINUE':
-      return processLootedItems(Object.assign({}, state, { lootItem: null }));
+      return processLootedItems(Object.assign({}, _takeChestCoins(state), { lootItem: null }));
 
     case 'EQUIP_ITEM': {
       var item = state.lootItem;

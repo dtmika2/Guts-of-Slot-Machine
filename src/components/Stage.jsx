@@ -1,4 +1,4 @@
-// Depends on: React (global UMD), lever.js, Terms.jsx, PictureEffects.jsx, MiniMap.jsx, combat.js (playerDebuffText)
+// Depends on: React (global UMD), lever.js, Terms.jsx, PictureEffects.jsx, MiniMap.jsx, combat.js (playerDebuffText), Moments.jsx (FxLayer, BreakLayer, useCount), sound.js
 //
 // The stage never goes away. It holds what is the same on every screen (the picture, the two orbs,
 // the shield, depth, coins and the lever), so the picture can move from one layout to the next.
@@ -35,6 +35,7 @@ function Stage({ scene, state, map }) {
           <img id="art" src={scene.art} alt={scene.alt || name} decoding="sync" style={{ '--wide': focus.wide, '--card': focus.card }} />
           {scene.effect && <PictureEffect key={scene.effect.kind + scene.key} {...scene.effect} />}
           <div className="shade" />
+          <div className="night" />
         </div>
         <h2 id="view-name" className={'name' + (name.length > 36 ? ' longer' : name.length > 22 ? ' long' : '')}>{name}</h2>
       </div>
@@ -51,17 +52,19 @@ function Stage({ scene, state, map }) {
       {scene.children}
 
       <Orb kind="hp" value={player.hp} max={player.maxHp} label="HP" />
-      {player.shield > 0 && <button type="button" id="shield" className="shield" data-t="shield" aria-label={'Shield ' + player.shield}>{player.shield}</button>}
+      {player.shield > 0 && <button type="button" id="shield" className="shield" data-t="shield" aria-label={'Shield ' + player.shield}><ShieldArt broken={!!(player.equipment.shield && player.equipment.shield.broken)} /><b>{player.shield}</b></button>}
       {scene.layout !== 'wide' && scene.layout !== 'bag' && <div id="status" className="status"><StatusList state={state} /></div>}
       <Orb kind="mp" value={player.mana} max={player.maxMana} label="mana" />
 
       <div className="frame side">
         <Wheels label={<Term id="depth">Depth</Term>} value={state.depth} digits={3} id="depth" />
-        <Wheels label={<Term id="coins">Coins</Term>} value={state.coins || 0} digits={4} id="coins" />
-        <SystemButtons />
+        <CoinCounter coins={state.coins || 0} />
+        <SystemButtons menu />
         <Lever {...scene.lever} />
       </div>
 
+      <BreakLayer />
+      <FxLayer />
       <TipWindow state={state} closeOn={scene.key} />
       <svg className="defs" aria-hidden="true">
         <filter id="gold" colorInterpolationFilters="sRGB"><feColorMatrix type="saturate" values="0" /><feComponentTransfer><feFuncR type="table" tableValues=".035 .36 .80 .97" /><feFuncG type="table" tableValues=".03 .28 .65 .92" /><feFuncB type="table" tableValues=".025 .15 .38 .78" /></feComponentTransfer></filter>
@@ -84,6 +87,29 @@ function useStageFit() {
     return function() { window.removeEventListener('resize', fit); };
   }, []);
   return ref;
+}
+
+// Pixel art like the lever: gold rim, dark field. A broken shield has a crack.
+function ShieldArt({ broken }) {
+  var ref = React.useRef(null);
+  React.useEffect(function() {
+    var ctx = ref.current.getContext('2d'), cx = 12;
+    // Half the width in row y
+    function half(y) { return y < 0 || y > 28 ? -1 : y === 0 ? 10 : y < 13 ? 11 : Math.floor(11.6 * (1 - Math.pow((y - 13) / 15.5, 1.9))); }
+    ctx.clearRect(0, 0, 25, 30);
+    for (var y = 0; y <= 28; y++) for (var x = -half(y); x <= half(y); x++) {
+      var deep = 0; // pixels to the nearest edge
+      while (deep < 4 && Math.abs(x) < half(y) - deep && half(y - deep - 1) >= Math.abs(x) && half(y + deep + 1) >= Math.abs(x)) deep++;
+      var light = x + y * .4 < 4;
+      ctx.fillStyle = deep === 0 || deep === 3 ? LEVER_GOLD[0] : deep === 1 ? LEVER_GOLD[light ? 6 : 4] : deep === 2 ? LEVER_GOLD[light ? 4 : 2] : x < 0 ? '#3b342a' : (x + y) % 2 ? '#2a251d' : '#201c16';
+      ctx.fillRect(cx + x, y, 1, 1);
+    }
+    if (broken) [[4, 0], [4, 1], [5, 2], [6, 3], [5, 4], [4, 5], [5, 6], [6, 7], [7, 8]].forEach(function(p) {
+      ctx.fillStyle = LEVER_GOLD[0]; ctx.fillRect(cx + p[0], p[1], 2, 1);
+      ctx.fillStyle = LEVER_GOLD[6]; ctx.fillRect(cx + p[0] + 2, p[1], 1, 1);
+    });
+  }, [broken]);
+  return <canvas ref={ref} width="25" height="30" aria-hidden="true" />;
 }
 
 function Orb({ kind, value, max, label }) {
@@ -113,9 +139,15 @@ function Wheels({ label, value, digits, id }) {
   return (
     <div id={'stat-' + id} className={'wheels' + (text.length > 4 ? ' many' : '')}>
       {label}
-      <b aria-label={value}>{text.split('').map(function(d, i) { return <i key={i} aria-hidden="true">{d}</i>; })}</b>
+      <b aria-label={value}>{text.split('').map(function(d, i) { return <i key={i} aria-hidden="true"><u key={d}>{d}</u></i>; })}</b>
     </div>
   );
+}
+
+// Runs up like the reels of a slot machine, with the gain in place of the label
+function CoinCounter({ coins }) {
+  var count = useCount(coins);
+  return <Wheels label={count[1] ? <span id="coins-gained">{'+' + count[1]}</span> : <Term id="coins">Coins</Term>} value={count[0]} digits={4} id="coins" />;
 }
 
 // What is working for or against the player right now
@@ -168,20 +200,20 @@ function Choice({ id, label, disabled, onPick, icon, card, lit, pressed, childre
 //   first    id of the option the lever starts on. Don't start on something the player could regret.
 //   options  [{ id, label, what, pull, disabled, title, icon, about }]
 //              label, what   on the button below the lever, and under the lever while picked
-//              title, about  the same option in more words, on its card
+//              title, about  the same option in more words, on its card. about: a text or a list of lines
 //   locked   the lever does not work yet
 // Returns lever and bar for the scene object, and card(id, toggle) to place a single card elsewhere.
 // toggle: clicking the card again goes back to the first option.
 // A pick that is no longer possible falls back to the first option.
 function makeChoice(picks, key, first, options, locked) {
   function find(id) { return options.filter(function(o) { return o.id === id && !o.disabled; })[0]; }
-  function pick(id) { picks[1]({ key: key, id: id }); }
+  function pick(id) { playSound('pick'); picks[1]({ key: key, id: id }); }
   var picked = (picks[0] && picks[0].key === key && find(picks[0].id)) || find(first);
   function card(id, toggle) {
     var o = options.filter(function(x) { return x.id === id; })[0];
     return (
       <Choice card key={o.id} id={o.id + '-card'} icon={o.icon} label={o.title || o.label} disabled={o.disabled} lit={o === picked} pressed={o === picked}
-        onPick={function() { pick(toggle && o === picked ? first : o.id); }}><Txt>{o.about}</Txt></Choice>
+        onPick={function() { pick(toggle && o === picked ? first : o.id); }}>{[].concat(o.about).map(function(line, i) { return <p key={i}><Txt>{line}</Txt></p>; })}</Choice>
     );
   }
   return {
@@ -211,10 +243,8 @@ var ICONS = {
   bone:   'M17 2a3 3 0 0 0-2.800 4L6 14.200A3 3 0 1 0 5 20a3 3 0 1 0 4.800-2L18 9.800A3 3 0 1 0 19.500 4.500 3 3 0 0 0 17 2z',
   eye:    'M12 5C6.500 5 2.500 9.500 1 12c1.500 2.500 5.500 7 11 7s9.500-4.500 11-7c-1.500-2.500-5.500-7-11-7zm0 11.500a4.500 4.500 0 1 1 0-9 4.500 4.500 0 0 1 0 9zm0-2.500a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
   drop:   'M12 2C9 7 5 11 5 15.500a7 7 0 0 0 14 0C19 11 15 7 12 2zm-3 13.500c0-1.500.5-2.500 1.500-4 0 3 .5 5 2.500 7-2.500.3-4-1-4-3z',
-  sound:  'M2 9h4.500L12 4v16l-5.500-5H2zM15 8.200c1.300 1 2 2.300 2 3.800s-.7 2.800-2 3.800l-1-1.300c.9-.7 1.300-1.500 1.300-2.500s-.4-1.800-1.300-2.500zM18 5c2.300 1.800 3.500 4.100 3.500 7s-1.200 5.200-3.500 7l-1-1.400c1.800-1.500 2.800-3.300 2.800-5.600s-1-4.100-2.800-5.600z',
-  muted:  'M2 9h4.500L12 4v16l-5.500-5H2zM15.200 8.100l2.900 2.900 2.900-2.900 1.200 1.200-2.900 2.900 2.900 2.900-1.200 1.200-2.900-2.900-2.900 2.900-1.200-1.200 2.900-2.900-2.900-2.900z',
-  grow:   'M3 3h7v2H5v5H3zM14 3h7v7h-2V5h-5zM3 14h2v5h5v2H3zM19 14h2v7h-7v-2h5z',
-  shrink: 'M8 3h2v7H3V8h5zM14 3h2v5h5v2h-7zM3 14h7v7H8v-5H3zM14 14h7v2h-5v5h-2z',
+  gear:   'M10.1 4.2L10.4 1.1L13.6 1.1L13.9 4.2L16.2 5.2L18.5 3.1L20.9 5.5L18.8 7.8L19.8 10.1L22.9 10.4L22.9 13.6L19.8 13.9L18.8 16.2L20.9 18.5L18.5 20.9L16.2 18.8L13.9 19.8L13.6 22.9L10.4 22.9L10.1 19.8L7.8 18.8L5.5 20.9L3.1 18.5L5.2 16.2L4.2 13.9L1.1 13.6L1.1 10.4L4.2 10.1L5.2 7.8L3.1 5.5L5.5 3.1L7.8 5.2zM12 8.300a3.700 3.700 0 1 0 0 7.400 3.700 3.700 0 0 0 0-7.400z',
+  menu:   'M23.500.5C17 1 12.300 4.500 10.800 10L8.500 15.500l3.800-3.700C18 11.300 22 7 23.500.5zM4.500 3h9.300C10.800 4.800 9 7.200 8.200 10L6 16.300l1.300.9 5.800-3.400c1.700-.2 3.200-.7 4.400-1.500V16.800H8.500v2.700a2.500 2.500 0 0 1-5 0V8H1V6a3 3 0 0 1 3.500-3zM10 18.500h12v1a2.500 2.500 0 0 1-2.500 2.500H9.200c.5-.7.8-1.500.8-2.500z',
   paper:  'M5 2h11l3.500 3.500V22H5zm3 6v1.600h8.500V8zm0 4v1.600h8.500V12zm0 4v1.600h5V16z',
 };
 function Icon({ name }) {
@@ -262,11 +292,15 @@ function LogView({ entries }) {
 
 function itemArt(item) { return item.image || SLOT_IMAGES[item.slot]; }
 function itemTone(item) { return item.cursed ? 'purple' : 'gold'; }
+// A find that is worse than what the player wears stays black and white
+function findTone(item, player) {
+  return !item.cursed && itemIsWeaker(item, player.equipment[item.slot], player.shield) ? '' : itemTone(item);
+}
 function itemTitle(item) { return item.baseName || item.name; }
 
-// Small framed picture of an item. className decides where it goes.
-function ItemFrame({ item, className, art }) {
-  var tone = art ? 'gold' : itemTone(item), title = art ? '' : itemTitle(item);
+// Small framed picture of an item. className decides where it goes. found: the player, if this is a find to compare.
+function ItemFrame({ item, className, art, found }) {
+  var tone = art ? 'gold' : found ? findTone(item, found) : itemTone(item), title = art ? '' : itemTitle(item);
   return (
     <div className={'frame ' + className + ' ' + tone + (tone === 'purple' ? ' curse' : '')}>
       <div className="pic"><img src={art || itemArt(item)} alt={title} decoding="sync" style={{ objectPosition: focusOf(itemArt(item)).card }} /></div>

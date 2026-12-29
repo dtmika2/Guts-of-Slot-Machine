@@ -29,7 +29,7 @@ function Backpack({ state }) {
               <div className={'frame' + (it && it.cursed ? ' curse' : '')} style={{ inset: 0 }}>
                 <div className="pic"><img src={it ? itemArt(it) : SLOT_IMAGES[s.key]} alt="" style={{ objectPosition: focusOf(it ? itemArt(it) : '').card }} /></div>
               </div>
-              <button type="button" className="pick" aria-pressed={s.key === chosen} onClick={function() { setChosen(s.key); }}>{it ? itemTitle(it) : 'No ' + s.title.toLowerCase()}</button>
+              <button type="button" className="pick" aria-pressed={s.key === chosen} onClick={function() { playSound('pick'); setChosen(s.key); }}>{it ? itemTitle(it) : 'No ' + s.title.toLowerCase()}</button>
             </div>
           );
         })}

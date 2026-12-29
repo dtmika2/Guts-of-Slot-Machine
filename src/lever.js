@@ -84,11 +84,18 @@ function drawLever(canvas, angle) {
 // getPull() is asked for the action when the arm is let go, not when it arrives, so a screen
 // that changes in between can't swap the action. It returns null while the lever is locked.
 function makeLever(button, canvas, getPull) {
-  var UP = .1, HOVER = .3, DOWN = 2.12, ARM = 90, at = UP, busy = false, grab = null, moved = false, frame;
+  var UP = .1, HOVER = .3, DOWN = 2.12, ARM = 90, TEETH = 20, at = UP, tooth = 0, busy = false, grab = null, moved = false, frame;
   var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // How far the ball has come down, from 0 to 1
   function height(angle) { return ARM * Math.cos(angle); }
   function travel(angle) { return (height(UP) - height(angle)) / (height(UP) - height(DOWN)); }
+  // The gear inside clicks on the way down
+  function ratchet(silent) {
+    var now = Math.floor(travel(at) * TEETH);
+    // A fast pull passes several teeth at once: they still click one after the other
+    for (var i = 0; i < Math.min(4, now - tooth) && !silent; i++) playSound('ratchet', i * .022);
+    tooth = now;
+  }
   canvas.width = LEVER_W; canvas.height = LEVER_H;
   canvas.style.touchAction = 'none'; canvas.style.cursor = 'grab';
 
@@ -98,7 +105,7 @@ function makeLever(button, canvas, getPull) {
     if (calm) { at = to; drawLever(canvas, at); if (then) then(); return; }
     (function step(now) {
       var p = Math.max(0, Math.min(1, (now - start) / ms));
-      at = from + (to - from) * ease(p); drawLever(canvas, at);
+      at = from + (to - from) * ease(p); drawLever(canvas, at); ratchet(to < from);
       if (p < 1) frame = requestAnimationFrame(step); else if (then) then();
     })(start);
   }
@@ -109,8 +116,10 @@ function makeLever(button, canvas, getPull) {
     if (!pull) { button.classList.remove('armed'); move(UP, 420, spring); return; }
     busy = true;
     move(DOWN, 40 + 170 * (1 - travel(at)), fall, function() {
-      pull();
-      setTimeout(function() { busy = false; button.classList.remove('armed'); move(UP, 420, spring); }, calm ? 0 : 90);
+      playSound('lever');
+      countStat('pulls');
+      // The machine answers a moment later, so the lever can be heard on its own
+      setTimeout(function() { pull(); busy = false; button.classList.remove('armed'); playSound('leverBack'); move(UP, 420, spring); }, calm ? 0 : 120);
     });
   }
 
@@ -126,7 +135,7 @@ function makeLever(button, canvas, getPull) {
     if (!grab) return;
     if (Math.abs(e.clientY - grab.y) > 3) moved = true;
     var h = Math.max(height(DOWN), Math.min(height(UP), grab.ball - (e.clientY - grab.y) / grab.scale));
-    at = Math.acos(h / ARM); drawLever(canvas, at);
+    at = Math.acos(h / ARM); drawLever(canvas, at); ratchet();
     button.classList.toggle('armed', travel(at) > .5);
   });
   function release(e) {

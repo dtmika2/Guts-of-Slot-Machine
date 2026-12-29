@@ -75,8 +75,9 @@ function doorMove(s, style) {
     }
     case 'thing': return !plain && e.currentDamage >= e.damage + 3 * e.ramp ? 'BOSS_THING_LOOK' : 'ATTACK';
     case 'toll': {
-      const left = (G.BALANCE.toll.payments - b.paid) * G.BALANCE.toll.cost;
-      return !plain && p.mana >= left ? 'BOSS_TOLL_PAY' : 'ATTACK';
+      // Pays if the mana should last: the price he names now, and an average one for every payment after it
+      const average = p.maxMana * (G.BALANCE.toll.minPrice + G.BALANCE.toll.maxPrice) / 2;
+      return !plain && p.mana >= b.price + (G.BALANCE.toll.payments - b.paid - 1) * average ? 'BOSS_TOLL_PAY' : 'ATTACK';
     }
     case 'repossessor': {
       const item = b.demandedSlot && p.equipment[b.demandedSlot];
