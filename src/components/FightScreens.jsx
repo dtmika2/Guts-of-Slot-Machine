@@ -15,8 +15,9 @@ var DOORMEN = {
     who: 'He died in the middle of a solo and has not stopped playing since.',
     offer: function(s) {
       if (s.bossState.soloResolved) return null;
-      return { key: 'BOSS_METALHEAD_PLAY', icon: 'note', text: 'He wants to play one last song.', label: 'Let him play', what: _pct(oddsFor(s.player, BALANCE.metalhead.playSuccess)) + ': all your mana. Otherwise {fear|fear}.',
-        about: _pct(oddsFor(s.player, BALANCE.metalhead.playSuccess)) + ': all your mana is back. Otherwise {fear|fear} takes you: you deal ' + _pct(1 - enemyDebuffStrength('fear', s.depth)) + ' less damage.',
+      var good = oddsFor(s.player, BALANCE.metalhead.playSuccess);
+      return { key: 'BOSS_METALHEAD_PLAY', icon: 'note', text: 'He wants to play one last song.', label: 'Let him play', what: _pct(good) + ': he refills your mana. ' + _pct(1 - good) + ': he {fear|frightens} you.',
+        about: _pct(good) + ': he refills all your mana. ' + _pct(1 - good) + ': he {fear|frightens} you, and you deal ' + _pct(1 - enemyDebuffStrength('fear', s.depth)) + ' less damage in this fight.',
         fight: { key: 'BOSS_METALHEAD_REFUSE', label: 'Shut him up', what: 'No song. Start the fight.' } };
     },
   },
@@ -33,8 +34,9 @@ var DOORMEN = {
   imp: {
     who: 'He runs the only honest casino down here. That is what he tells everyone.',
     offer: function(s) {
-      return { key: 'BOSS_IMP_FLIP', icon: 'skull', text: 'He produces a coin.', label: 'Flip the coin', what: _pct(oddsFor(s.player, BALANCE.imp.winChance)) + ': {doubleDamage|double damage} for you. Otherwise for him.',
-        about: _pct(oddsFor(s.player, BALANCE.imp.winChance)) + ': you deal {doubleDamage|double damage} and he loses his turn. Otherwise he deals double damage.',
+      var win = oddsFor(s.player, BALANCE.imp.winChance);
+      return { key: 'BOSS_IMP_FLIP', icon: 'skull', text: 'He produces a coin.', label: 'Flip the coin', what: _pct(win) + ': you deal {doubleDamage|double damage}. ' + _pct(1 - win) + ': he does.',
+        about: _pct(win) + ': you deal {doubleDamage|double damage} and he loses his turn. ' + _pct(1 - win) + ': he deals double damage.',
         fight: { key: 'ATTACK', what: s.bossState.streak ? 'Ends the streak.' : '' } };
     },
     progress: function(s) {

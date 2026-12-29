@@ -3,6 +3,8 @@
 Written 29 December 2026. The rules backlog is in `Where to pickup from on the next session.txt`.
 Lines marked *(note)* are additions from looking at the current code. David's original text is at the bottom.
 
+**Status:** parts 1 and 2 are done, except two doorman pictures. Next is part 3 (mini-map), then part 4 (sound, effects, animations).
+
 **Suggested order:** 1 → 2 → 3 → 4. The chosen UI style decides how tooltips, the mini-map frame and hit effects look.
 
 ---
@@ -15,11 +17,14 @@ Lines marked *(note)* are additions from looking at the current code. David's or
 - [x] **David picks one**: style 7, "Crypt Tarot"
 - [x] Apply the chosen style to every screen: camp, exploring, door, combat, chest, loot, backpack, fountain, witness, death
 - [x] Make all text readable: bigger, with enough contrast against its background
-- [ ] Tweak the camp screen until it is fully intuitive (all of it is in `src/components/CampScreen.jsx`)
+- [x] Lever that is dragged down, not clicked
+- [x] Tweak the camp screen: Explore, Rest and Open the door below the lever, the two spells in the bar, the backpack in the corner of the picture
+- [x] Choices between two equal options work the same everywhere: pick one, then pull the lever (chest, found items, fountain, witnesses, doormen)
+- [x] A doorman's card is a toggle: click it again to go back to Attack
 - [ ] Real pictures for the Toll Collector and the Repossessor (still placeholders)
 
-*(note)* Most text in the code is now 9–12 px, and grays as dark as `#333` and `#444` are used on near-black.
-*(note)* Suggested floor: 14 px for anything the player needs to read, and a contrast of at least 4.5 : 1.
+*(note, before the new UI)* Most text in the code is now 9–12 px, and grays as dark as `#333` and `#444` are used on near-black.
+*(note)* Suggested floor: 14 px for anything the player needs to read, and a contrast of at least 4.5 : 1. The new UI uses at least 17 px.
 
 ## 2. Explanations overhaul
 
@@ -98,7 +103,7 @@ Every action gets a sound.
 ## Questions for David
 
 1. **Mini-map and depth:** show the depth number on the map, change its look the deeper you go, or both?
-2. **Tooltips:** click only, or also a short preview on hover?
+2. **Tooltips:** click only, or also a short preview on hover? (Built as click only for now.)
 
 ---
 
