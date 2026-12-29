@@ -30,6 +30,20 @@ function coinSkull(u, y) {
   return tone;
 }
 
+// Only the skull, for the death screen. The background stays see-through.
+var SKULL_W = 31, SKULL_H = 34;
+function drawSkull(canvas) {
+  canvas.width = SKULL_W; canvas.height = SKULL_H;
+  var ctx = canvas.getContext('2d'), bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  for (var y = 0; y < SKULL_H; y++) for (var x = 0; x < SKULL_W; x++) {
+    var u = x - 15, v = y + COIN_SKULL_TOP - 1, w = COIN_SKULL[v - COIN_SKULL_TOP];
+    if (w === undefined || Math.abs(u) > w) continue;
+    var tone = coinSkull(u, v), low = Math.floor(tone);
+    ctx.fillStyle = LEVER_GOLD[Math.max(0, Math.min(7, low + (tone - low > (bayer[(y & 3) * 4 + (x & 3)] + .5) / 16 ? 1 : 0)))];
+    ctx.fillRect(x, y, 1, 1);
+  }
+}
+
 // coin: { x, y, turn, deep, fall, glint }
 //   turn   0 shows its face, 1 its edge        deep   0 in front of the slot, 1 inside it
 //   fall   pixels it has dropped inside        glint  0 to 1, a light passing over the face

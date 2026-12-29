@@ -23,7 +23,7 @@ var GLOSSARY = {
     + BALANCE.brokenShieldPoints.A + ' for tier A, up to ' + BALANCE.brokenShieldPoints.D + ' for tier D.', see: ['shield', 'tier'] },
   dexterity: { title: 'Dexterity', words: ['dexterity'], text: 'How nimble you are. It starts at ' + BALANCE.dexterity.base + ' and everything you wear weighs it down: a shield by 3, a weapon by 2, anything else by 1. It decides how well you open hidden compartments.', see: ['compartment', 'shield', 'weapon'],
     now: function(s) { return 'You have ' + getDexterity(s.player) + '. Opening a compartment works ' + _pct(getCompartmentChance(s.player, s.witnessEffects)) + ' of the time.'; } },
-  coins: { title: 'Coins', words: ['coins'], text: 'You collect them from chests and fights. They cannot be spent down here. When you die, your niece inherits them.', see: ['chest'] },
+  coins: { title: 'Coins', words: ['coins'], text: 'You collect them from chests and fights. They cannot be spent down here. When you die, the human playing the machine wins them.', see: ['chest'] },
 
   // ─── What you can do ───
   explore: { title: 'Exploring', text: 'You walk a few corridors and end up at a chest, a feral threat, or once in a while a witness. Every chest you find makes the next one a little rarer, every fight a little more likely. This starts over behind each door.', see: ['chest', 'feral', 'witness', 'light'],

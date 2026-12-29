@@ -226,39 +226,59 @@ var EPITAPHS = [
   'A promising start. A predictable end.',
   'The crypt has seen worse. Actually, no it hasn’t.',
 ];
-var INHERITANCE_QUIPS = [
-  'You are dead. Your niece, however, is doing great.',
-  'The coins make it home. You don’t. Your niece sends her regards.',
-  'Gone. Your niece will remember you every time she spends your coins.',
-  'Death claims the brave. Your niece claims the coins.',
-  'The fortune outlives the fool. Your niece is already making plans.',
-  'A fine haul for someone who didn’t survive to spend it. Your niece thanks you for your sacrifice.',
-  'You died rich and brave. Your niece is just rich.',
-  'The dungeon kept your body. Your niece got everything else.',
+// The human outside wins what you gathered and sends it to his niece. She thanks him, and never learns that you existed.
+var PAYOUT_QUIPS = [
+  'Three skulls. Somebody outside cheers.',
+  'The machine pays out. Not to you.',
+  'Somebody wins. It was never going to be you.',
+  'Your life, turned into spin coins. The human is already spending them.',
+  'The human takes your coins and never learns your name.',
+  'You died for a stranger’s lucky day.',
+  'The reels stop, the lights flash, and a stranger fills his pockets.',
+  'You gave your life. The human got your coins and a free drink.',
+  'You are dead. The human’s niece, however, is doing great.',
+  'The coins make it out. You don’t. The human’s niece sends her regards. To him, not you.',
+  'Gone. The human’s niece will think of him, not you, every time she spends your coins.',
+  'Death claims the brave. The human’s niece claims the coins.',
+  'The fortune outlives the fool. The human’s niece is already making plans.',
+  'A fine haul for someone who didn’t survive to spend it. The human’s niece thanks him for his sacrifice. Not you.',
+  'You died rich and brave. The human’s niece is just rich.',
+  'The machine kept your body. The human’s niece got everything else.',
+  'The human sends your coins to his niece. She thanks him, not you.',
+  'The human’s niece will never learn that you existed.',
+  'The human’s niece writes a thank-you card. It is not addressed to you.',
+  'The human’s niece asks where the coins came from. “Luck”, he says.',
+  'The human is his niece’s favourite uncle now. You are welcome.',
 ];
 
 function LastWords({ state }) {
   var _w = React.useState(function() {
-    return [EPITAPHS, INHERITANCE_QUIPS].map(function(list) { return list[Math.floor(Math.random() * list.length)]; });
+    return [EPITAPHS, PAYOUT_QUIPS].map(function(list) { return list[Math.floor(Math.random() * list.length)]; });
   });
+  var skull = React.useRef(null);
+  React.useEffect(function() { drawSkull(skull.current); }, []);
   var coins = state.coins || 0, doors = state.depth;
   return (
-    <div id="death-screen" className="facts">
+    <div id="death-screen" className="death zone">
+      <canvas ref={skull} aria-hidden="true" />
       <h2 id="death-title">You died</h2>
-      <p>{_w[0][0]}</p>
-      <p style={{ marginTop: 18 }}><strong id="death-depth-number">{doors === 0 ? 'No doors opened' : doors + (doors === 1 ? ' door' : ' doors') + ' opened'}</strong></p>
-      <p><strong id="death-coins-number">{coins + ' coins gathered'}</strong></p>
-      <p>{coins === 0 ? 'Your niece inherited nothing.' : _w[0][1]}</p>
+      <p id="death-epitaph">{_w[0][0]}</p>
+      <div className="totals">
+        <div className="frame"><Term id="depth">Final depth</Term><b id="death-depth-number">{doors}</b><p>{doors === 0 ? 'No doors opened' : doors + (doors === 1 ? ' door' : ' doors') + ' opened'}</p></div>
+        <div className="frame"><Term id="coins">Coins gathered</Term><b id="death-coins-number">{coins}</b><p>{coins === 0 ? 'The human wins nothing' : 'The human wins them all'}</p></div>
+      </div>
+      <p id="death-killer">{'Killed by ' + state.currentEnemy.name}</p>
+      <p id="death-quip">{coins === 0 ? 'Nothing for the human’s niece. The human sighs and looks for another coin.' : _w[0][1]}</p>
     </div>
   );
 }
 
+// Your killer stays behind the result, almost black
 function deathScene(state, act) {
   var e = state.currentEnemy;
   return {
-    key: 'death', layout: 'fight', cls: 'over', art: e.image, tone: state.isBoss ? 'gold' : '', name: e.name,
-    log: <LogView entries={state.combatLog} />,
-    right: <LastWords state={state} />,
-    lever: { id: 'btn-restart', label: 'Try again', what: 'Start over at depth 0.', pull: function() { act('RESTART'); } },
+    key: 'death', layout: 'wide', cls: 'over', art: e.image, alt: '', tone: state.isBoss ? 'gold' : '',
+    children: <LastWords state={state} />,
+    lever: { id: 'btn-restart', label: 'Insert another coin', what: 'Start over at depth 0.', pull: function() { act('RESTART'); } },
   };
 }

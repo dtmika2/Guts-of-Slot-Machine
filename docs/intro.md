@@ -7,6 +7,7 @@ About 40 seconds, plays once per browser (`src/components/Intro.jsx`). Add `?int
 An ancient deity made you gamble for your life on a slot machine. You played and played until you fell asleep, and woke up inside it.
 The dungeon is the inside of that machine, a metaphor for hell. People outside cannot see it.
 When you die decides how much the person at the machine wins.
+He sends the coins to his niece. She thanks him, and never learns that you existed (the lines on the death screen).
 
 ## Slides
 

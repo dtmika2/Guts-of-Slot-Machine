@@ -142,6 +142,22 @@ h3 { font: 600 25px/1.15 Grenze, Georgia, serif; }
 .shield:hover { background: #fff; }
 .status { position: absolute; left: 162px; bottom: 22px; width: 142px; font-size: 18px; line-height: 1.28; }
 
+/* ─── Death: only the result, with your killer in the dark behind it ─── */
+.over .view { height: 692px; }
+.over .view img { opacity: .1; }
+.over .shade, .over .orb, .over .shield { display: none; }
+.death { position: absolute; left: 14px; top: 14px; width: 1046px; height: 692px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.death > canvas { width: 124px; height: 136px; image-rendering: pixelated; }
+.death h2 { margin-top: 14px; font-size: 68px; line-height: 1; }
+.death > p { font-size: 23px; }
+#death-epitaph { margin-top: 8px; }
+.totals { display: flex; gap: 22px; margin: 28px 0 26px; }
+.totals .frame { position: relative; width: 256px; padding: 20px 22px 18px; }
+.totals .t { position: relative; z-index: 1; }
+.totals b { display: block; margin: 6px 0 5px; font: 600 66px/1 Grenze, Georgia, serif; color: var(--gold); }
+#death-killer { font-weight: 600; }
+#death-quip { margin-top: 4px; }
+
 /* ─── Card table ─── */
 .sky { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; }
 .fight .sky, .loot .sky { opacity: 1; }
