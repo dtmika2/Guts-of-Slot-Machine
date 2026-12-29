@@ -1,4 +1,6 @@
-# CRYPT OF GREED — Game Design Document
+# GUTS OF SLOT MACHINE — Game Design Document
+
+*(Working title until 29 December 2026: Crypt of Greed)*
 
 ## Overview
 
@@ -8,6 +10,8 @@
 **Core Fantasy:** Every action is a bet. How deep can you go before greed kills you?
 
 **End State:** None. The dungeon is endless. Depth = high score. Death is permanent.
+
+**Story:** An ancient deity made you gamble for your life on a slot machine. You played and played until you fell asleep, and woke up inside it. The dungeon is the inner workings of that machine, a metaphor for hell, which normal humans cannot see from the outside. When you die decides how much the user of the machine wins.
 
 ---
 

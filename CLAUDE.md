@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**Crypt of Greed** — an endless dungeon crawler web game where every action is a hidden gamble. The full design spec is in `Inside of a Slot Machine.md`.
+**Guts of Slot Machine** (until December 2026: Crypt of Greed) — an endless dungeon crawler web game where every action is a hidden gamble. The full design spec is in `Inside of a Slot Machine.md`. The dungeon is the inside of a slot machine; the full story is there and in `docs/intro.md`.
 
 **Current state:** Implemented and playable. Game logic lives in `src/game/*.js`, UI in `src/components/*.jsx` and `src/App.jsx`, all loaded via plain `<script>` tags from `index.html` (React 18 + Babel Standalone via CDN — no bundler). Serve with `npx serve .` or VS Code Live Server. The live to-do list for look, sound and clarity is `TODO.md`; the rules backlog and balance notes are in `Where to pickup from on the next session.txt` and `balancing_guide.md`.
 
@@ -21,9 +21,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Implementation Notes
 
 - **No build tooling**: React 18 + ReactDOM + Babel Standalone via CDN `<script>` tags; game logic in `src/game/*.js`, UI in `src/components/*.jsx`, loaded in dependency order from `index.html`. All files share one global scope, so two top-level names that match overwrite each other without an error
-- All game state via `useState`/`useReducer` — no localStorage, no backend
+- All game state via `useState`/`useReducer` — no backend. `localStorage` holds one thing only: `intro-seen`, so the intro (`Intro.jsx`) plays once. `?intro` in the address plays it again
 - All randomness via `Math.random()`
 - All enemies, items and scenes use PNG assets from `Assets/`. `EnemyPortraits.jsx` and `src/assets/portraits/` are old and not loaded
+- When reducing a picture to a small palette, give strong colours their own share of it. A normal reduction to 64 colours silently turned the red in the intro pictures gray, and the average difference did not show it
 - Players may be on Windows 10: emoji newer than about 2019 (such as the coin) show as an empty box there
 - `src/game/bosses.js` is old design notes and is not loaded; the real logic is in `bossFight.js`
 
@@ -102,11 +103,13 @@ action_select → (Rest) → ambush check → [combat] → action_select
 - The camp is alone in `CampScreen.jsx`. Explore / Rest / Open the door sit at the bottom of the lever column and only select; the action's name is repeated right under the lever, and pulling the lever does the selected one (Explore by default, and again after leaving the camp). Spells work on click, the backpack is a button in the picture's bottom left corner.
 - Every decision between equal options goes through `makeChoice` (`Stage.jsx`): camp, chest, found items, fountain, witnesses, and a doorman's offer. The player picks an option (on its card or below the lever; both only set the lever), and pulling the lever does it. In a fight the pick stays from round to round, and clicking the doorman's card again goes back to Attack. The lever starts on something the player can't regret: Take it and go, Decline, Keep the pact, Attack, and for a find that is worse than what is worn, Leave (any other find starts on taking it, the fountain on Drink).
 - The lever is dragged past the middle, never clicked. Keyboard Enter and `element.click()` also pull it (useful in tests). Where there is nothing to decide it is simply the next step.
-- Colours: gold filter = doormen and items, purple = cursed luck, no filter = camp, exploring, feral threats, and a find that is worse than what is worn. Gold text is always clickable. Red and blue only for HP and mana.
+- Colours: gold filter = doormen and items, purple = cursed luck, no filter = camp, exploring, feral threats, and a find that is worse than what is worn. Gold text is always clickable (except the title in the intro). Red and blue only for HP and mana.
 - Every enemy, feral ones too, first fills the wide picture. Doormen wait for the lever, feral threats move on by themselves.
 - Terms: `src/glossary.js` underlines its `words` in any text shown through `<Txt>`; `{id|word}` marks one by hand. New rules need a glossary entry. Wording rule: say what happens, when, and to whom.
 - New pictures whose subject is off-centre need an entry in `FOCUS` (`PictureEffects.jsx`).
 - `requestAnimationFrame` can pass a time slightly before `performance.now()` at the start of an animation; clamp progress to 0.
+- **Intro** (`Intro.jsx`, storyboard in `docs/intro.md`): pictures, timing, story lines and voice all sit in `INTRO_SHOTS`. A line stores its start and end in `Voice.mp3`, so nothing has to be cut or encoded again. It opens with a button because browsers block all sound before the first click.
+- Animations in the game itself stay subtle and oldschool. The intro is the only place that may be intense, but keep its flashes below .35 and at least half a second apart.
 - Text at 17px or more; only the fight log is 16px, on purpose. Damage shown on screen comes from `getAttackDamage` / `getEnemyDamage` in `combat.js`, the same functions the fight uses.
 
 ### Balance Constraint: Boss Survivability

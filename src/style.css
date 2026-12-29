@@ -207,4 +207,26 @@ h3 { font: 600 25px/1.15 Grenze, Georgia, serif; }
 .tip .t { color: #624708; margin-right: 10px; }
 .tip .t:hover { color: #000; }
 
+/* ─── Intro: every picture lies on top of the one before ─── */
+#intro { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; overflow: hidden; background: var(--k); transform-origin: 0 0; transition: opacity .6s; }
+#intro.bye { opacity: 0; }
+.shot { position: absolute; inset: 0; opacity: 0; transition: opacity linear; }
+.shot.on { opacity: 1; animation: shot-zoom linear both; }
+.shot.over { mix-blend-mode: screen; }
+.shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#intro .flash { position: absolute; inset: 0; background: #fff; opacity: 0; animation: shot-flash .28s ease-out; }
+@keyframes shot-flash { from { opacity: var(--peak); } to { opacity: 0; } }
+@keyframes shot-zoom { from { transform: scale(var(--from, 1)); } to { transform: scale(var(--to, 1)); } }
+.shot.page { background: var(--k); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.page h1 { font: 600 112px/1 Grenze, Georgia, serif; color: var(--gold); }
+.page p { max-width: 760px; font-size: 38px; line-height: 1.3; font-style: italic; }
+#intro-text { position: absolute; left: 0; right: 0; bottom: 0; padding: 90px 140px 46px; text-align: center; font-size: 34px; line-height: 1.2; background: linear-gradient(transparent, rgba(10, 9, 8, .88) 62%); opacity: 0; transition: opacity .5s; }
+#intro-text.on { opacity: 1; }
+#intro-text span { white-space: pre-wrap; animation: intro-text .4s ease-out both; }
+@keyframes intro-text { from { opacity: 0; } }
+#btn-start-intro { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px 44px 22px; border: 1px solid var(--gold); font: 600 40px/1 Grenze, Georgia, serif; color: var(--gold); }
+#btn-start-intro:hover { background: var(--gold); color: #16120b; }
+#btn-skip-intro { position: absolute; right: 32px; bottom: 24px; padding: 6px 10px; font: 600 21px/1 Grenze, Georgia, serif; color: var(--gold); text-shadow: 0 0 6px #000, 0 0 2px #000; }
+#btn-skip-intro:hover { color: #fff; }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } .orb.hurt::after { display: none; } }

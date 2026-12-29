@@ -123,6 +123,7 @@ Every action gets a sound.
 
 
 slightly smaller texts in the fight description window - done (the log on the left)
-short into animation on first game open - about 20 sec as a slide show
+short into animation on first game open - about 20 sec as a slide show - done (docs/intro.md)
 On animation pass, also reflect the coins gained from killing an enemy and from opening a chest - also make a small image reflecting a size of coin pile on deciding wether to open the chest
 on animation pass, also make it clear who attacks first if this is set in the code 
+animations must stay on the subtle side, the game still must feel oldschool, not overwhelemed by many rich animations

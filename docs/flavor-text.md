@@ -1,4 +1,4 @@
-# Flavor Text Bank — Crypt of Greed Combat Log
+# Flavor Text Bank — Guts of Slot Machine Combat Log
 
 This document is the **master reference** for all dark humor combat log lines used in the game.
 The actual arrays that power the game live in `src/game/combatLog.js` — this file is the

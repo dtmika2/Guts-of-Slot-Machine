@@ -1,4 +1,4 @@
-# Crypt of Greed: Balancing Guide
+# Guts of Slot Machine: Balancing Guide
 
 Numbers from 29 December 2026. All of them come from `tools/simulate.js`, which plays the real game code.
 Every tunable value is in `src/game/balance.js`. The April version of this guide is in git history.

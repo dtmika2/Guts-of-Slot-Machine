@@ -1,4 +1,4 @@
-# Balance Log — Crypt of Greed
+# Balance Log — Guts of Slot Machine
 
 This document tracks playtesting observations and balance adjustments.
 It is **not** a formal changelog — it is a living notepad for tuning decisions.

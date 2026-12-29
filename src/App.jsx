@@ -78,4 +78,10 @@ function App() {
   return <Stage scene={scene} state={state} map={map} />;
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+// The intro comes before the very first game
+function Game() {
+  var _intro = React.useState(introWanted);
+  return _intro[0] ? <Intro onDone={function() { _intro[1](false); }} /> : <App />;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<Game />);
