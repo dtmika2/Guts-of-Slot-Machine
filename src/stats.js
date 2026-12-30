@@ -2,25 +2,30 @@
 // Depends on nothing. The rules know nothing about this: Moments.jsx reports every change of the game.
 //
 //   runStats       numbers of the current run
-//   metIn          ids of the witnesses met in the current run, records.met: in all runs. The number 'met' counts them
+//   seenIn.met, seenIn.ferals     who was met in the current run: ids of witnesses, names of feral threats
+//   records.met, records.ferals   the same in all runs. The numbers 'met' and 'ferals' count them
+//   records.killed ids of the doormen killed. records.done: achievements (achievements.js)
 //   records.all    the same numbers over all runs; depth and coins are the best of a single run
 //   records.best   the best runs: { coins, depth, killer, when, last }. last: the run that ended most recently
 
-var STATS = [
-  ['depth', 'Deepest depth'], ['coins', 'Coins'], ['pulls', 'Lever pulled'], ['explores', 'Explored'], ['rests', 'Rested'],
-  ['feral', 'Feral threats killed'], ['doormen', 'Doormen killed'], ['peace', 'Doormen who let you pass'], ['dealt', 'Damage dealt'],
-  ['chests', 'Chests found'], ['compartments', 'Hidden compartments opened'], ['traps', 'Traps sprung'], ['broken', 'Items broken'], ['deaths', 'Deaths'],
+// The page shows them in two columns: the way, and who was on it
+var STAT_COLUMNS = [[
+  ['depth', 'Deepest depth'], ['coins', 'Coins'], ['walked', 'Meters walked'], ['explores', 'Explored'], ['rests', 'Rested'], ['pulls', 'Lever pulled'],
+  ['chests', 'Chests found'], ['compartments', 'Hidden compartments opened'], ['traps', 'Traps sprung'], ['deaths', 'Deaths'],
+], [
+  ['feral', 'Feral threats killed'], ['ferals', 'Different feral threats met'], ['doormen', 'Doormen killed'], ['peace', 'Doormen who let you pass'], ['dealt', 'Damage dealt'],
+  ['useful', 'Spells that helped'], ['wasted', 'Spells wasted'], ['broken', 'Items broken'],
   ['witnesses', 'Witnesses encountered'], ['met', 'Different witnesses met'],
-];
+]];
+var STATS = STAT_COLUMNS[0].concat(STAT_COLUMNS[1]);
 var BEST_RUNS = 8;
 
 function _noStats() { return STATS.reduce(function(all, s) { all[s[0]] = 0; return all; }, {}); }
-var runStats = _noStats(), records = { all: _noStats(), best: [], met: [] }, metIn = [];
+var runStats = _noStats(), records = { all: _noStats(), best: [], met: [], ferals: [], killed: [], done: [] }, seenIn = { met: [], ferals: [] };
 try {
   var _kept = JSON.parse(localStorage.getItem('records') || '{}');
   Object.assign(records.all, _kept.all);
-  records.best = _kept.best || [];
-  records.met = _kept.met || [];
+  ['best', 'met', 'ferals', 'killed', 'done'].forEach(function(k) { records[k] = _kept[k] || []; });
 } catch (e) { /* starts from zero */ }
 function _saveRecords() {
   try { localStorage.setItem('records', JSON.stringify(records)); } catch (e) { /* only this visit counts */ }
@@ -32,22 +37,37 @@ function countStat(name, n) {
   records.all[name] += add;
 }
 
+// kind: 'met' or 'ferals'
+function _countSeen(kind, who) {
+  [seenIn[kind], records[kind]].forEach(function(list) { if (list.indexOf(who) === -1) list.push(who); });
+  runStats[kind] = seenIn[kind].length;
+  records.all[kind] = records[kind].length;
+}
+
+// A spell helped if it was used up in a fight. Smite has to hit for that. Resting or finding a chest wastes both.
+function _countSpells(prev, next, news) {
+  var had = prev.player.buffs, has = next.player.buffs, fight = prev.phase === 'combat';
+  if (had.spellActive && !has.spellActive) countStat(fight && news.some(function(e) { return e.type === 'player_spell_hit'; }) ? 'useful' : 'wasted');
+  if (had.invisibilityActive && !has.invisibilityActive) countStat(fight ? 'useful' : 'wasted');
+}
+
 function countStep(prev, action, next) {
   var type = action.type, before = prev.currentEnemy, after = next.currentEnemy || next.defeatedEnemy;
-  if (type === 'RESTART') { runStats = _noStats(); metIn = []; return; }
+  if (type === 'RESTART') { runStats = _noStats(); seenIn = { met: [], ferals: [] }; return; }
+  var news = prev.phase === 'combat' ? next.combatLog.slice(prev.combatLog.length) : [];
+  _countSpells(prev, next, news);
   if (type === 'EXPLORE') countStat('explores');
   if (type === 'REST') countStat('rests');
   if (type === 'CHEST_OPEN_COMPARTMENT') countStat(next.lootRevealTrap ? 'traps' : 'compartments');
   if (next.phase === 'loot' && prev.phase !== 'loot') countStat('chests');
   if (next.phase === 'witness' && prev.phase !== 'witness') {
     countStat('witnesses');
-    [metIn, records.met].forEach(function(met) { if (met.indexOf(next.pendingWitness.id) === -1) met.push(next.pendingWitness.id); });
-    runStats.met = metIn.length;
-    records.all.met = records.met.length;
+    _countSeen('met', next.pendingWitness.id);
   }
+  if (next.phase === 'combat' && prev.phase !== 'combat' && !next.isBoss) _countSeen('ferals', next.currentEnemy.name);
   if (prev.phase === 'combat') {
     if (before && after && before.id === after.id) countStat('dealt', Math.max(0, before.hp - Math.max(0, after.hp)));
-    countStat('broken', next.combatLog.slice(prev.combatLog.length).filter(function(e) { return e.type === 'item_broken' || e.type === 'shield_broken'; }).length);
+    countStat('broken', news.filter(function(e) { return e.type === 'item_broken' || e.type === 'shield_broken'; }).length);
     if (next.phase === 'combat_win') countStat(next.pendingPhase !== 'fountain' ? 'feral' : next.peacefulWin ? 'peace' : 'doormen');
   }
   ['depth', 'coins'].forEach(function(k) {

@@ -14,7 +14,7 @@ var GLOSSARY = {
   // ─── You ───
   hp: { title: 'HP', text: 'Health points. At 0 you die and the run is over. Rest or drink from fountains to get some back.', see: ['maxHp', 'shield', 'rest', 'fountain'] },
   maxHp: { title: 'Max HP', words: ['max HP'], text: 'The most HP you can have. It grows a little with every door you pass.', see: ['hp', 'doorman', 'depth'] },
-  mana: { title: 'Mana', words: ['mana'], text: 'Pays for the spell and invisibility. Resting gives you 0 to 3. A talisman earns it while you fight.', see: ['spell', 'invisibility', 'rest', 'talisman'] },
+  mana: { title: 'Mana', words: ['mana'], text: 'Pays for your two spells, Smite and Invisibility. Resting gives you 0 to 3. A talisman earns it while you fight.', see: ['spell', 'invisibility', 'rest', 'talisman'] },
   damage: { title: 'Damage', text: 'What an attack takes from the other side. Yours is 5, plus the bonus of your weapon. A shield takes it before HP does.', see: ['weapon', 'shield', 'doubleDamage'],
     now: function(s) { return 'Your next attack: ' + getAttackDamage(s).damage + ' damage.'; } },
   shield: { title: 'Shield', words: ['shield'], text: 'Absorbs damage before your HP does. An attack it absorbs completely cannot poison or frighten you, or put dark magic on you. It does not refill.', see: ['brokenShield', 'hp', 'dodge'],
@@ -28,20 +28,20 @@ var GLOSSARY = {
   // ─── What you can do ───
   explore: { title: 'Exploring', text: 'You walk a few corridors and end up at a chest, a feral threat, or once in a while a witness. Every chest you find makes the next one a little rarer, every fight a little more likely. This starts over behind each door.', see: ['chest', 'feral', 'witness', 'light'],
     now: function(s) { var o = getExploreOdds(s); return 'Next time: ' + _pct(o.loot) + ' chest, ' + _pct(o.combat) + ' feral threat, ' + _pct(o.witness) + ' witness.'; } },
-  rest: { title: 'Rest', text: 'Heals ' + _pct(BALANCE.restHeal) + ' of your max HP and gives 0 to 3 mana. You may be ambushed, and a spell or invisibility you prepared is lost.', see: ['ambush', 'hp', 'mana', 'concentration'] },
+  rest: { title: 'Rest', text: 'Heals ' + _pct(BALANCE.restHeal) + ' of your max HP and gives 0 to 3 mana. You may be ambushed, and a spell you prepared is lost.', see: ['ambush', 'hp', 'mana', 'concentration'] },
   ambush: { title: 'Ambush', words: ['ambushed', 'ambush'], text: 'A feral threat finds you while you rest and strikes first. The risk grows with every rest in a row. Exploring or opening a door starts it over.', see: ['rest', 'feral'],
     now: function(s) { return 'Your next rest: ' + _pct(getAmbushChance(s)) + ' risk.'; } },
-  spell: { title: 'Spell', words: ['spell'], text: 'Costs 1 mana. Your next attack deals 150% damage. Cast it before you meet someone, because you cannot cast during a fight.', see: ['mana', 'concentration', 'damage'],
+  spell: { title: 'Smite', words: ['smite'], text: 'A spell. Costs 1 mana. Your next attack deals 150% damage. Cast it before you meet someone, because you cannot cast during a fight.', see: ['mana', 'concentration', 'damage'],
     now: function(s) { return s.witnessEffects.bigHeadedBoy ? 'Your pact makes it 120%.' : ''; } },
   invisibility: { title: 'Invisibility', words: ['invisibility', 'invisible'], text: 'Costs 3 mana. In your next fight you strike first, and the enemy cannot answer that round.', see: ['mana', 'concentration'],
     now: function(s) { return s.witnessEffects.bigHeadedBoy ? 'Your pact makes it cost 1 mana.' : ''; } },
-  concentration: { title: 'Concentration', words: ['concentration'], text: 'Spells and invisibility wait for your next fight. You lose them if you rest, or if exploring leads to a chest. Behind a door they never go to waste.', see: ['spell', 'invisibility', 'doorman'] },
+  concentration: { title: 'Concentration', words: ['concentration'], text: 'Smite and Invisibility wait for your next fight. You lose them if you rest, or if exploring leads to a chest. Behind a door they never go to waste.', see: ['spell', 'invisibility', 'doorman'] },
 
   // ─── Places and people ───
   depth: { title: 'Depth', words: ['depth'], text: 'How far down you are. Every door takes you one deeper. Enemies get tougher, and chests hold better items.', see: ['doorman', 'tier', 'maxHp'] },
   doorman: { title: 'Doorman', words: ['doormen', 'doorman'], text: 'He guards the door to the next depth. Fight him, or use his own rules against him. Every attack you make in this fight wears your gear down. His offers never do. If he lets you pass, you get the same coins, max HP and fountain as for a win.', see: ['depth', 'durability', 'feral'] },
   feral: { title: 'Feral threat', words: ['feral threats', 'feral threat'], text: 'The things that roam the corridors. They have no conditions and hit hard, but fighting them never wears your gear down.', see: ['explore', 'ambush', 'doorman'] },
-  chest: { title: 'Chest', text: 'Holds coins and one item. Every chest also has a hidden compartment. A spell or invisibility you prepared is lost when you find one.', see: ['compartment', 'tier', 'coins', 'explore'] },
+  chest: { title: 'Chest', text: 'Holds coins and one item. Every chest also has a hidden compartment. A spell you prepared is lost when you find one.', see: ['compartment', 'tier', 'coins', 'explore'] },
   compartment: { title: 'Hidden compartment', words: ['hidden compartments', 'hidden compartment'], text: 'A gamble in every chest. If it opens, you keep your item and get a second one. If the trap springs, your item crumbles to dust, and with it at least half of the coins in this chest, often all of them. Coins you already carry are safe.', see: ['dexterity', 'chest'],
     now: function(s) { return 'It opens ' + _pct(getCompartmentChance(s.player, s.witnessEffects)) + ' of the time for you.'; } },
   fountain: { title: 'Fountain', words: ['fountains', 'fountain'], text: 'Behind every door there is one. It heals you, but sometimes it takes mana instead.', see: ['hp', 'mana', 'doorman'],
@@ -63,7 +63,7 @@ var GLOSSARY = {
 
   // ─── Fighting ───
   dodge: { title: 'Dodge', words: ['dodges', 'dodge'], text: 'To avoid an attack completely: no damage, and nothing else that comes with it.', see: ['shoes', 'shield'] },
-  doubleDamage: { title: 'Double damage', words: ['double damage'], text: 'The attack counts twice. A spell and gloves can both work on the same attack.', see: ['gloves', 'spell', 'damage'] },
+  doubleDamage: { title: 'Double damage', words: ['double damage'], text: 'The attack counts twice. Smite and gloves can both work on the same attack.', see: ['gloves', 'spell', 'damage'] },
   poison: { title: 'Poison', words: ['poisoned', 'poisons', 'poison'], text: 'Whoever is poisoned loses HP every round until the fight ends. A shield does not stop it. The first hit that costs HP brings it.', see: ['hp', 'shield', 'belt'] },
   darkMagic: { title: 'Dark magic', words: ['dark magic'], text: 'Whoever suffers from it has a chance to lose each of their turns until the fight ends. The first hit that costs HP brings it.', see: ['shield', 'belt'] },
   fear: { title: 'Fear', words: ['frightened', 'frightens', 'frighten', 'fear'], text: 'Whoever is frightened deals less damage until the fight ends. The first hit that costs HP brings it.', see: ['damage', 'shield', 'belt'] },

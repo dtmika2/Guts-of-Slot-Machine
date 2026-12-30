@@ -1,4 +1,4 @@
-// Depends on: React (global UMD), minimap.js, PictureEffects.jsx (CALM), Stage.jsx (Icon), sound.js
+// Depends on: React (global UMD), minimap.js, PictureEffects.jsx (CALM), Stage.jsx (Icon), sound.js, stats.js
 // useMiniMap follows the game phases and keeps the cosmetic map. MiniMap walks you through it and draws it.
 
 // step: the corridor effect in progress (see walk in App.jsx). The map starts walking with it, not after it.
@@ -25,6 +25,13 @@ function useMiniMap(state, step) {
       setMap(function(m) { return mapRoom(m, witness ? 'witness' : state.exploreOutcome.type, shows, sight); });
     }
   }, [state.phase, state.exploreStep, state.depth, step]);
+
+  // One tile is one meter
+  var walked = React.useRef(map);
+  React.useEffect(function() {
+    if (map.id === walked.current.id) countStat('walked', map.trail.length - walked.current.trail.length);
+    walked.current = map;
+  }, [map]);
 
   return map;
 }

@@ -1,4 +1,4 @@
-// Depends on: React (global UMD), state.js (initialState, gameReducer), combat.js (enemyDebuffStrength), sound.js, stats.js, lever.js (LEVER_GOLD), PictureEffects.jsx (CALM), Stage.jsx (ItemFrame)
+// Depends on: React (global UMD), state.js (initialState, gameReducer), combat.js (enemyDebuffStrength), sound.js, stats.js, achievements.js, Achievements.jsx (showAward), lever.js (LEVER_GOLD), PictureEffects.jsx (CALM), Stage.jsx (ItemFrame)
 // What you see and hear when something happens.
 //
 //   useGame     runs the reducer and shows a fight round in two beats: your hit, then the answer
@@ -167,6 +167,7 @@ function useGame() {
     var frame = waiting.current.shift();
     _shown[1](frame.state);
     playCues(frame.cues);
+    (frame.won || []).forEach(showAward);
     if (waiting.current.length) timer.current = setTimeout(next, frame.hold);
   }
   function act(type, extra) {
@@ -179,6 +180,7 @@ function useGame() {
     real.current = state;
     countStep(prev, action, state);
     waiting.current = framesOf(prev, action, state);
+    waiting.current[waiting.current.length - 1].won = checkAchievements(prev, action, state); // not before the player sees why
     next();
   }
   return [_shown[0], act];

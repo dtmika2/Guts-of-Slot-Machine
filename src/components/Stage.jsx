@@ -1,4 +1,4 @@
-// Depends on: React (global UMD), lever.js, Terms.jsx, PictureEffects.jsx, MiniMap.jsx, combat.js (playerDebuffText), Moments.jsx (FxLayer, BreakLayer, useCount), sound.js
+// Depends on: React (global UMD), lever.js, Terms.jsx, PictureEffects.jsx, MiniMap.jsx, combat.js (playerDebuffText), Moments.jsx (FxLayer, BreakLayer, useCount), Achievements.jsx (AwardLayer), sound.js
 //
 // The stage never goes away. It holds what is the same on every screen (the picture, the two orbs,
 // the shield, depth, coins and the lever), so the picture can move from one layout to the next.
@@ -64,6 +64,7 @@ function Stage({ scene, state, map }) {
       </div>
 
       <BreakLayer />
+      <AwardLayer />
       <FxLayer />
       <TipWindow state={state} closeOn={scene.key} />
       <svg className="defs" aria-hidden="true">
@@ -153,7 +154,7 @@ function CoinCounter({ coins }) {
 // What is working for or against the player right now
 function StatusList({ state }) {
   var p = state.player, depth = state.depth, list = [];
-  if (p.buffs.spellActive) list.push(['spell', 'Spell ready', '']);
+  if (p.buffs.spellActive) list.push(['spell', 'Smite ready', '']);
   if (p.buffs.invisibilityActive) list.push(['invisibility', 'Invisible', '']);
   (state.playerDebuffs || []).forEach(function(d) {
     var v = enemyDebuffStrength(d, depth);

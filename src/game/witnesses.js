@@ -35,7 +35,7 @@ var WITNESSES = [
     name: 'Big Headed Boy No One Likes',
     image: 'Assets/Witnesses/Big Headed boy no one likes.png',
     good: '{invisibility|Invisibility} costs 1 mana instead of 3.',
-    bad: 'Your {spell|spell} makes an attack deal 120% damage instead of 150%.',
+    bad: '{spell|Smite} makes an attack deal 120% damage instead of 150%.',
   },
 ];
 

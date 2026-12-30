@@ -114,6 +114,9 @@ Every action gets a sound.
 - [x] What an enemy can inflict on you stays on the right for the whole fight
 - [x] Options and Menu next to the lever
 - [x] Options are icons only, and a volume's scale opens on hover or click
+- [x] Achievements in the menu: 18 of them, gray until won, then gold
+- [x] The spell is called Smite, because Invisibility is a spell too
+- [x] More stats: spells that helped or were wasted, meters walked, different feral threats met
 - [x] Zoom out on the mini-map to see everything you have revealed
 - [x] Chest coins arrive when you leave the chest, and the trap destroys at least half of them
 - [x] *(decided 30 December 2026)* The game stays this hard. A sensible player now reaches depth 10 in 41% of runs instead of 47%, almost only because of the lower durability

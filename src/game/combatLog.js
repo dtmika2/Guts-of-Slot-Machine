@@ -20,8 +20,8 @@ const LOG_POOLS = {
   ],
 
   player_spell_hit: [
-    ({ enemy, damage }) => `Spell-enhanced blow! ${damage} damage to ${enemy}.`,
-    ({ enemy, damage }) => `${enemy} takes ${damage} damage. The spell crackles impressively.`,
+    ({ enemy, damage }) => `You smite ${enemy}. ${damage} damage.`,
+    ({ enemy, damage }) => `${enemy} takes ${damage} damage. The smite crackles impressively.`,
     ({ enemy, damage }) => `Mana discharged. ${damage} damage to ${enemy}. Worth it.`,
   ],
 
@@ -398,5 +398,5 @@ function logEntry(type, context) {
   const specificKey = ctx.enemyId ? type + '_' + ctx.enemyId : null;
   const pool = (specificKey && LOG_POOLS[specificKey]) || LOG_POOLS[type];
   if (!pool) return { text: '[' + type + ']', type: 'system' };
-  return { text: pool[Math.floor(Math.random() * pool.length)](ctx), type };
+  return { text: pool[Math.floor(Math.random() * pool.length)](ctx), type, damage: ctx.damage }; // damage: the whole hit, even if there was less HP left
 }

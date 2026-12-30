@@ -17,7 +17,7 @@ var CAMP_PATHS = [
 var CAMP_FIRST_PICK = 'btn-explore';
 
 var CAMP_SPELLS = [
-  { action: 'CAST_SPELL', icon: 'spark', label: 'Spell',
+  { action: 'CAST_SPELL', icon: 'spark', label: 'Smite',
     ready: function(s) { return s.player.buffs.spellActive; }, cost: function() { return 1; },
     about: function(s) { return 'next attack deals ' + _pct(getSpellMult(s)) + ' damage'; } },
   { action: 'USE_INVISIBILITY', icon: 'hood', label: 'Invisibility',

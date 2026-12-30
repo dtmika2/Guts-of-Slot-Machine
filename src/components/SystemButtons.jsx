@@ -1,5 +1,5 @@
-// Depends on: React + ReactDOM (global UMD), sound.js (soundSettings, setSound, playSound), stats.js, witnesses.js, Terms.jsx (Txt), Stage.jsx (Icon)
-// The two buttons next to the lever. Options: volumes and full screen. Menu: stats, highscore, the intro and basic info.
+// Depends on: React + ReactDOM (global UMD), sound.js (soundSettings, setSound, playSound), stats.js, enemies.js, witnesses.js, Achievements.jsx, Terms.jsx (Txt), Stage.jsx (Icon)
+// The two buttons next to the lever. Options: volumes and full screen. Menu: stats, highscore, achievements, the intro and basic info.
 // Everything that makes a sound must follow soundSettings / useSoundSettings.
 
 function useSoundSettings() {
@@ -69,16 +69,23 @@ function Options({ fullscreen }) {
 // ─── Menu ───────────────────────────────────────────────────────────────────
 
 function StatsPage() {
+  var ferals = EXPLORE_ENEMIES.reduce(function(n, e) { return n + e.variants.length; }, 0);
+  // How many there are. The number of feral threats stays unknown until all were met.
+  var of = { met: '/' + WITNESSES.length, ferals: '/' + (records.all.ferals >= ferals ? ferals : '?') };
   return (
-    <table className="numbers">
-      <thead><tr><td /><th>This run</th><th>All runs</th></tr></thead>
-      <tbody>{STATS.map(function(s) {
-        var best = s[0] === 'depth' || s[0] === 'coins', of = s[0] === 'met' ? '/' + WITNESSES.length : '';
-        // Nobody knows about the witnesses before the first one shows up
-        if ((s[0] === 'witnesses' || s[0] === 'met') && !records.all.witnesses) return <tr key={s[0]}><th>?</th><td /><td /></tr>;
-        return <tr key={s[0]}><th>{s[1]}</th><td>{s[0] === 'deaths' ? '' : runStats[s[0]] + of}</td><td>{(best ? 'best ' : '') + records.all[s[0]] + of}</td></tr>;
-      })}</tbody>
-    </table>
+    <div className="columns">{STAT_COLUMNS.map(function(list, i) {
+      return (
+        <table className="numbers" key={i}>
+          <thead><tr><td /><th>This run</th><th>All runs</th></tr></thead>
+          <tbody>{list.map(function(s) {
+            var id = s[0], best = id === 'depth' || id === 'coins';
+            // Nobody knows about the witnesses before the first one shows up
+            if ((id === 'witnesses' || id === 'met') && !records.all.witnesses) return <tr key={id}><th>?</th><td /><td /></tr>;
+            return <tr key={id}><th>{s[1]}</th><td>{id === 'deaths' ? '' : runStats[id] + (of[id] || '')}</td><td>{(best ? 'best ' : '') + records.all[id] + (of[id] || '')}</td></tr>;
+          })}</tbody>
+        </table>
+      );
+    })}</div>
   );
 }
 
@@ -111,8 +118,9 @@ function InfoPage() {
 }
 
 var MENU_PAGES = {
-  stats: { button: 'Show stats', title: 'Stats', Page: StatsPage },
+  stats: { button: 'Show stats', title: 'Stats', Page: StatsPage, wide: true },
   highscore: { button: 'Show highscore', title: 'Highscore', Page: HighscorePage },
+  achievements: { button: 'Show achievements', title: 'Achievements', Page: AchievementsPage },
   info: { button: 'Basic info', title: 'Basic info', Page: InfoPage },
 };
 
@@ -149,13 +157,14 @@ function SystemButtons({ menu }) {
         <div id="menu" className="popup" role="dialog" aria-label="Menu">
           <button type="button" id="btn-stats" onClick={function() { show('stats'); }}>{MENU_PAGES.stats.button}</button>
           <button type="button" id="btn-highscore" onClick={function() { show('highscore'); }}>{MENU_PAGES.highscore.button}</button>
+          <button type="button" id="btn-achievements" onClick={function() { show('achievements'); }}>{MENU_PAGES.achievements.button}</button>
           <button type="button" id="btn-replay-intro" onClick={function() { _open[1](null); window.dispatchEvent(new Event('replayintro')); }}>Replay intro</button>
           <button type="button" id="btn-info" onClick={function() { show('info'); }}>{MENU_PAGES.info.button}</button>
         </div>
       )}
       {page && ReactDOM.createPortal(
         <div className="veil">
-          <div id="menu-page" className="frame page-frame" ref={pageRef} tabIndex="-1" role="dialog" aria-label={page.title}>
+          <div id="menu-page" className={'frame page-frame' + (page.wide ? ' wide' : '')} ref={pageRef} tabIndex="-1" role="dialog" aria-label={page.title}>
             <h2>{page.title}</h2>
             <Page />
             <button type="button" id="btn-close-page" onClick={function() { show(open); }}>Close</button>
