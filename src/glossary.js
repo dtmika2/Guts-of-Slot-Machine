@@ -55,7 +55,7 @@ var GLOSSARY = {
     now: function(s) { var n = cursedCount(s.player); return n ? 'You wear ' + n + ', so ' + _pct(n * BALANCE.curse.oddsPerItem) + ' worse now.' : ''; } },
   weapon: { title: 'Weapon', text: 'Adds damage to every attack.', see: ['damage', 'durability'] },
   gloves: { title: 'Gloves', text: 'Give each of your attacks a chance to deal double damage.', see: ['doubleDamage', 'durability'] },
-  belt: { title: 'Belt', text: 'Holds something nasty for your weapon: poison, dark magic, fear or masochism.', see: ['poison', 'darkMagic', 'fear', 'masochism'] },
+  belt: { title: 'Belt', text: 'One spot for four kinds of items: poison, dark magic, fear and masochism. Any other spot takes only one kind, so there are 16 items for your belt instead of 4. You can wear one at a time: a new one replaces the old one, even if it is of another kind.', see: ['poison', 'darkMagic', 'fear', 'masochism'] },
   shoes: { title: 'Shoes', text: 'Give you a chance to dodge.', see: ['dodge', 'durability'] },
   talisman: { title: 'Talisman', words: ['talisman'], text: 'Turns the damage you deal into mana. The count carries over from one fight to the next.', see: ['mana', 'damage'],
     now: function(s) { var t = s.player.equipment.talisman; return t ? (t.manaPerDamage - s.player.talismanProgress) + ' more damage until the next mana.' : ''; } },
@@ -67,7 +67,7 @@ var GLOSSARY = {
   poison: { title: 'Poison', words: ['poisoned', 'poisons', 'poison'], text: 'Whoever is poisoned loses HP every round until the fight ends. A shield does not stop it. The first hit that costs HP brings it.', see: ['hp', 'shield', 'belt'] },
   darkMagic: { title: 'Dark magic', words: ['dark magic'], text: 'Whoever suffers from it has a chance to lose each of their turns until the fight ends. The first hit that costs HP brings it.', see: ['shield', 'belt'] },
   fear: { title: 'Fear', words: ['frightened', 'frightens', 'frighten', 'fear'], text: 'Whoever is frightened deals less damage until the fight ends. The first hit that costs HP brings it.', see: ['damage', 'shield', 'belt'] },
-  masochism: { title: 'Masochism', words: ['masochism', 'masochist'], text: 'The more it hurts, the harder you hit. Nothing happens above 80% HP. From there the bonus grows and is complete at 20% HP. The Goat has it too.', see: ['hp', 'damage', 'belt'] },
+  masochism: { title: 'Masochism', words: ['masochism', 'masochist'], text: 'The lower your HP, the harder you hit. The bonus starts below 80% HP, grows with every wound, and is complete at 20% HP. Healing makes it smaller again. It is one of the four kinds of belt items, and the only one that changes you and not the enemy. The Goat has it too.', see: ['hp', 'damage', 'belt'] },
   round: { title: 'Round', text: 'You act, then the enemy does. Some doormen skip their turn if you take their offer.', see: ['doorman'] },
 
   // ─── Doormen ───
@@ -98,7 +98,7 @@ function termEntry(id, state) {
   var item = state.player.equipment[id.slice(5)];
   return item && {
     title: itemTitle(item), item: item, text: item.broken ? '' : itemStatLine(item) + '.',
-    see: [item.slot === 'shield' ? 'shield' : 'durability', 'tier'].concat(item.cursed ? 'cursed' : []),
+    see: [item.slot === 'shield' ? 'shield' : 'durability', 'tier'].concat(item.slot === 'weaponBuff' ? 'belt' : [], item.cursed ? 'cursed' : []),
     now: function(s) { return plainText(itemDetails(item, s.player.shield)); },
   };
 }

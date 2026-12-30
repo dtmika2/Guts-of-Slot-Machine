@@ -16,7 +16,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - The bots differ in more than their name suggests. "Plain attacker" also explores less than "sensible", so the gap between them is not only doorman options. Read `STYLES` before drawing conclusions.
 - `scaleEnemy` returns no picture; `spawnEnemy` adds it. A combat state built by hand without `image` breaks the combat layout.
 
-**Naming:** players see "doorman" and "feral threat". The code still says `boss` / `isBoss` and `explore`. The two spells are "Smite" and "Invisibility"; the code calls the first one `spell`.
+**Naming:** players see "doorman" and "feral threat". The code still says `boss` / `isBoss` and `explore`. The two spells are "Smite" and "Invisibility"; the code calls the first one `spell`. The `weaponBuff` slot is the "belt": it takes four kinds of items (poison, dark magic, fear, masochism), so 16 instead of 4, and each item's line starts with its kind "for your belt". Players never see "weapon buff".
 
 ## Implementation Notes
 
@@ -126,7 +126,7 @@ action_select → (Rest) → ambush check → [combat] → action_select
 - `{worn_slot|name}` (`wornTerm(item)`) makes the item in that slot clickable, with its numbers right now.
 - `.frame` cuts its corners out with `clip-path`, so anything that sticks out of a frame disappears. The lever column switches it off because of its windows.
 - Animations in the game itself stay subtle and oldschool. The intro is the only place that may be intense, but keep its flashes below .35 and at least half a second apart.
-- Text at 17px or more; only the fight log and the doorman's card are 16px, on purpose. In a fight the right column has to end above the mana orb (y 580): check a longer card together with status effects on both sides, because each adds up to two lines. Damage shown on screen comes from `getAttackDamage` / `getEnemyDamage` in `combat.js`, the same functions the fight uses.
+- Text at 17px or more; only the fight log and the doorman's card are 16px, on purpose. In a fight and on the item card the right column has to end above the mana orb (y 580; longest item case: a cursed dark magic find while wearing another cursed dark magic item). In a fight, check a longer card together with status effects on both sides, because each adds up to two lines. Damage shown on screen comes from `getAttackDamage` / `getEnemyDamage` in `combat.js`, the same functions the fight uses.
 
 ### Balance Constraint: Boss Survivability
 

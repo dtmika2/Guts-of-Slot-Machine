@@ -83,7 +83,7 @@ function itemScene(state, picks, item, wear, leave) {
     right: (
       <React.Fragment>
         {worn && <ItemFrame item={worn} className="worn" />}
-        {worn && <p><Txt>{'{worn_' + worn.slot + '|You have}: ' + (worn.broken ? '' : _lower(itemStatLine(worn)) + '. ') + itemDetails(worn, shield)}</Txt></p>}
+        {worn && <p><Txt>{'{worn_' + worn.slot + '|You have}: ' + (worn.broken ? '' : _lower(itemStatLine(worn)) + '. ') + itemDetails(worn, shield, true)}</Txt></p>}
         {choice && choice.card('btn-equip')}
         {choice && choice.card('btn-discard')}
       </React.Fragment>
@@ -91,7 +91,7 @@ function itemScene(state, picks, item, wear, leave) {
     lever: choice ? choice.lever : { id: 'btn-equip', label: verbs[0], what: 'You wear nothing like it yet.', pull: wear },
   };
 }
-function _lower(s) { return /^(Your|When|Absorbs)/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s; }
+function _lower(s) { return s.replace(/^(\{\w+\|)?(Your|When|Absorbs|Poison|Dark|Fear|Masochism)/, function(m, mark, word) { return (mark || '') + word.toLowerCase(); }); }
 
 function lootScene(state, act, reel, picks, suspense, wait) {
   if (state.lootStep === 'chest') return chestScene(state, act, reel, picks, suspense, wait);

@@ -4,7 +4,7 @@
 var SLOT_CARDS = [
   { key: 'weapon',      title: 'Weapon',   term: 'weapon' },
   { key: 'gloves',      title: 'Gloves',   term: 'gloves' },
-  { key: 'weaponBuff',  title: 'Belt',     term: 'belt' },
+  { key: 'weaponBuff',  title: 'Belt',     term: 'belt', none: 'Empty belt' },
   { key: 'shield',      title: 'Shield',   term: 'shield' },
   { key: 'shoes',       title: 'Shoes',    term: 'shoes' },
   { key: 'talisman',    title: 'Talisman', term: 'talisman' },
@@ -29,7 +29,7 @@ function Backpack({ state }) {
               <div className={'frame' + (it && it.cursed ? ' curse' : '')} style={{ inset: 0 }}>
                 <div className="pic"><img src={it ? itemArt(it) : SLOT_IMAGES[s.key]} alt="" style={{ objectPosition: focusOf(it ? itemArt(it) : '').card }} /></div>
               </div>
-              <button type="button" className="pick" aria-pressed={s.key === chosen} onClick={function() { playSound('pick'); setChosen(s.key); }}>{it ? itemTitle(it) : 'No ' + s.title.toLowerCase()}</button>
+              <button type="button" className="pick" aria-pressed={s.key === chosen} onClick={function() { playSound('pick'); setChosen(s.key); }}>{it ? itemTitle(it) : s.none || 'No ' + s.title.toLowerCase()}</button>
             </div>
           );
         })}
@@ -37,7 +37,7 @@ function Backpack({ state }) {
 
       <div id="inventory-panel" className="frame notes zone">
         <div id="inventory-item">
-          <h3>{item ? itemTitle(item) : 'No ' + card.title.toLowerCase()}</h3>
+          <h3>{item ? itemTitle(item) : card.none || 'No ' + card.title.toLowerCase()}</h3>
           <p><Txt>{item ? (item.broken ? '' : itemStatLine(item) + '.') : GLOSSARY[card.term].text}</Txt></p>
           {item && <p><Txt>{itemDetails(item, player.shield)}</Txt></p>}
           {chosen === 'talisman' && item && <p>{GLOSSARY.talisman.now(state)}</p>}
