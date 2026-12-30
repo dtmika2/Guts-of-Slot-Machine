@@ -214,9 +214,9 @@ const LOG_POOLS = {
     () => `Three for you. The Imp pockets his coin. "Alright, alright." He's gone.`,
   ],
   imp_heal: [
-    () => `Three losses. The Imp laughs and fully heals. He grows stronger from your failure.`,
+    () => `Two for the house. The Imp laughs and fully heals. He grows stronger from your failure.`,
     () => `The Imp drinks deeply from your misfortune. Full HP. More damage.`,
-    () => `Three losses. The Imp cackles. Full HP restored. His damage increases.`,
+    () => `Two for the house. The Imp cackles. Full HP restored. His damage increases.`,
   ],
 
   moose_limb_dodge: [
@@ -263,8 +263,8 @@ const LOG_POOLS = {
     () => `"Next," says the Toll Collector. There is nobody behind you.`,
   ],
   gear_worn: [
-    ({ item, amount }) => `He pries at ${item}. -${amount} durability.`,
-    ({ item, amount }) => `The crowbar finds ${item}. -${amount} durability.`,
+    ({ items, amount }) => `He pries at ${items.join(' and ')}. -${amount} durability${items.length > 1 ? ' each' : ''}.`,
+    ({ items, amount }) => `The crowbar finds ${items.join(' and ')}. -${amount} durability${items.length > 1 ? ' each' : ''}.`,
   ],
   repo_hand_over: [
     ({ item }) => `You hand over ${item}. He ticks a box and steps aside.`,

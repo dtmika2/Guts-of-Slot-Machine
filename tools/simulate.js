@@ -68,7 +68,7 @@ function doorMove(s, style) {
       if (b.soloResolved) return 'ATTACK';
       return !plain && p.mana <= 7 ? 'BOSS_METALHEAD_PLAY' : 'BOSS_METALHEAD_REFUSE';
     case 'demon': return !plain && !b.mustFight ? 'BOSS_DEMON_SIGN' : 'ATTACK';
-    case 'imp':   return !plain && (b.losses < 2 || b.wins === 2) ? 'BOSS_IMP_FLIP' : 'ATTACK';
+    case 'imp':   return !plain && (b.losses < G.BALANCE.imp.impNeeds - 1 || b.wins === 2) ? 'BOSS_IMP_FLIP' : 'ATTACK';
     case 'moose': {
       const dmg = p.baseDamage + (p.equipment.weapon ? p.equipment.weapon.bonusDamage : 0);
       return !plain && !b.mooseCollapsed && e.hp > dmg * 4 ? 'BOSS_MOOSE_LIMB' : 'ATTACK';

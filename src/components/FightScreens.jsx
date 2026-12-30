@@ -11,6 +11,11 @@
 //   fight      { key, label, what }: the other option, if it is something else than a plain attack
 // progress(state): facts with dots, a list of [term, label, count, of, bad]
 
+// Items the Repossessor can damage: everything worn except the shield
+function _repoTargets(s) {
+  return Object.keys(s.player.equipment).filter(function(k) { return k !== 'shield' && s.player.equipment[k]; }).length;
+}
+
 var DOORMEN = {
   metalhead: {
     who: 'He died in the middle of a solo and has not stopped playing since.',
@@ -48,11 +53,11 @@ var DOORMEN = {
       var win = oddsFor(s.player, BALANCE.imp.winChance);
       return { key: 'BOSS_IMP_FLIP', icon: 'skull', label: 'Flip the coin', what: _pct(win) + ': you deal {doubleDamage|double damage}. ' + _pct(1 - win) + ': he does.',
         about: [_pct(win) + ': you deal {doubleDamage|double}, and he does not attack. ' + _pct(1 - win) + ': you hit as usual, and he hits for ' + getEnemyDamage(s, 2) + '.',
-          'Feeling lucky? After 3 flips in your favor you may pass, no matter what. After 3 in his favor he heals completely and hits harder.',
+          'Feeling lucky? Win ' + BALANCE.imp.playerNeeds + ' flips and you may pass, no matter what. But he needs only ' + BALANCE.imp.impNeeds + ' to heal completely and hit harder.',
           'A tip? Normal attacks wear your gear down. Flips do not.'],
         fight: { key: 'ATTACK', what: '' } };
     },
-    progress: function(s) { return [['streak', 'You', s.bossState.wins, 3], ['streak', 'He', s.bossState.losses, 3, true]]; },
+    progress: function(s) { return [['streak', 'You', s.bossState.wins, BALANCE.imp.playerNeeds], ['streak', 'He', s.bossState.losses, BALANCE.imp.impNeeds, true]]; },
   },
   moose: {
     who: 'It has been crying for longer than this crypt has had walls. Nobody asks why.',
@@ -106,7 +111,7 @@ var DOORMEN = {
       return { key: 'BOSS_REPO_HAND_OVER', icon: 'paper', label: 'Hand it over', what: 'You lose your ' + wornTerm(item) + '. He lets you pass.',
         about: ['He thinks everything belongs to him. What he cannot have, he would rather see broken.',
           'He wants your ' + wornTerm(item) + '. Give it to him, the fight ends, and he lets you pass.',
-          'If you do not, he goes not only for your health, but also for your {claim|gear}.'],
+          'If you do not, he goes not only for your health, but also for your {claim|gear}' + (_repoTargets(s) > 1 ? ', two items at once.' : '.')],
         fight: { key: 'ATTACK', what: '' } };
     },
   },
@@ -143,7 +148,8 @@ function enemyFactLines(state) {
     var grown = e.id === 'thing' ? ' (+' + _pct(Math.round((e.currentDamage - e.damage) / e.ramp) * BALANCE.thing.rampPct) + ')' : '';
     lines.push('Hits for ' + getEnemyDamage(state) + ' {damage|damage}' + grown);
     if (harm[e.debuffOnHit] && state.playerDebuffs.indexOf(e.debuffOnHit) === -1) lines.push(his + ' hits can ' + harm[e.debuffOnHit] + playerDebuffText(e.debuffOnHit, state.depth));
-    if (e.gearWear > 0) lines.push('Half of the time he goes for your {claim|gear}: one item loses ' + e.gearWear + ' {durability|durability}');
+    var targets = e.gearWear > 0 ? _repoTargets(state) : 0;
+    if (targets) lines.push('Half of his attacks cost ' + (targets > 1 ? 'two of your {claim|items} ' : 'your last {claim|item} ') + e.gearWear + ' {durability|durability}' + (targets > 1 ? ' each' : ''));
     if (e.masochismStrength) lines.push('{masochism|Masochist}: the more it is hurt, the harder it hits, up to ' + getEnemyDamage(Object.assign({}, state, { currentEnemy: Object.assign({}, e, { hp: 0 }) })));
   }
   // Once it has landed, the same fact stays, as something that is happening

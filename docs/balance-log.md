@@ -80,12 +80,12 @@ Tuned with `tools/simulate.js`. Results are in `balancing_guide.md`.
 |---|---|---|
 | Demon, chance to pass | fixed 80% | 80%, moved by 10% up or down after each of the first two papers |
 | Demon, attacking | ended the papers for good | the papers stay available until his decision |
-| Imp, 3 flips | in a row, a normal attack resets | in any order, nothing resets |
+| Imp, 3 flips | 3 each, in a row, a normal attack resets | 3 for the player, 2 for him, in any order, nothing resets |
 | Toll price | shown before paying | only the range is shown, except for the last payment |
 | Toll Collector's hits | also take 2 mana | take no mana: a fight cost about as much mana as paying, so paying was always right |
-| Repossessor | every hit that costs HP also wears an item by 3 | half of his attacks cost HP, the other half wear an item by 3 |
+| Repossessor | every hit that costs HP also wears an item by 3 | half of his attacks cost HP, the other half wear two items by 3 each |
 
-**Effect:** overall about the same. The Repossessor costs much less HP in a fight.
+**Effect:** a little harder overall (sensible 39 / 18 / 8 / 2% at depths 10 / 15 / 20 / 25), mostly from the last two. The Imp kills a player who never stops flipping in 7% of fights, one who stops after his first win in 1%. The Repossessor costs much less HP in a fight.
 
 ---
 

@@ -41,11 +41,11 @@ var BALANCE = {
   // Doormen
   metalhead: { playSuccess: 0.80 },
   demon:     { damagePerSign: 0.30, passChance: 0.80, moodShift: 0.10 }, // each of the first two papers moves the chance to pass up or down by moodShift
-  imp:       { winChance: 0.50 },
+  imp:       { winChance: 0.50, playerNeeds: 3, impNeeds: 2 }, // flips until the player may pass, and until he heals
   moose:     { limbDodge: 0.20 },
   thing:     { rampPct: 0.60, freezeRounds: 2 },
   toll:      { minPrice: 0.10, maxPrice: 0.40, payments: 3 }, // each payment: a random share of max mana
-  repo:      { gearWear: 3, hitChance: 0.50 }, // he hits the player, otherwise one of their items
+  repo:      { gearWear: 3, gearItems: 2, hitChance: 0.50 }, // he hits the player, otherwise gearItems of their items at once
 
   // Fountain and rest
   fountainDrainChance: 0.15,

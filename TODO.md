@@ -22,6 +22,7 @@ Lines marked *(note)* are additions from looking at the current code. David's or
 - [x] Choices between two equal options work the same everywhere: pick one, then pull the lever (chest, found items, fountain, witnesses, doormen)
 - [x] A doorman's card is a toggle: click it again to go back to Attack
 - [x] Real pictures for the Toll Collector and the Repossessor
+- [x] Real pictures for all 16 weapon buffs, so every item has its own (the pouch now only marks the empty slot)
 
 *(note, before the new UI)* Most text in the code is now 9–12 px, and grays as dark as `#333` and `#444` are used on near-black.
 *(note)* Suggested floor: 14 px for anything the player needs to read, and a contrast of at least 4.5 : 1. The new UI uses at least 17 px.
@@ -118,7 +119,7 @@ Every action gets a sound.
 - [x] The spell is called Smite, because Invisibility is a spell too
 - [x] More stats: spells that helped or were wasted, meters walked, different feral threats met
 - [x] Every doorman's twist is explained before the fight, with what speaks for and against it; looking at the Thing has its price again, as in the design document
-- [x] The doormen's cards explain their mechanic like a person would. New rules for the Bureaucrat (his mood shifts, and you can attack between papers), the Imp (3 flips each, in any order), the Toll Collector (hidden price, except for the last payment, and his hits no longer take mana) and the Repossessor (you or your gear)
+- [x] The doormen's cards explain their mechanic like a person would. New rules for the Bureaucrat (his mood shifts, and you can attack between papers), the Imp (3 flips for you, 2 for him, in any order), the Toll Collector (hidden price, except for the last payment, and his hits no longer take mana) and the Repossessor (you, or two of your items at once)
 - [x] The coins of a chest lie next to the item and fly to the counter
 - [x] The Goat's masochism also works at the first depths (it was rounded away)
 - [x] Zoom out on the mini-map to see everything you have revealed

@@ -243,13 +243,14 @@ function _resolveEnemyTurn(state, damageMult) {
     return { state: state, log: log };
   }
 
-  // Repossessor: he goes either for the player or for one of their items
+  // Repossessor: he goes either for the player or for some of their items at once
   if (currentEnemy.gearWear) {
     var worn = Object.keys(player.equipment).filter(function(k) { return k !== 'shield' && player.equipment[k]; });
     if (worn.length > 0 && Math.random() >= oddsAgainst(player, BALANCE.repo.hitChance)) {
-      var slot = worn[Math.floor(Math.random() * worn.length)];
-      log.push(logEntry('gear_worn', { item: player.equipment[slot].name, amount: currentEnemy.gearWear }));
-      return { state: Object.assign({}, state, { player: _wearGear(player, [slot], currentEnemy.gearWear, log) }), log: log };
+      var hit = [];
+      while (hit.length < BALANCE.repo.gearItems && worn.length > 0) hit.push(worn.splice(Math.floor(Math.random() * worn.length), 1)[0]);
+      log.push(logEntry('gear_worn', { items: hit.map(function(k) { return player.equipment[k].name; }), amount: currentEnemy.gearWear }));
+      return { state: Object.assign({}, state, { player: _wearGear(player, hit, currentEnemy.gearWear, log) }), log: log };
     }
   }
 

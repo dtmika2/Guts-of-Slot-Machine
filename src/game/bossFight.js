@@ -93,7 +93,8 @@ function resolveDemonSign(state) {
 
 // --- Imp: per-round coin flip ---
 // Win: double damage and the Imp loses his turn. Loss: the Imp deals double damage.
-// 3 wins, in any order: the player may pass. 3 losses: he heals and hits harder, and the losses start over. Wins stay.
+// 3 wins, in any order: the player may pass. 2 losses: he heals and hits harder, and the losses start over. Wins stay.
+// He needs fewer than the player, so whether to stop is a question from his first win on.
 
 function resolveImpFlip(state) {
   var playerWon = Math.random() < oddsFor(state.player, BALANCE.imp.winChance);
@@ -109,9 +110,9 @@ function resolveImpFlip(state) {
   var wins = state.bossState.wins + (playerWon ? 1 : 0), losses = state.bossState.losses + (playerWon ? 0 : 1);
   result = Object.assign({}, result, { bossState: Object.assign({}, result.bossState, { wins: wins, losses: losses }) });
 
-  if (wins >= 3) return _passDoorPeacefully(result, [logEntry('imp_surrender', {})]);
+  if (wins >= BALANCE.imp.playerNeeds) return _passDoorPeacefully(result, [logEntry('imp_surrender', {})]);
 
-  if (losses >= 3) {
+  if (losses >= BALANCE.imp.impNeeds) {
     return Object.assign({}, result, {
       currentEnemy: Object.assign({}, result.currentEnemy, {
         hp: result.currentEnemy.maxHp,

@@ -8,7 +8,7 @@ const ENEMIES = [
   { id: 'moose',     name: 'The Wailing Moose',         baseHp: 30, baseDamage: 3, dodgeChance: 0,   debuffOnHit: 'poison',    emoji: '🦌', image: 'Assets/Boss enemies/Moose.png' },
   { id: 'thing',     name: 'The Thing Behind The Wall', baseHp: 16, baseDamage: 3, dodgeChance: 0,   debuffOnHit: 'fear',      emoji: '👁', image: 'Assets/Boss enemies/The thing behind the wall.png' },
   { id: 'toll',      name: 'The Toll Collector',        baseHp: 20, baseDamage: 5, dodgeChance: 0,   debuffOnHit: null, emoji: '💰', image: 'Assets/Boss enemies/Toll Collector.png' },
-  // Half of his attacks wear down one random item instead of hurting the player (gearWear)
+  // Half of his attacks wear down two random items instead of hurting the player (gearWear)
   { id: 'repossessor', name: 'The Repossessor',         baseHp: 22, baseDamage: 5, dodgeChance: 0,   debuffOnHit: null, gearWear: true, emoji: '📋', image: 'Assets/Boss enemies/Repossessor.png' },
 ];
 

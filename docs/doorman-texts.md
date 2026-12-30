@@ -49,17 +49,17 @@ Being let through gives the same reward as a kill. Each cursed item worn makes e
 **Card**
 > [50%]: you deal double, and he does not attack. [50%]: you hit as usual, and he hits for [14].
 >
-> Feeling lucky? After 3 flips in your favor you may pass, no matter what. After 3 in his favor he heals completely and hits harder.
+> Feeling lucky? Win 3 flips and you may pass, no matter what. But he needs only 2 to heal completely and hit harder.
 >
 > A tip? Normal attacks wear your gear down. Flips do not.
 
 **Behind the scenes**
 - The player attacks in both cases. He dodges 20% of attacks, but a won flip counts even then.
-- 3 of each, in any order. Normal attacks in between change nothing.
-- 3 for him: full HP, 2 more damage for the rest of the fight, and his count starts over. The player's count stays.
+- 3 for the player, 2 for him, in any order. Normal attacks in between change nothing.
+- 2 for him: full HP, 2 more damage for the rest of the fight, and his count starts over. The player's count stays.
 
 **Tooltip "The bet"** (opened by "You" and "He")
-> Every flip counts for you or for him, in any order. 3 for you, and the Imp lets you pass. 3 for him, and he heals completely, hits harder, and his count starts over. Yours stays. When he has 2, it may be time to stop flipping.
+> Every flip counts for you or for him, in any order. 3 for you, and the Imp lets you pass. Only 2 for him, and he heals completely, hits harder, and his count starts over. Yours stays. Once he has 1, every flip is a risk: it may be time to stop.
 
 ---
 
@@ -141,15 +141,15 @@ Being let through gives the same reward as a kill. Each cursed item worn makes e
 >
 > He wants your [Weak Hammer]. Give it to him, the fight ends, and he lets you pass.
 >
-> If you do not, he goes not only for your health, but also for your gear.
+> If you do not, he goes not only for your health, but also for your gear, two items at once.
 
-**Beside his picture:** Half of the time he goes for your gear: one item loses [3] durability
+**Beside his picture:** Half of his attacks cost two of your items [3] durability each
 
 **Behind the scenes**
-- Each of his attacks is either normal (50%) or goes for one random item: 3 durability, and no HP lost. Never the shield. A dodge avoids both.
+- Each of his attacks is either normal (50%) or goes for two different random items at once: 3 durability each, and no HP lost. With only one item left, he takes that one. Never the shield. A dodge avoids both.
 - If only a shield is worn, he always goes for the player.
 - He wants the item that is worth the most: the tier counts most, a worn-out item counts for less. If it breaks, he wants the next one.
 - Handing it over always works, at any time in the fight.
 
-**Tooltip "His claim"** (opened by "gear")
-> He wants the most valuable thing you wear. Hand it over and he lets you pass. If you fight, about half of his attacks go for you. The other half go for one of your items, but never the shield: it loses 3 durability, and you lose no HP.
+**Tooltip "His claim"** (opened by "gear" and "items")
+> He wants the most valuable thing you wear. Hand it over and he lets you pass. If you fight, about half of his attacks go for you. The other half go for two of your items at once, but never the shield: each loses 3 durability, and you lose no HP.
