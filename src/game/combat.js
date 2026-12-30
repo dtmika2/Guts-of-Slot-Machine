@@ -359,6 +359,7 @@ function resolveRound(state, opts) {
   if (s.player.hp <= 0) return _gameOver(s, log);
 
   // Player attacks
+  var poisoned = _hasDebuff(s.enemyDebuffs, 'poison');
   var pt = _resolvePlayerTurn(s, opts.playerDamageMult);
   s = pt.state;
   log = log.concat(pt.log);
@@ -369,7 +370,8 @@ function resolveRound(state, opts) {
 
   if (s.currentEnemy.hp <= 0) return _combatVictory(s, log);
 
-  s = _tickEnemyPoison(s, log);
+  // The hit that poisons the enemy only does that. It first bites in the next round, or it would just be extra damage.
+  if (poisoned) s = _tickEnemyPoison(s, log);
   if (s.currentEnemy.hp <= 0) return _combatVictory(s, log);
 
   // Enemy attacks (not if the player struck unseen, or the Moose has no limbs left)

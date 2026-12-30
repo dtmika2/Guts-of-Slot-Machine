@@ -241,7 +241,7 @@ function itemStatLine(item) {
   if (item.slot === 'shoes')       return _pct(item.dodgeChance) + ' chance to {dodge|avoid} an enemy attack completely';
   if (item.slot === 'lightSource') return 'When exploring: +' + _pct(item.lootBonus) + ' chance to find a {chest|chest} instead of an enemy';
   if (item.slot === 'weaponBuff') {
-    if (item.debuffType === 'poison')    return '{poison|Poison} for your {belt|belt}: after your first damaging hit, the enemy loses ' + item.debuffStrength + ' HP every round until the fight ends';
+    if (item.debuffType === 'poison')    return '{poison|Poison} for your {belt|belt}: from the round after your first damaging hit, the enemy loses ' + item.debuffStrength + ' HP every round until the fight ends';
     if (item.debuffType === 'darkMagic') return '{darkMagic|Dark magic} for your {belt|belt}: after your first damaging hit, the enemy has a ' + _pct(item.debuffStrength) + ' chance to lose each of its turns until the fight ends';
     if (item.debuffType === 'fear')      return '{fear|Fear} for your {belt|belt}: after your first damaging hit, the enemy deals ' + _pct(1 - item.debuffStrength) + ' less damage until the fight ends';
     if (item.debuffType === 'masochism') return '{masochism|Masochism} for your {belt|belt}: the lower your HP, the harder you hit, up to +' + _pct(item.debuffStrength - 1) + ' damage at 20% HP';

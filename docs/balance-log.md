@@ -108,3 +108,14 @@ Tuned with `tools/simulate.js`. Results are in `balancing_guide.md`.
 
 - **The Thing's ramp:** +1 damage/round can spiral fast at high depths where base
   damage is already high. May need a cap or different ramp formula at depth 5+.
+
+## Poison on enemies starts a round later, 30 December 2026
+
+The hit that poisons an enemy no longer bites in the same round. That was only extra damage on the first hit. It costs one bite per fight.
+
+| Reaches depth | 5 | 10 | 15 | 20 | 25 |
+|---|---|---|---|---|---|
+| Sensible, before | 79% | 38% | 18% | 8.3% | 2.2% |
+| Sensible, now | 79% | 37% | 17% | 6.6% | 2.1% |
+
+3000 runs each, same seed.

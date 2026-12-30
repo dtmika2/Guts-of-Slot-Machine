@@ -68,6 +68,7 @@ action_select → (Rest) → ambush check → [combat] → action_select
 ### Key Design Rules (non-negotiable from GDD)
 
 - **Shield blocks debuffs:** If an attack's damage is fully absorbed by shield (zero HP damage), the debuff is not applied.
+- **Poison bites** at the start of its victim's own turn. The hit that poisons an enemy only does that: the first bite comes in the next round, otherwise it would just be extra damage (David's decision).
 - **Debuffs are symmetric:** All inflicted debuffs (Poison, Dark Magic, Fear) work the same way on player and enemies. On enemies the strength comes from the weaponBuff item and is stored in `currentEnemy.debuffStrengths` when it lands, because the item can break mid-fight; on the player it rises one step every 5 depths (`BALANCE.enemyDebuffs`). All clear when combat ends. Masochism is the one exception — it's a self-effect, not an inflicted debuff (see below); it's never pushed onto the other side of a hit.
 - **Masochism** (weaponBuff, replaced Fire): a self-effect only. While equipped, the wearer's own outgoing damage is boosted based on the wearer's own missing HP — never inflicted on whoever they hit. No bonus above 80% HP remaining; ramps linearly to the tier ceiling (1.20/1.35/1.50/1.70) by 20% HP remaining, then flat (`_masochismMultiplier` in `combat.js`). An enemy can independently carry its own innate version via `currentEnemy.masochismStrength` — the Goat has this (`BALANCE.goatMasochism`, one step up every 5 depths, always below the player's item of the same step), assigned via `base.masochist` in `enemies.js`'s `scaleEnemy`.
 - **Explore debuffs (current):** Goat = innate masochism (see above, not an inflicted debuff), Pope = fear, Worm = poison, Sergeant Major = darkMagic. Skeleton Punk/Blob have none.
@@ -135,7 +136,7 @@ action_select → (Rest) → ambush check → [combat] → action_select
 
 **Rule:** Up to depth 5, a player with no equipment (5 base damage, full HP) must be able to beat every boss. The simulator's fight checks only attack, so they show about 40% for the Thing at depth 5; with a look every two or three rounds it is 100%, which is the point of that fight. From depth 6 on, gear is expected: the question for the player should be "am I strong enough to pass, or should I explore once more?"
 
-**Target falloff** for a sensible player: 50% of runs reach depth 10, 25% reach 15, 10% reach 20, 5% reach 25, 1% reach 35. Since the durability cut the game sits below that on purpose (41 / 19 / 8 / 2 / 0%, David's decision on 30 December 2026), so compare new changes with those numbers and do not tune back up. There should be no sudden wall and no point after which the player is safe.
+**Target falloff** for a sensible player: 50% of runs reach depth 10, 25% reach 15, 10% reach 20, 5% reach 25, 1% reach 35. Since the durability cut the game sits below that on purpose (41 / 19 / 8 / 2 / 0%, David's decision on 30 December 2026; 37 / 17 / 7 / 2 / 0% since the changes to the Imp, the Repossessor and poison), so compare new changes with those numbers and do not tune back up. There should be no sudden wall and no point after which the player is safe.
 
 Both are checked by `node tools/simulate.js --checks`. Tolerance: 5 points up to depth 15, 3 points after that. High-HP enemies (Moose, Goat) are the first to break when HP scaling goes up.
 

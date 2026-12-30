@@ -64,7 +64,7 @@ var GLOSSARY = {
   // ─── Fighting ───
   dodge: { title: 'Dodge', words: ['dodges', 'dodge'], text: 'To avoid an attack completely: no damage, and nothing else that comes with it.', see: ['shoes', 'shield'] },
   doubleDamage: { title: 'Double damage', words: ['double damage'], text: 'The attack counts twice. Smite and gloves can both work on the same attack.', see: ['gloves', 'spell', 'damage'] },
-  poison: { title: 'Poison', words: ['poisoned', 'poisons', 'poison'], text: 'Whoever is poisoned loses HP every round until the fight ends. A shield does not stop it. The first hit that costs HP brings it.', see: ['hp', 'shield', 'belt'] },
+  poison: { title: 'Poison', words: ['poisoned', 'poisons', 'poison'], text: 'Whoever is poisoned loses HP every round until the fight ends. A shield does not stop it. The first hit that costs HP brings it, and it starts to bite in the round after that.', see: ['hp', 'shield', 'belt'] },
   darkMagic: { title: 'Dark magic', words: ['dark magic'], text: 'Whoever suffers from it has a chance to lose each of their turns until the fight ends. The first hit that costs HP brings it.', see: ['shield', 'belt'] },
   fear: { title: 'Fear', words: ['frightened', 'frightens', 'frighten', 'fear'], text: 'Whoever is frightened deals less damage until the fight ends. The first hit that costs HP brings it.', see: ['damage', 'shield', 'belt'] },
   masochism: { title: 'Masochism', words: ['masochism', 'masochist'], text: 'The lower your HP, the harder you hit. The bonus starts below 80% HP, grows with every wound, and is complete at 20% HP. Healing makes it smaller again. It is one of the four kinds of belt items, and the only one that changes you and not the enemy. The Goat has it too.', see: ['hp', 'damage', 'belt'] },
