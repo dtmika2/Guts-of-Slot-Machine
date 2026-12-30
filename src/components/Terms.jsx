@@ -1,5 +1,5 @@
 // Depends on: React (global UMD), glossary.js (GLOSSARY, splitTerms, termEntry)
-// Txt shows a text and makes every term in it clickable. A full stop after a term stays on its line. Term is one clickable word.
+// Txt shows a text and makes every term in it clickable. A full stop after a term stays on its line; an item's name can take two lines, so there it goes inside the button. Term is one clickable word.
 // TipWindow (one per stage) opens the explanation of whatever term was clicked.
 
 function Term({ id, children, className }) {
@@ -10,6 +10,7 @@ function Txt({ children }) {
   var parts = splitTerms(String(children || ''));
   return parts.map(function(part, i) {
     var next = parts[i + 1], mark = part.term && typeof next === 'string' ? /^[.,:;!?)]*/.exec(next)[0] : '';
+    if (mark && /^worn_/.test(part.term)) return <Term key={i} id={part.term}>{part.text}<span className="mark">{mark}</span></Term>;
     if (part.term) return <span key={i} className="tw"><Term id={part.term}>{part.text}</Term>{mark}</span>;
     return <React.Fragment key={i}>{i && parts[i - 1].term ? part.replace(/^[.,:;!?)]*/, '') : part}</React.Fragment>;
   });

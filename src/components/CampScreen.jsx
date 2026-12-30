@@ -1,7 +1,7 @@
 // Depends on: Stage.jsx (Choice, Icon, makeChoice), Terms.jsx (Txt), items.js (getExploreOdds, _pct), exploration.js (getAmbushChance)
 // The camp: where the player decides what to do next. Everything about this screen is in this file.
 //
-//   under the lever        CAMP_PATHS: pick one, then pull the lever to do it
+//   under the lever        CAMP_PATHS: pick one, then pull the lever to do it. On a phone between HP and mana, with their icons
 //   bar below the picture  CAMP_SPELLS: cast right away with a click
 //   corner of the picture  the backpack
 
@@ -10,9 +10,9 @@ var CAMP_QUIET = 'The dungeon stretches before you, damp and indifferent.';
 
 // about: what the lever will do while this one is picked
 var CAMP_PATHS = [
-  { action: 'EXPLORE', id: 'btn-explore', label: 'Explore', about: function(s) { var o = getExploreOdds(s); return _pct(o.loot) + ' {chest|chest}, ' + _pct(o.combat) + ' {feral|feral threat}.'; } },
-  { action: 'REST', id: 'btn-rest', label: 'Rest', about: function(s) { return '+' + _pct(BALANCE.restHeal) + ' HP, 0–3 mana. ' + _pct(getAmbushChance(s)) + ' {ambush|ambush} risk.'; } },
-  { action: 'OPEN_DOOR', id: 'btn-open-door', label: 'Open the door', about: function(s) { return 'A {doorman|doorman} guards the way to depth ' + (s.depth + 1) + '.'; } },
+  { action: 'EXPLORE', id: 'btn-explore', icon: 'torch', label: 'Explore', about: function(s) { var o = getExploreOdds(s); return _pct(o.loot) + ' {chest|chest}, ' + _pct(o.combat) + ' {feral|feral threat}.'; } },
+  { action: 'REST', id: 'btn-rest', icon: 'tent', label: 'Rest', about: function(s) { return '+' + _pct(BALANCE.restHeal) + ' HP, 0–3 mana. ' + _pct(getAmbushChance(s)) + ' {ambush|ambush} risk.'; } },
+  { action: 'OPEN_DOOR', id: 'btn-open-door', icon: 'door', label: 'Open the door', about: function(s) { return 'A {doorman|doorman} guards the way to depth ' + (s.depth + 1) + '.'; } },
 ];
 var CAMP_FIRST_PICK = 'btn-explore';
 
@@ -52,7 +52,7 @@ function campNews(log) {
 function campScene(state, act, openBackpack, picks, suspense, wait) {
   function rest() { playSound('rest'); suspense('rest', function() { act('REST'); }); }
   var choice = makeChoice(picks, 'camp', CAMP_FIRST_PICK, CAMP_PATHS.map(function(p) {
-    return { id: p.id, label: p.label, what: p.about(state), pull: p.action === 'REST' ? rest : function() { act(p.action); } };
+    return { id: p.id, label: p.label, icon: p.icon, what: p.about(state), pull: p.action === 'REST' ? rest : function() { act(p.action); } };
   }));
   return {
     key: 'camp', layout: 'wide', cls: wait ? 'camp asleep' : 'camp',

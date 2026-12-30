@@ -4,15 +4,15 @@
 
 var CHEST_ART = 'Assets/Chests/Chest.png';
 
-// How each kind of item is put on, and what it is called when you leave it
+// How each kind of item is put on and left behind. If you already wear one, the last two say which is which
 var ITEM_VERBS = {
-  weapon:      ['Take the weapon', 'Leave the weapon'],
-  gloves:      ['Wear the gloves', 'Leave the gloves'],
-  shield:      ['Take the shield', 'Leave the shield'],
-  talisman:    ['Wear the talisman', 'Leave the talisman'],
-  shoes:       ['Wear the shoes', 'Leave the shoes'],
-  weaponBuff:  ['Tie it to your belt', 'Leave it here'],
-  lightSource: ['Carry the light', 'Leave the light'],
+  weapon:      ['Take the weapon', 'Leave the weapon', 'Take the new weapon', 'Keep the old weapon'],
+  gloves:      ['Wear the gloves', 'Leave the gloves', 'Wear the new gloves', 'Keep the old gloves'],
+  shield:      ['Take the shield', 'Leave the shield', 'Take the new shield', 'Keep the old shield'],
+  talisman:    ['Wear the talisman', 'Leave the talisman', 'Wear the new talisman', 'Keep the old talisman'],
+  shoes:       ['Wear the shoes', 'Leave the shoes', 'Wear the new shoes', 'Keep the old shoes'],
+  weaponBuff:  ['Tie it to your belt', 'Leave it here', 'Tie on the new one', 'Keep the old one'],
+  lightSource: ['Carry the light', 'Leave the light', 'Take the new light', 'Keep the old light'],
 };
 
 // Picture shown while the card spins, or null. Only real surprises spin.
@@ -46,9 +46,9 @@ function chestScene(state, act, reel, picks, suspense, wait) {
         <h2>A chest</h2>
         <p><Txt>{state.chestCoins + ' coins' + (reel ? ', and something else...' : ', and this:')}</Txt></p>
         {!reel && (
-          <div id="chest-item-info">
+          <div id="chest-item-info" ref={function(box) { if (screenFit.phone) markMore(box); }} onScroll={function(e) { if (screenFit.phone) markMore(e.currentTarget); }}>
             <p><strong className="find">{itemTitle(item)}</strong><br /><Txt>{itemStatLine(item) + itemCompareLine(item, worn, state.player.shield) + '.'}</Txt></p>
-            <p><Txt>{itemDetails(item)}</Txt></p>
+            <p><Txt>{itemDetails(item, undefined, screenFit.phone)}</Txt></p>
             <p style={{ color: 'var(--dim)' }}><Txt>{worn ? 'You have: ' + wornTerm(worn) + '.' : 'You have nothing like it.'}</Txt></p>
           </div>
         )}
@@ -68,11 +68,11 @@ function itemScene(state, picks, item, wear, leave) {
   var many = item.slot === 'shoes' || item.slot === 'gloves', clothes = many || item.slot === 'talisman';
   var curse = item.cursed ? 'Every chance roll gets ' + _pct(BALANCE.curse.oddsPerItem) + ' worse. ' : '';
   var choice = leave && makeChoice(picks, 'item' + state.lootStep + state.lootedItems.length + item.name, weaker ? 'btn-discard' : 'btn-equip', [
-    { id: 'btn-equip', label: (clothes ? 'Wear ' : 'Take ') + (many ? 'them' : 'it'), title: verbs[0], pull: wear,
-      about: worn ? 'You throw away the one above.' : curse,
+    { id: 'btn-equip', label: (clothes ? 'Wear ' : 'Take ') + (worn ? 'the new' : many ? 'them' : 'it'), title: worn ? verbs[2] : verbs[0], pull: wear,
+      about: worn ? 'You throw away the old ' + (many ? 'ones.' : 'one.') : curse,
       what: curse || 'You throw away your ' + wornTerm(worn) + '.' },
-    { id: 'btn-discard', label: 'Leave ' + (many ? 'them' : 'it'), title: verbs[1], pull: leave,
-      about: worn ? 'You keep the one above.' : 'Keep your luck as it is.',
+    { id: 'btn-discard', label: worn ? 'Keep the old' : 'Leave ' + (many ? 'them' : 'it'), title: worn ? verbs[3] : verbs[1], pull: leave,
+      about: worn ? (many ? 'The new ones stay here.' : 'The new one stays here.') : 'Keep your luck as it is.',
       what: worn ? 'Keep your ' + wornTerm(worn) + '.' : 'Keep your luck as it is.' },
   ]);
   return {

@@ -175,8 +175,10 @@ function introScene(state, start) {
   var first = 'You strike first' + (state.player.buffs.invisibilityActive ? ', and ' + (he ? 'he' : 'it') + ' cannot answer: you are {invisibility|invisible}.' : '.');
   return {
     key: 'intro', layout: 'wide', cls: 'intro', art: e.image, tone: doorman ? 'gold' : '', name: e.name,
-    plate: <React.Fragment><h2>{e.name}</h2><p>{doorman ? DOORMEN[e.id].who : e.description}</p></React.Fragment>,
-    cap: <Txt>{opening ? opening.text : ''}</Txt>,
+    // A phone has no room for a plate next to the face: the name goes to the text at the foot. What is left out there comes in the fight
+    plate: !screenFit.phone && <React.Fragment><h2>{e.name}</h2><p>{doorman ? DOORMEN[e.id].who : e.description}</p></React.Fragment>,
+    cap: screenFit.phone ? <React.Fragment><h2>{e.name}</h2><p>{doorman ? DOORMEN[e.id].who : <Txt>{opening ? opening.text : ''}</Txt>}</p></React.Fragment>
+      : <Txt>{opening ? opening.text : ''}</Txt>,
     strip: (
       <p><Txt>{doorman
         ? (DOORMEN[e.id].offer(state) ? DOORMEN[e.id].rule : 'He came to take something, but you wear nothing. So he wants a fight.') + (wearsGear(state.player) ? ' Attacking a doorman {durability|wears your gear down}.' : '') + ' ' + first

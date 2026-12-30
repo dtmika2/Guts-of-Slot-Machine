@@ -253,7 +253,7 @@ function makeChoice(picks, key, first, options, locked) {
       options: (
         <div id="lever-paths" className="paths" role="group" aria-label="What the lever does">
           {options.map(function(o) {
-            return <button type="button" key={o.id} id={o.id} disabled={!!o.disabled} aria-pressed={o === picked} onClick={function() { pick(o.id); }}>{o.label}</button>;
+            return <button type="button" key={o.id} id={o.id} disabled={!!o.disabled} aria-pressed={o === picked} onClick={function() { pick(o.id); }}>{o.icon && <span className="coin"><Icon name={o.icon} /></span>}{o.label}</button>;
           })}
         </div>
       ) },
@@ -264,6 +264,9 @@ var ICONS = {
   leave:  'M4 3h9v4.500h-2V5H6v14h5v-2.500h2V21H4zM14.500 6.500L21 12l-6.500 5.500V14H9v-4h5.500z',
   cross:  'M5.500 3L12 9.500 18.500 3 21 5.500 14.500 12 21 18.500 18.500 21 12 14.500 5.500 21 3 18.500 9.500 12 3 5.500z',
   lock:   'M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zm0 5a3.600 3.600 0 0 1 1.900 6.700L15.200 18H8.800l1.300-5.300A3.600 3.600 0 0 1 12 6z',
+  torch:  'M12 1c.5 3 4.500 4.500 4.500 8.500A4.500 4.500 0 0 1 12 14a4.500 4.500 0 0 1-4.500-4.500c0-2 1-3.200 2-4.500.3 1.300.8 2 1.500 2.300C10.800 5 11 3 12 1zM8 15h8l-1 2.500h-1.500L13 23h-2l-.5-5.500H9z',
+  tent:   'M11 3h2l.4 1.700L23 21h-7.500L12 13.500 8.500 21H1l9.600-16.300zM12 17l1.900 4h-3.800z',
+  door:   'M3 22V11a9 9 0 0 1 18 0v11h-3V11a6 6 0 0 0-12 0v11zM7.500 22V11a4.500 4.500 0 0 1 9 0v11zM14 14v2.500h1.500V14z',
   spark:  'M12 1l2.600 8.400L23 12l-8.400 2.600L12 23l-2.600-8.400L1 12l8.400-2.600z',
   hood:   'M12 2C7 2 4 6.500 4 12c0 4-1 7-2 10h20c-1-3-2-6-2-10 0-5.500-3-10-8-10zm0 5c2.800 0 4.500 2.500 4.500 5.500 0 2.700-1.700 5-4.500 5s-4.500-2.300-4.500-5C7.500 9.500 9.200 7 12 7z',
   bag:    'M9 2h6v3h1.500C18.500 5 20 6.800 20 9v13H4V9c0-2.200 1.500-4 3.500-4H9zm1.600 1.600V5h2.800V3.600zM7 13v5.500h10V13h-3.500v1.800h-3V13zm0-3.500v1.700h10V9.500z',

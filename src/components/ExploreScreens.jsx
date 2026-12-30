@@ -96,17 +96,19 @@ function witnessScene(state, arrived, setArrived, act, picks) {
       { id: 'btn-accept', label: 'Accept', icon: 'pen', what: 'Lasts until you call it off.', about: 'Both effects last until you meet again and call it off.', pull: answer(true) },
       { id: 'btn-decline', label: 'Decline', icon: 'leave', what: 'Nothing changes.', about: 'Walk away. Nothing changes.', pull: answer(false) },
     ]);
+  var deal = <React.Fragment><p><Txt>{w.good}</Txt></p><p><Txt>{'But: ' + w.bad.charAt(0).toLowerCase() + w.bad.slice(1)}</Txt></p></React.Fragment>;
   return {
-    key: 'witness', layout: 'wide', art: w.image, alt: w.name,
-    plate: (
+    key: 'witness', layout: 'wide', cls: 'witness', art: w.image, alt: w.name,
+    // On a phone the pact stands right above the two cards, so that the face stays free
+    plate: !screenFit.phone && (
       <React.Fragment>
         <h2>{w.name}</h2>
         <p><Txt>{hasPact ? 'You have a pact with this witness:' : 'A witness of the dungeon’s truths offers you a pact:'}</Txt></p>
-        <p><Txt>{w.good}</Txt></p>
-        <p><Txt>{'But: ' + w.bad.charAt(0).toLowerCase() + w.bad.slice(1)}</Txt></p>
+        {deal}
       </React.Fragment>
     ),
-    cap: hasPact ? '“You again. Regrets?”' : '“I have seen what is down there. I can help you. Mostly.”',
+    cap: screenFit.phone ? <React.Fragment><h2>{w.name}</h2><p><Txt>{hasPact ? 'You have a pact with this witness:' : 'This witness offers you a pact:'}</Txt></p>{deal}</React.Fragment>
+      : hasPact ? '“You again. Regrets?”' : '“I have seen what is down there. I can help you. Mostly.”',
     strip: choice.bar,
     lever: choice.lever,
   };
