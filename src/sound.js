@@ -157,6 +157,13 @@ function playSound(name, delay) {
 }
 window.addEventListener('soundchange', function() { if (_speaker) _speaker.out.gain.value = soundSettings.muted ? 0 : soundSettings.effects; });
 
+// On a phone only a touch can start the sound, and nothing is heard while the player is away
+function _wakeSpeaker() { if (_speaker && _speaker.ctx.state !== 'running' && !isAway()) _speaker.ctx.resume().catch(function() {}); }
+if (window.isAway) {
+  document.addEventListener('touchend', _wakeSpeaker);
+  window.addEventListener('awaychange', function() { if (_speaker && isAway()) _speaker.ctx.suspend(); else _wakeSpeaker(); });
+}
+
 // ─── Sounds of the intro ────────────────────────────────────────────────────
 
 // The coin hits the slot, then rattles down inside the machine

@@ -26,7 +26,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: tools/.pictures
-          key: pictures-${{ hashFiles('Assets/**/*.png') }}
+          key: pictures-${{ hashFiles('Assets/**/*.png', 'tools/build.js') }}
           restore-keys: pictures-
       - run: npm ci --prefix tools
       - run: node tools/build.js

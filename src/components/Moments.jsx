@@ -205,11 +205,21 @@ var FX_KINDS = {
   coin:   { n: 1, from: 'heap', life: COIN_FLIGHT / 1000 }, // from the chest's heap to the counter
   glow:   { ring: true, life: .4 },
 };
+// On a phone everything lies somewhere else: the middle of these, or [where, how far down in it]
+var FX_PLACES = { enemy: ['#view', .38], card: ['#view', .35], you: ['#orb-hp', .4], shield: ['#shield, #orb-hp', .5], mana: ['#orb-mp', .4], basin: ['#view', .72], heap: ['#view', .35], counter: ['#stat-coins', .5] };
+var FX_PHONE = .8; // canvas pixels per unit of the stage
+function _fxSpot(spot) {
+  if (!screenFit.phone) return FX_SPOTS[spot];
+  var p = FX_PLACES[spot], el = document.querySelector(p[0]), stage = document.getElementById('app-shell').getBoundingClientRect();
+  if (!el) return [0, 0];
+  var b = el.getBoundingClientRect(), k = FX_PHONE / screenFit.k;
+  return [(b.left + b.width / 2 - stage.left) * k, (b.top + b.height * p[1] - stage.top) * k];
+}
 var _bits = [], _fxCanvas = null, _fxFrame = null;
 
 function fx(kind, spot) {
-  var k = FX_KINDS[kind], at = FX_SPOTS[spot];
   if (CALM || !_fxCanvas) return;
+  var k = FX_KINDS[kind], at = _fxSpot(spot);
   if (k.ring) _bits.push({ ring: true, x: at[0], y: at[1], age: 0, life: k.life });
   else {
     var wide = spot === 'enemy' ? 50 : 8, cx = at[0] + (Math.random() - .5) * wide, cy = at[1] + (Math.random() - .5) * wide;
@@ -217,7 +227,7 @@ function fx(kind, spot) {
       var turn = Math.random() * 2 * Math.PI, speed = Math.random() * k.speed;
       var bit = { x: cx, y: cy, age: 0, life: k.life * (.6 + Math.random() * .4), size: 1 + Math.floor(Math.random() * k.size) };
       if (k.from) {
-        var home = FX_SPOTS[k.from];
+        var home = _fxSpot(k.from);
         bit.home = [home[0] + (Math.random() - .5) * 60, home[1] + (Math.random() - .5) * 16];
         Object.assign(bit, { to: at, age: -Math.random() * .35, life: k.life, color: spot === 'mana' ? '#5f7fc0' : '#a23a30' });
         if (kind === 'coin') Object.assign(bit, { coin: true, age: 0, turn: Math.random() * 3 });
@@ -232,7 +242,7 @@ function fx(kind, spot) {
 
 function _drawBits(now, last) {
   var ctx = _fxCanvas && _fxCanvas.getContext('2d'), dt = Math.max(0, Math.min(.05, (now - last) / 1000));
-  if (ctx) ctx.clearRect(0, 0, 640, 360);
+  if (ctx) ctx.clearRect(0, 0, _fxCanvas.width, _fxCanvas.height);
   _bits = ctx ? _bits.filter(function(b) { return (b.age += dt) < b.life; }) : [];
   _bits.forEach(function(b) {
     var p = b.age / b.life;
@@ -271,7 +281,8 @@ function _drawFlyingCoin(ctx, x, y, face) {
 function FxLayer() {
   var ref = React.useRef(null);
   React.useEffect(function() { _fxCanvas = ref.current; return function() { _fxCanvas = null; }; }, []);
-  return <canvas id="fx" ref={ref} width="640" height="360" aria-hidden="true" />;
+  var fit = useScreenFit(), k = fit.phone ? FX_PHONE : .5;
+  return <canvas id="fx" ref={ref} width={Math.round(fit.w * k)} height={fit.h * k} aria-hidden="true" />;
 }
 
 // you: the whole stage jolts. enemy: only its picture.

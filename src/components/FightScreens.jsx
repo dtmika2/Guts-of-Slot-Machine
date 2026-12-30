@@ -124,6 +124,7 @@ function EnemyFacts({ state, enemy, title, children }) {
   var hidden = enemy.id === 'thing' && doorman && !state.bossState.hpRevealed && enemy.hp > 0 && state.phase !== 'combat_win';
   return (
     <div id="combat-enemy-facts" className="facts">
+      <h2 className="only-phone">{enemy.name}</h2>
       <h3 id="combat-enemy-tag">{title || <Term id={doorman ? 'doorman' : 'feral'}>{doorman ? 'Doorman' : 'Feral threat'}</Term>}</h3>
       <div id="combat-enemy-hp">
         <div className="line"><Term id="hp">HP</Term><span>{hidden ? 'unknown' : enemy.hp + ' of ' + enemy.maxHp}</span></div>
@@ -153,7 +154,8 @@ function enemyFactLines(state) {
     if (e.masochismStrength) lines.push('{masochism|Masochist}: the more it is hurt, the harder it hits, up to ' + getEnemyDamage(Object.assign({}, state, { currentEnemy: Object.assign({}, e, { hp: 0 }) })));
   }
   // Once it has landed, the same fact stays, as something that is happening
-  state.playerDebuffs.forEach(function(d) { lines.push('You are ' + suffer[d] + playerDebuffText(d, state.depth)); });
+  // On a phone it is already written on the picture, next to your HP (StatusList)
+  if (!screenFit.phone) state.playerDebuffs.forEach(function(d) { lines.push('You are ' + suffer[d] + playerDebuffText(d, state.depth)); });
   if (e.dodgeChance > 0) lines.push('{dodge|Dodges} ' + _pct(oddsAgainst(me, e.dodgeChance)) + ' of your attacks');
   state.enemyDebuffs.forEach(function(d) {
     var v = e.debuffStrengths[d];
@@ -186,6 +188,29 @@ function introScene(state, start) {
   };
 }
 
+// ─── The space below the facts on a phone ───────────────────────────────────
+// It is either his offer or the log. Before the first round it explains the offer. After that it shows what happened,
+// and the offer again whenever the player picks it. A tap on the log makes it larger.
+
+function PhoneSpace({ log, offer, picked, tap }) {
+  var _big = React.useState(false), big = _big[0], told = React.useRef(null);
+  var rounds = log.filter(function(e) { return e.type === 'round_divider'; }).length;
+  if (!told.current || told.current.tap !== tap) told.current = { tap: tap, rounds: rounds }; // the pick is new: when was it made?
+  var explain = offer && (!rounds || (picked && told.current.rounds === rounds));
+  React.useEffect(function() { _big[1](false); }, [explain]);
+  var box = React.useRef(null);
+  function check() { markMore(box.current); }
+  React.useLayoutEffect(function() { box.current.scrollTop = 0; }, [log.length, explain]);
+  React.useLayoutEffect(check);
+  if (explain) return <div className="space" key="offer" ref={box} onScroll={check}>{offer}</div>;
+  return (
+    <div className={'space logged' + (big ? ' big' : '')} key="log" ref={box} onScroll={check} onClick={function(e) { if (!e.target.closest('[data-t]')) _big[1](!big); }}>
+      <LogView entries={log} />
+      <span className="grow"><Icon name={big ? 'shrink' : 'grow'} /></span>
+    </div>
+  );
+}
+
 // ─── The fight ──────────────────────────────────────────────────────────────
 
 function wearsGear(player) {
@@ -213,7 +238,7 @@ function fightScene(state, act, picks) {
 
   return {
     key: 'fight', layout: 'fight', art: e.image, tone: door ? 'gold' : '', name: e.name,
-    log: <LogView entries={state.combatLog} />,
+    log: !screenFit.phone && <LogView entries={state.combatLog} />,
     right: (
       <React.Fragment>
         <EnemyFacts state={state} enemy={e}>
@@ -221,9 +246,9 @@ function fightScene(state, act, picks) {
           {dots.length > 0 && <p className="dots">{dots.map(function(d) { return <span key={d[1]}><Term id={d[0]}>{d[1]}</Term> <Moons n={d[2]} of={d[3]} bad={d[4]} /></span>; })}</p>}
           {!door && e.description && <p style={{ color: 'var(--dim)', marginTop: 16 }}>{e.description}</p>}
         </EnemyFacts>
-        {offer && (
-          choice.card(idOf(offer.key), true)
-        )}
+        {screenFit.phone
+          ? <PhoneSpace log={state.combatLog} offer={offer && choice.card(idOf(offer.key), true)} picked={offer && choice.lever.label === offer.label} tap={picks[0]} />
+          : offer && choice.card(idOf(offer.key), true)}
       </React.Fragment>
     ),
     lever: choice ? choice.lever : fight,
@@ -236,13 +261,16 @@ function winScene(state, act) {
   var e = state.defeatedEnemy, door = state.pendingPhase === 'fountain', peace = state.peacefulWin && door;
   return {
     key: 'win', layout: 'fight', cls: peace ? '' : 'dim', art: e.image, tone: door ? 'gold' : '', name: e.name,
-    log: <LogView entries={state.combatLog} />,
+    log: !screenFit.phone && <LogView entries={state.combatLog} />,
     right: (
+      <React.Fragment>
       <EnemyFacts state={state} enemy={peace ? e : Object.assign({}, e, { hp: 0 })} title={peace ? 'He steps aside' : 'Defeated'}>
         <p id="combat-win-coins"><Txt>{'+' + state.lastCoinsEarned + ' coins'}</Txt></p>
         {door && <p id="combat-win-depth"><Txt>{'You reach depth ' + state.depth + '. Your max HP is now ' + state.player.maxHp + '.'}</Txt></p>}
         {!door && state.combatSource === 'explore' && <p><Txt>{'Your next exploration finds a {chest|chest} ' + _pct(getExploreOdds(state).loot) + ' of the time.'}</Txt></p>}
       </EnemyFacts>
+      {screenFit.phone && <PhoneSpace log={state.combatLog} />}
+      </React.Fragment>
     ),
     lever: { id: 'btn-combat-win-continue', label: door ? 'Go deeper' : 'Move on', what: door ? 'A {fountain|fountain} waits behind the door.' : 'Back to your camp.', pull: function() { act('COMBAT_WIN_CONTINUE'); } },
   };

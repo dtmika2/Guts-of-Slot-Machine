@@ -45,7 +45,7 @@ function focusOf(src) {
 }
 
 function preload(list) {
-  list.forEach(function(src) { if (src) { var img = new Image(); img.src = src; } });
+  list.forEach(function(src) { if (src) { var img = new Image(); img.src = pic(src); } });
 }
 
 // ─── Pixel effects ──────────────────────────────────────────────────────────
@@ -170,7 +170,7 @@ function PictureEffect({ kind, from, to, onDone, sound, tone }) {
       var img = new Image();
       img.dataset.src = src;
       img.onload = img.onerror = function() { if (--waiting === 0) { if (CALM) finish(); else frame = requestAnimationFrame(draw); } };
-      img.src = src;
+      img.src = pic(src);
       return img;
     }
     var a = load(from), b = to ? load(to) : a;

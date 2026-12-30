@@ -8,6 +8,8 @@
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body, #root { height: 100%; }
+/* Phones: how much the notch and the rounded corners take. Read by phone.js, nothing on the page uses it */
+body { padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
 body { background: #000; color: var(--white); font: 400 20px/1.35 Grenze, Georgia, serif; overflow: hidden; }
 button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; text-align: inherit; }
 h2 { font: 600 31px/1.1 Grenze, Georgia, serif; }
@@ -16,6 +18,8 @@ h3 { font: 600 25px/1.15 Grenze, Georgia, serif; }
 
 #app-shell { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; overflow: hidden; background: var(--k); transform-origin: 0 0; }
 .defs { position: absolute; width: 0; height: 0; }
+.foot, .mid, .page-body { display: contents; }
+.only-phone, .tip-veil { display: none; }
 
 /* A word that explains itself when clicked */
 .t { color: var(--gold); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }

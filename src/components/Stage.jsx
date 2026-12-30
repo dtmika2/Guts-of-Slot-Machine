@@ -1,4 +1,4 @@
-// Depends on: React (global UMD), lever.js, Terms.jsx, PictureEffects.jsx, MiniMap.jsx, combat.js (playerDebuffText), Moments.jsx (FxLayer, BreakLayer, useCount), Achievements.jsx (AwardLayer), sound.js
+// Depends on: React (global UMD), phone.js (screenFit), lever.js, Terms.jsx, PictureEffects.jsx, MiniMap.jsx, combat.js (playerDebuffText), Moments.jsx (FxLayer, BreakLayer, useCount), Achievements.jsx (AwardLayer), sound.js
 //
 // The stage never goes away. It holds what is the same on every screen (the picture, the two orbs,
 // the shield, depth, coins and the lever), so the picture can move from one layout to the next.
@@ -17,13 +17,13 @@
 
 function Stage({ scene, state, map }) {
   var player = state.player;
-  var gone = useStageFit();
+  var stage = useStageFit();
   var focus = focusOf(scene.art);
   var name = scene.name || '';
   var count = useCount(state.coins || 0, state.chestCoins), heap = count[2];
 
   return (
-    <div id="app-shell" ref={gone} className={[scene.layout, scene.cls || ''].join(' ')}>
+    <div id="app-shell" ref={stage} className={[scene.layout, scene.cls || '', scene.lever.options ? 'choosing' : ''].join(' ')}>
       <svg className="sky" viewBox="0 0 1280 720" aria-hidden="true" fill="none" stroke="#77602f">
         <circle cx="560" cy="350" r="372" />
         <circle cx="560" cy="350" r="392" strokeDasharray="1 13" strokeWidth="3" strokeLinecap="round" />
@@ -33,7 +33,7 @@ function Stage({ scene, state, map }) {
 
       <div id="view" className={'frame view ' + (scene.tone || '') + (scene.tone === 'purple' ? ' curse' : '')} onClick={scene.onPicture}>
         <div className="pic">
-          <img id="art" src={scene.art} alt={scene.alt || name} decoding="sync" style={{ '--wide': focus.wide, '--card': focus.card }} />
+          <img id="art" src={pic(scene.art)} alt={scene.alt || name} decoding="sync" style={{ '--wide': focus.wide, '--card': focus.card }} />
           {scene.effect && <PictureEffect key={scene.effect.kind + scene.key} {...scene.effect} />}
           <div className="shade" />
           <div className="night" />
@@ -44,12 +44,17 @@ function Stage({ scene, state, map }) {
       {scene.plate && <div id="plate" className={'frame plate zone' + (focus.plate === 'right' && !scene.inside && !scene.map ? ' on-right' : '')} key={'plate' + scene.key}>{scene.plate}</div>}
       {scene.inside}
       {scene.map && <div className="frame map zone"><MiniMap map={map} equipment={state.player.equipment} depth={state.depth} /></div>}
-      {scene.cap && <div id="caption" className="cap zone" aria-live="polite">{scene.cap}</div>}
-      {scene.strip && <div id="strip" className="frame strip zone">{scene.strip}</div>}
+      {/* foot and mid only exist on phones (phone.css), everywhere else their parts are placed one by one */}
+      <div className="foot">
+        {scene.cap && <div id="caption" className="cap zone" aria-live="polite">{scene.cap}</div>}
+        {scene.strip && <div id="strip" className="frame strip zone">{scene.strip}</div>}
+      </div>
 
+      <div className="mid">
       {scene.log}
       {scene.right && <div id="right" className="right zone" key={'right' + scene.layout}>{scene.right}</div>}
       {scene.under && <div id="under" className="under zone" key={'under' + scene.key}>{scene.under}</div>}
+      </div>
       {scene.children}
       {heap && scene.layout === 'loot' && <div id="heap" className={'frame found-coins heap' + (heap.left ? '' : ' empty')}><CoinPile coins={heap.all} left={heap.left} /></div>}
 
@@ -77,19 +82,42 @@ function Stage({ scene, state, map }) {
   );
 }
 
-// Scales the 1280 x 720 stage to the window and keeps it centred
+// Scales the stage to the window and keeps it centred, as measured in phone.js
 function useStageFit() {
   var ref = React.useRef(null);
+  useScreenFit();
   React.useLayoutEffect(function() {
-    function fit() {
-      var w = document.documentElement.clientWidth, h = window.innerHeight, k = Math.min(w / 1280, h / 720);
-      ref.current.style.transform = 'translate(' + Math.round((w - 1280 * k) / 2) + 'px,' + Math.round((h - 720 * k) / 2) + 'px) scale(' + k + ')';
-    }
-    fit();
-    window.addEventListener('resize', fit);
-    return function() { window.removeEventListener('resize', fit); };
-  }, []);
+    ref.current.style.transform = 'translate(' + screenFit.x + 'px,' + screenFit.y + 'px) scale(' + screenFit.k + ')';
+  });
   return ref;
+}
+
+// Shows the component again when the screen changes. Returns screenFit
+function useScreenFit() {
+  var _n = React.useState(0);
+  React.useLayoutEffect(function() {
+    function onChange() { _n[1](function(n) { return n + 1; }); }
+    window.addEventListener('fitchange', onChange);
+    return function() { window.removeEventListener('fitchange', onChange); };
+  }, []);
+  return screenFit;
+}
+
+// The last line of a box fades while there is more to scroll to (.more in phone.css)
+function markMore(box) { if (box) box.classList.toggle('more', box.scrollHeight - box.scrollTop > box.clientHeight + 6); }
+
+// Covers everything while a phone is held upright (style.css shows it). On Android a tap also turns the game.
+function TurnScreen() {
+  var _fit = useScreenFit();
+  if (!_fit.turn) return null;
+  return (
+    <div id="turn-screen" role="alert" onClick={goFullscreen}>
+      <svg viewBox="0 0 120 120" aria-hidden="true"><rect className="was" x="39" y="14" width="42" height="78" rx="6" /><rect className="will" x="21" y="32" width="78" height="42" rx="6" /><path d="M22 90a50 50 0 0 0 30 22M52 112l-11 1M52 112l-6-9" /></svg>
+      <h2>Turn your phone</h2>
+      <p>The machine lies on its side. Your run stays as it is.</p>
+      <p className="small">{document.fullscreenEnabled ? 'Or tap here.' : 'Nothing happens? Turn off the rotation lock of your phone.'}</p>
+    </div>
+  );
 }
 
 // Pixel art like the lever: gold rim, dark field. A broken shield has a crack.
@@ -132,7 +160,7 @@ function Orb({ kind, value, max, label }) {
     <div id={'orb-' + kind} className={'orb ' + kind + (hurt ? ' hurt' : '')}>
       <i className={value >= max ? 'full' : ''} style={{ height: Math.max(0, Math.min(100, value / max * 100)) + '%' }} />
       <b>{value}</b>
-      <Term id={kind === 'hp' ? 'hp' : 'mana'}>of {max} {label}</Term>
+      <Term id={kind === 'hp' ? 'hp' : 'mana'}>of {max}<span className="not-phone"> {label}</span></Term>
     </div>
   );
 }
@@ -324,7 +352,7 @@ function ItemFrame({ item, className, art, found }) {
   var tone = art ? 'gold' : found ? findTone(item, found) : itemTone(item), title = art ? '' : itemTitle(item);
   return (
     <div className={'frame ' + className + ' ' + tone + (tone === 'purple' ? ' curse' : '')}>
-      <div className="pic"><img src={art || itemArt(item)} alt={title} decoding="sync" style={{ objectPosition: focusOf(itemArt(item)).card }} /></div>
+      <div className="pic"><img src={pic(art || itemArt(item))} alt={title} decoding="sync" style={{ objectPosition: focusOf(itemArt(item)).card }} /></div>
       <h3 className={title.length > 18 ? 'long' : ''}>{title}</h3>
     </div>
   );

@@ -1,0 +1,264 @@
+/* The layout for phones, held sideways. phone.js decides when it is used and sets --w, the width of the stage. It is always 360 high.
+   Read it next to style.css: the parts are the same, only their places are different.
+
+     left     the picture, and in its lower left corner always the same three: HP, shield, mana
+     right    depth, coins and the lever. A swipe down anywhere in this column pulls it
+     between  what the scene is about: .foot in wide scenes, .mid next to a card
+
+   One unit is about one CSS pixel (.87 on the lowest screens). Text at 15 or more, and everything to tap at least 46 high.
+   Only gold words inside a sentence are lower: their area reaches a little over the line. */
+
+.turn #root > *:not(#turn-screen) { visibility: hidden; }
+#turn-screen { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; background: var(--k); }
+#turn-screen svg { width: 150px; height: 150px; margin-bottom: 12px; fill: none; stroke: var(--gold); stroke-width: 2.5; }
+#turn-screen .was { stroke: var(--gold-lo); stroke-dasharray: 4 5; }
+#turn-screen .will { animation: turn-phone 2.6s ease-in-out infinite; transform-origin: 60px 53px; }
+@keyframes turn-phone { 0%, 20% { transform: rotate(-90deg); } 55%, 100% { transform: none; } }
+#turn-screen p { text-wrap: balance; }
+#turn-screen .small { color: var(--dim); font-size: 17px; }
+
+/* Nothing on the page behaves like a page */
+.touch, .touch body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+.touch body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.phone body { position: fixed; inset: 0; background: var(--k); touch-action: none; }
+.phone img { -webkit-user-drag: none; pointer-events: none; }
+.phone .page-body, .phone .space, .phone .notes > div, .phone .tip, .phone .plate, .phone .right, .phone .foot { touch-action: pan-y; }
+
+.phone .not-phone { display: none; }
+.phone .only-phone { display: block; }
+.phone #app-shell, .phone #intro { width: var(--w); height: 360px; }
+.phone #app-shell { --side: 172px; --free: calc(var(--w) - var(--side) - 18px); --pick: clamp(180px, calc(var(--free) * .37), 300px); font-size: 16px; line-height: 1.25; } /* free: the width left of the lever. pick: of the cards to choose from */
+.phone #fx { width: 100%; height: 100%; }
+.phone h2 { font-size: 23px; } .phone h3 { font-size: 20px; }
+.phone .t { position: relative; text-underline-offset: 3px; }
+.phone .t::before { content: ""; position: absolute; inset: -11px -5px; }
+.phone .choice .t::before { inset: -4px -2px; }
+.phone .sky { display: none; }
+
+/* ─── The picture ─── */
+.phone .view, .phone .bag .view { left: 6px; top: 6px; width: var(--free); height: 348px; }
+.phone .fight .view, .phone .loot .view { left: 6px; top: 6px; width: 206px; height: 348px; }
+.phone .fight .view > .pic { bottom: 1px; border: 0; }
+.phone .loot .view > .pic { bottom: 142px; }
+.phone .view .name, .phone .fight .view .name { display: none; }
+.phone .loot .view .name { display: grid; place-items: center; left: 10px; right: 10px; top: 210px; bottom: auto; height: 56px; font-size: 19px; line-height: 1.1; white-space: normal; }
+.phone .loot .view .name.long { font-size: 17px; }
+.phone .shade { background: linear-gradient(transparent 38%, rgba(10, 9, 8, .8) 68%, rgba(10, 9, 8, .95) 90%); }
+.phone .fight .shade { opacity: 1; background: linear-gradient(transparent 62%, rgba(10, 9, 8, .9) 84%); }
+.phone .fight.dim .shade { opacity: 0; }
+
+/* ─── You ─── */
+.phone .orb { top: 280px; width: 66px; height: 66px; box-shadow: 0 0 0 3px var(--k), 0 0 0 4px var(--gold-lo), 0 0 0 6px var(--k); }
+.phone .orb.hp { left: 15px; } .phone .orb.mp { left: 137px; }
+.phone .orb b { margin-top: 13px; font-size: 24px; }
+.phone .orb .t { font-size: 15px; line-height: 1; padding-bottom: 14px; }
+.phone .shield { left: 83px; top: 284px; width: 52px; height: 58px; }
+.phone .shield canvas { width: 48px; height: 58px; margin: 0 auto; }
+.phone .shield b { top: 15px; font-size: 21px; }
+.phone .status { left: 16px; bottom: 90px; width: 186px; font-size: 16px; line-height: 1.3; padding: 3px 7px; background: rgba(10, 9, 8, .86); box-shadow: none; }
+
+/* ─── The lever column ─── */
+.phone .side { left: auto; right: 6px; top: 6px; width: var(--side); height: 348px; padding: 13px 14px; touch-action: none; }
+.phone .wheels { font-size: 17px; line-height: 1.2; }
+.phone .wheels + .wheels { margin-top: 4px; }
+.phone .wheels b i { width: 16px; font-size: 18px; line-height: 21px; }
+.phone .wheels.many b i { width: 14px; }
+.phone #coins-gained { font-size: 18px; }
+.phone .system { left: 3px; right: 3px; top: 64px; }
+.phone .system > button { width: 48px; height: 48px; padding: 11px; }
+.phone .system > #btn-menu { padding: 9px; }
+.phone .system svg { width: 26px; height: 26px; }
+.phone .lever { margin-top: 3px; }
+.phone .lever canvas { width: 71px; height: 176px; margin: 0 auto; }
+.phone .lever strong { font-size: 23px; }
+.phone .what { font-size: 16px; line-height: 1.17; margin-top: 1px; }
+
+/* ─── Options ─── */
+.phone .paths { left: auto; right: calc(100% + 13px); bottom: 7px; gap: 8px; }
+.phone .paths button { height: 48px; font-size: 20px; background: var(--k); }
+.phone .paths button[aria-pressed=true] { background: var(--gold); }
+.phone .choice button.pick, .phone .strip .choice button.pick, .phone .strip .spells .choice button.pick, .phone .loot .card-choice button.pick { font-size: 19px; line-height: 1.1; }
+.phone .strip { background: none; clip-path: none; position: static; width: auto; height: auto; padding: 0; }
+.phone .strip::after { display: none; }
+.phone .strip .spells .choice { height: auto; min-height: 58px; padding: 8px 12px; font-size: 16px; line-height: 1.2; gap: 1px 10px; }
+.phone .coin { width: 38px; height: 38px; }
+.phone .coin svg { width: 21px; height: 21px; }
+.phone .card-choice.has-coin { grid-template-columns: 38px 1fr; }
+
+/* ─── Wide scenes ─── */
+.phone .plate, .phone .walk .plate { left: 14px; top: 14px; width: auto; max-width: min(340px, calc(var(--free) - 16px)); padding: 11px 17px 12px; }
+.phone .plate p { margin-top: 4px; line-height: 1.24; }
+.phone .plate.on-right { left: auto; right: calc(var(--side) + 20px); }
+.phone .foot { position: absolute; left: 218px; bottom: 15px; width: calc(var(--free) - 222px); max-height: 330px; display: flex; flex-direction: column; justify-content: flex-end; gap: 7px; }
+.phone .cap, .phone .camp .cap { position: static; width: auto; font-size: 17px; line-height: 1.22; text-shadow: 0 0 5px #000, 0 0 2px #000; }
+.phone .strip > p { padding: 9px 14px 10px; line-height: 1.24; background: rgba(10, 9, 8, .94); border: 1px solid var(--gold-lo); }
+.phone .walk .strip { display: none; } /* the picture and the lever do the same */
+.phone .map { left: auto; right: calc(var(--side) + 20px); top: 14px; width: 150px; height: 150px; }
+.phone .map canvas { inset: 10px; width: 130px; height: 130px; }
+.phone #btn-zoom { right: 5px; bottom: 5px; width: 48px; height: 48px; padding: 13px; }
+.phone #btn-zoom svg { width: 22px; height: 22px; }
+
+/* Camp: spells and backpack on top, the three paths next to the lever */
+.phone .camp .strip { position: absolute; left: 14px; top: 14px; width: calc(var(--free) - 102px); }
+.phone .camp .spells { gap: 8px; }
+.phone .camp .strip .spells .choice { min-height: 66px; padding: 6px 10px; align-content: center; }
+.phone .corner { left: auto; right: calc(var(--side) + 20px); top: 14px; width: 78px; height: 66px; padding: 0; flex-direction: column; justify-content: center; gap: 4px; font-size: 16px; }
+.phone .camp .paths { width: 148px; }
+.phone .camp .foot { display: contents; }
+.phone .camp .cap { position: absolute; left: 18px; bottom: 90px; width: calc(var(--free) - 186px); text-align: left; }
+
+/* Two cards to choose from: chest, fountain, witness */
+.phone .wide.choosing:not(.camp) .paths { display: none; }
+.phone .wide.choosing:not(.camp) .foot { display: contents; }
+.phone .wide.choosing:not(.camp) .cap { position: absolute; left: 18px; bottom: 90px; width: calc(var(--free) - var(--pick) - 26px); text-align: left; }
+.phone .wide.choosing:not(.camp) .strip { position: absolute; left: auto; right: calc(var(--side) + 20px); top: auto; bottom: 14px; width: var(--pick); }
+.phone .chest.choosing .cap { display: none; } /* its text can be long, and the cards name the compartment too */
+.phone .wide.choosing:not(.camp) .strip .spells { grid-template-columns: 1fr; gap: 8px; }
+.phone .wide.choosing:not(.camp) .plate { left: 14px; right: auto; max-width: calc(var(--free) - var(--pick) - 24px); }
+.phone .wide.choosing:not(.camp) .strip .coin { display: none; }
+.phone .wide.choosing:not(.camp) .strip .spells .choice { grid-template-columns: 1fr; }
+.phone .wide.choosing:not(.camp) .strip .spells .choice > * { grid-column: 1; }
+.phone .inside { left: auto; right: calc(var(--side) + 23px + var(--pick) / 2); top: 14px; width: calc(var(--pick) / 2 - 3px); height: 84px; }
+.phone .inside .pic { bottom: 1px; border: 0; } .phone .inside h3 { display: none; }
+.phone .found-coins { left: auto; right: calc(var(--side) + 20px); top: 14px; width: calc(var(--pick) / 2 - 3px); height: 84px; }
+.phone .found-coins canvas { width: 88px; height: 48px; }
+.phone .heap { visibility: hidden; }
+
+/* ─── Next to a card ─── */
+.phone .mid { position: absolute; left: 222px; top: 10px; bottom: 10px; width: calc(var(--free) - 222px); display: flex; flex-direction: column; gap: 8px; }
+.phone .right, .phone .loot .right, .phone .under, .phone .log { position: static; width: auto; max-height: none; background: none; box-shadow: none; }
+.phone .right { flex: 1; min-height: 0; gap: 7px; }
+.phone .right p { line-height: 1.22; }
+
+.phone .wide .mid, .phone .bag .mid { display: contents; }
+
+/* Fights */
+.phone .fight.choosing .mid { bottom: 63px; }
+.phone .fight .right { overflow-y: auto; scrollbar-width: none; }
+.phone .facts { flex: none; }
+.phone .fight .paths { width: calc(var(--free) - 223px); grid-auto-flow: column; grid-auto-columns: 1fr; }
+.phone .facts { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; }
+.phone .facts > * { flex: 1 1 100%; }
+.phone .facts h2 { flex: 0 1 auto; font-size: 22px; margin-right: 10px; }
+.phone .facts h3 { flex: 0 0 auto; margin: 0; font-size: 16px; font-weight: 400; }
+.phone .facts p { margin-top: 3px; }
+.phone .line { margin-bottom: 2px; }
+.phone .space { position: relative; flex: 1 0 64px; height: 0; overflow-y: auto; border: 1px solid #3a3222; background: var(--k); scrollbar-width: none; }
+.phone .more { -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), rgba(0, 0, 0, .15)); mask-image: linear-gradient(#000 calc(100% - 26px), rgba(0, 0, 0, .15)); } /* there is more below */
+.phone .space.big { height: auto; position: absolute; z-index: 3; left: 0; right: 0; top: 0; bottom: 0; }
+.phone .space .card-choice, .phone .fight .space .card-choice.has-coin { border: 0; box-shadow: none; padding: 9px 12px; min-height: 100%; align-content: start; }
+.phone .space .coin, .phone .space button.pick { display: none; } /* the button below says it already */
+.phone .fight .card-choice .about { font-size: 16px; line-height: 1.22; }
+.phone .space .log { font-size: 16px; line-height: 1.24; padding: 7px 34px 9px 11px; overflow: visible; }
+.phone .log h4 { font-size: 16px; margin-bottom: 2px; }
+.phone .log p + p { margin-top: 3px; }
+.phone .log section + section { margin-top: 7px; padding-top: 7px; }
+.phone .space .grow { position: absolute; right: 7px; top: 7px; width: 18px; height: 18px; }
+.phone .space.big .grow { width: 24px; height: 24px; right: 10px; top: 10px; }
+.phone .space .grow svg { display: block; width: 100%; height: 100%; fill: var(--gold-lo); }
+
+/* A find next to what is worn */
+.phone .loot .paths { display: none; }
+.phone .under { order: -1; text-align: left; line-height: 1.22; padding-top: 4px; }
+.phone .under strong { font-size: 18px; line-height: 1.17; }
+.phone .mid > .log { font-size: 16px; overflow: visible; }
+.narrow .loot .mid > .log { display: none; }
+.narrow .loot .mid { top: 7px; gap: 6px; font-size: 15px; }
+.narrow .under strong { font-size: 17px; line-height: 1.14; }
+.narrow .loot .right { gap: 6px 9px; padding-top: 6px; }
+.narrow .loot .right > p { line-height: 1.17; }
+.narrow .worn { width: 62px !important; height: 62px !important; }
+.narrow .loot .card-choice { padding: 6px 9px 7px; line-height: 1.12; }
+.narrow .loot .card-choice button.pick { font-size: 17px; }
+.phone .loot .right { display: flex; flex-flow: row wrap; align-content: space-between; gap: 8px 10px; text-align: left; border-top: 1px solid #3a3222; padding-top: 9px; }
+.phone:not(.narrow) .loot .mid { font-size: 17px; }
+.phone:not(.narrow) .under strong { font-size: 20px; }
+.phone .loot .right > p { flex: 1; min-width: 60%; }
+.phone .worn { width: 76px; height: 76px; }
+.phone .worn .pic { bottom: 1px; border: 0; } .phone .worn h3 { display: none; }
+.phone .loot .card-choice { flex: 1 1 40%; min-height: 50px; padding: 7px 11px 8px; line-height: 1.18; }
+
+/* ─── Backpack ─── */
+.phone .pack { left: 14px; top: 14px; width: calc(var(--free) - 16px); gap: 6px; }
+.phone .slot { height: 80px; }
+.phone .slot .pic { bottom: 1px; border: 0; }
+.phone .slot button.pick { inset: 0; height: auto; font-size: 0; }
+.phone .slot button.pick::after { inset: 0; }
+.phone .notes { left: 14px; top: 100px; width: calc(var(--free) - 16px); height: 174px; padding: 11px 16px; gap: 0 16px; grid-template-columns: 1.5fr 1.15fr .85fr; }
+.phone .notes > div { overflow-y: auto; scrollbar-width: none; }
+.phone .notes > div + div { padding-left: 15px; }
+.phone .notes h3 { font-size: 18px; line-height: 1.1; }
+.phone .notes p { margin-top: 4px; line-height: 1.22; }
+.phone .bag .foot { bottom: 14px; }
+.phone .bag .strip .choice { min-height: 62px; display: grid; place-items: center; text-align: center; border: 1px solid var(--gold-lo); background: var(--k); }
+.phone .bag .strip .about { display: none; }
+
+/* ─── Windows ─── */
+.phone .popup { top: -58px; right: calc(100% + 12px); width: 232px; padding: 13px 16px; }
+.phone .system .popup button { height: 48px; font-size: 18px; }
+.phone .popup > * + button { margin-top: 5px; }
+.phone .popup.icons { width: auto; top: -6px; padding: 5px; }
+.phone .system .popup.icons button { width: 50px; height: 50px; padding: 12px; }
+.phone .scale { height: 52px; font-size: 17px; }
+.phone .scale input { width: 170px; height: 46px; }
+.phone .scale input::-webkit-slider-thumb { width: 26px; height: 26px; }
+.phone .page-frame, .phone .page-frame.wide { left: 6px; top: 6px; width: calc(var(--w) - 12px); height: 348px; padding: 13px 22px; display: flex; flex-direction: column; }
+.phone .page-frame h2 { margin-bottom: 8px; min-height: 34px; line-height: 34px; }
+.phone .page-frame h3 { margin-top: 10px; font-size: 19px; }
+.phone .page-body { display: block; flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 8px; scrollbar-width: thin; scrollbar-color: var(--gold-lo) transparent; }
+.phone #btn-close-page { right: 10px; top: 8px; height: 48px; padding: 0 16px; font-size: 20px; }
+.phone .tally { right: 110px; top: 21px; }
+.phone .columns { gap: 26px; }
+.phone .columns .numbers tbody tr > * { padding-top: 6px; padding-bottom: 6px; }
+.phone .numbers thead th { font-size: 15px; }
+.phone .numbers td, .phone .numbers thead th { padding-left: 8px; }
+.phone .ranks tbody tr > * { padding-top: 7px; padding-bottom: 7px; }
+.phone .files button { height: 48px; font-size: 18px; }
+.phone #menu-page .files { margin: 10px 0; }
+.phone .badges { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px 6px; margin: 0; padding: 4px 0 52px; }
+.phone .badge { width: 76px; height: 76px; }
+.phone .badges .title { font-size: 15px; min-height: 32px; margin-top: 3px; }
+.phone .badge b { font-size: 34px; line-height: 64px; }
+.phone #badge-goal { left: 1px; right: 1px; bottom: 1px; height: auto; min-height: 44px; padding: 10px 22px; line-height: 1.2; background: var(--k); border-top: 1px solid var(--gold-lo); }
+.phone .award { left: 50%; margin-left: -190px; top: 12px; width: 380px; padding: 9px 15px; gap: 12px; }
+.phone .award .badge { width: 54px; height: 54px; }
+.phone .award h3 { font-size: 20px; } .phone .award p { font-size: 16px; }
+
+/* An explanation: in the middle, on a dark ground. The next tap closes it */
+.phone .tip-veil { display: block; position: absolute; z-index: 9; inset: 0; background: rgba(0, 0, 0, .6); }
+.phone .tip { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 470px; max-height: 336px; overflow-y: auto; padding: 14px 20px; }
+.phone .tip h4 { font-size: 23px; } .phone .tip p { font-size: 17px; line-height: 1.25; }
+.phone .tip .related { font-size: 17px; margin-top: 2px; }
+.phone .tip .related .t { padding: 13px 4px; margin-right: 8px; }
+.phone .tip .related .t::before { display: none; }
+
+/* ─── Death ─── */
+.phone .over .view { height: 348px; }
+.phone .death { left: 6px; top: 6px; width: var(--free); height: 348px; padding: 0 18px; }
+.phone .death > canvas { width: 47px; height: 51px; }
+.phone .death h2 { margin-top: 3px; font-size: 38px; }
+.phone .death > p { font-size: 17px; line-height: 1.2; }
+.phone #death-epitaph { margin-top: 2px; }
+.phone .totals { gap: 14px; margin: 9px 0 8px; }
+.phone .totals .frame { width: 186px; padding: 9px 12px 10px; line-height: 1.15; }
+.phone .totals b { margin: 1px 0; font-size: 36px; }
+.phone #death-quip { margin-top: 2px; }
+
+/* An item breaks */
+.phone .breaks { left: 9px; top: 30px; width: 200px; transform: scale(.82); transform-origin: 50% 0; gap: 4px; }
+
+/* ─── Intro ─── */
+.phone #intro-text { padding: 60px 60px 20px; font-size: 21px; }
+.phone .page h1 { font-size: 58px; } .phone .page p { max-width: 520px; font-size: 24px; }
+.phone #intro-loading { top: 150px; font-size: 20px; } .phone #intro-loading b { font-size: 22px; }
+.phone #btn-start-intro { left: 50%; margin-left: -190px; top: 6px; width: 380px; font-size: 23px; }
+.phone #btn-start-intro canvas { width: 380px; height: 297px; margin-bottom: 4px; }
+.phone #intro .system { left: 10px; top: auto; bottom: 10px; gap: 4px; }
+.phone #intro .popup { top: auto; right: auto; bottom: 54px; }
+.phone #btn-skip-intro { right: 10px; bottom: 10px; height: 48px; padding: 0 18px; font-size: 20px; }
+
+/* The smallest phones, and those that are not very long */
+.narrow #app-shell { --side: 156px !important; }
+.narrow .strip .spells .coin, .narrow .facts h3 { display: none; }
+.narrow .strip .spells .choice { grid-template-columns: 1fr !important; }
+.narrow .strip .spells .choice button.pick, .narrow .strip .spells .choice .about { grid-column: 1; }

@@ -25,7 +25,7 @@ function TipWindow({ state, closeOn }) {
     function onClick(e) {
       var term = e.target.closest && e.target.closest('[data-t]');
       if (!term) {
-        if (!boxRef.current || !boxRef.current.contains(e.target)) setTip(null);
+        if (screenFit.phone || !boxRef.current || !boxRef.current.contains(e.target)) setTip(null); // on a phone any tap closes it
         return;
       }
       playSound('page');
@@ -33,7 +33,7 @@ function TipWindow({ state, closeOn }) {
         setTip(function(old) { return old && Object.assign({}, old, { id: term.dataset.t }); });
         return;
       }
-      var stage = document.getElementById('app-shell').getBoundingClientRect(), k = stage.width / 1280, b = term.getBoundingClientRect();
+      var stage = document.getElementById('app-shell').getBoundingClientRect(), k = screenFit.k, b = term.getBoundingClientRect();
       setTip({ id: term.dataset.t, left: (b.left - stage.left) / k, top: (b.top - stage.top) / k, bottom: (b.bottom - stage.top) / k });
     }
     function onKey(e) { if (e.key === 'Escape') setTip(null); }
@@ -47,7 +47,7 @@ function TipWindow({ state, closeOn }) {
   // Below the word if there is room, otherwise above it
   React.useLayoutEffect(function() {
     var box = boxRef.current;
-    if (!box) return;
+    if (!box || screenFit.phone) return; // phone.css puts it in the middle
     var below = tip.bottom + 10, h = box.offsetHeight;
     box.style.left = Math.max(16, Math.min(1264 - box.offsetWidth, tip.left)) + 'px';
     box.style.top = Math.max(16, below + h <= 704 ? below : tip.top - 10 - h) + 'px';
@@ -57,8 +57,10 @@ function TipWindow({ state, closeOn }) {
   if (!entry) return null;
   var now = entry.now && entry.now(state);
   return (
+    <React.Fragment>
+    <div className="tip-veil" />
     <div className="tip" id="tip" ref={boxRef} role="dialog" aria-label={entry.title}>
-      {entry.item && <div className={'tip-item ' + itemTone(entry.item)}><img src={itemArt(entry.item)} alt="" style={{ objectPosition: focusOf(itemArt(entry.item)).card }} /></div>}
+      {entry.item && <div className={'tip-item ' + itemTone(entry.item)}><img src={pic(itemArt(entry.item))} alt="" style={{ objectPosition: focusOf(itemArt(entry.item)).card }} /></div>}
       <h4>{entry.title}</h4>
       {entry.text && <p>{plainText(entry.text)}</p>}
       {now && <p className="now">{now}</p>}
@@ -67,5 +69,6 @@ function TipWindow({ state, closeOn }) {
         {entry.see.map(function(id) { return <button type="button" key={id} className="t" data-t={id}>{GLOSSARY[id].title.toLowerCase().replace('hp', 'HP')}</button>; })}
       </div>
     </div>
+    </React.Fragment>
   );
 }

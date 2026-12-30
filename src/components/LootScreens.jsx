@@ -34,7 +34,7 @@ function chestScene(state, act, reel, picks, suspense, wait) {
       about: _pct(chance) + ': a second item. ' + _pct(1 - chance) + ': {compartment|a trap}. You lose this one and at least half the coins.', pull: function() { suspense('compartment', function() { act('CHEST_OPEN_COMPARTMENT'); }); } },
   ], !!reel);
   return {
-    key: 'chest', layout: 'wide', cls: wait ? 'waiting trembling' : '', art: state.currentChestImage || CHEST_ART, alt: 'A chest',
+    key: 'chest', layout: 'wide', cls: wait ? 'chest waiting trembling' : 'chest', art: state.currentChestImage || CHEST_ART, alt: 'A chest',
     inside: (
       <React.Fragment>
         <ItemFrame item={item} art={reel} found={state.player} className="inside zone" />

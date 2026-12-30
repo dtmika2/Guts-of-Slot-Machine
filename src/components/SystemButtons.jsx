@@ -37,7 +37,8 @@ function FullscreenButton({ onPointerEnter }) {
     return function() { document.removeEventListener('fullscreenchange', onChange); };
   }, []);
   function toggle() {
-    (full ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(function() {});
+    rememberFullscreen(!full);
+    (full ? document.exitFullscreen() : goFullscreen()).catch(function() {});
   }
   if (!document.fullscreenEnabled) return null;
   var label = full ? 'Leave full screen' : 'Full screen';
@@ -106,13 +107,14 @@ function InfoPage() {
     <div className="info">
       <p>You are trapped inside a slot machine. Get as deep as you can, and gather coins on the way. When you die, the human outside wins them.</p>
       <h3>The lever</h3>
-      <p>Drag it down to do what is written under it, or press Enter. Where there is a choice, pick an option first.</p>
+      <p>{screenFit.phone ? 'Swipe down anywhere on the right to do what is written under it.' : 'Drag it down to do what is written under it, or press Enter.'} Where there is a choice, pick an option first.</p>
       <h3>Your camp</h3>
       <p><Txt>{'{explore|Explore} to find chests with gear, or a feral threat. {rest|Rest} to heal, but you may be ambushed. Open the door to get one depth deeper. A doorman guards it, and every attack on him wears your gear down.'}</Txt></p>
       <h3>Fights</h3>
       <p><Txt>{'You strike first, unless you were {ambush|surprised in your sleep}. Every doorman also offers you a way around the fight. It is always a gamble.'}</Txt></p>
       <h3>Good to know</h3>
-      <p>Click any gold word to see what it means. M mutes the sound, Escape closes a window.</p>
+      <p>{clickWord(true) + ' any gold word to see what it means.' + (screenFit.touch ? '' : ' M mutes the sound, Escape closes a window.')}</p>
+      {IS_IPHONE && !ON_HOME_SCREEN && <p>For full screen, put the game on your home screen: Share, then Add to Home Screen. It keeps its own runs and stats there.</p>}
     </div>
   );
 }
@@ -200,7 +202,7 @@ function SystemButtons({ menu }) {
         <div className="veil">
           <div id="menu-page" className={'frame page-frame' + (page.wide ? ' wide' : '')} ref={pageRef} tabIndex="-1" role="dialog" aria-label={page.title}>
             <h2>{page.title}</h2>
-            <Page />
+            <div className="page-body" ref={markMore} onScroll={function(e) { markMore(e.currentTarget); }}><Page /></div>
             <button type="button" id="btn-close-page" onClick={function() { show(open); }}>Close</button>
           </div>
         </div>, document.getElementById('app-shell'))}

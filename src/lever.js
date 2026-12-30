@@ -80,12 +80,14 @@ function drawLever(canvas, angle) {
 
 // Makes a button behave like a lever: drag the arm down. Let go above half way and it springs
 // back, let go below half way and it drops the rest of the way and pulls.
+// On a phone the swipe can start anywhere in the column around the lever.
 // Enter and Space pull it too. The button has the class "armed" while letting go would count.
 // getPull() is asked for the action when the arm is let go, not when it arrives, so a screen
 // that changes in between can't swap the action. It returns null while the lever is locked.
 function makeLever(button, canvas, getPull) {
   var UP = .1, HOVER = .3, DOWN = 2.12, ARM = 90, TEETH = 20, at = UP, tooth = 0, busy = false, grab = null, moved = false, frame;
-  var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var calm = matchMedia('(prefers-reduced-motion: reduce)').matches, zone = button.closest('.side') || button;
+  var REACH = 1.35; // on a phone the arm moves further than the thumb
   // How far the ball has come down, from 0 to 1
   function height(angle) { return ARM * Math.cos(angle); }
   function travel(angle) { return (height(UP) - height(angle)) / (height(UP) - height(DOWN)); }
@@ -117,6 +119,7 @@ function makeLever(button, canvas, getPull) {
     busy = true;
     move(DOWN, 40 + 170 * (1 - travel(at)), fall, function() {
       playSound('lever');
+      if (screenFit.phone && navigator.vibrate) try { navigator.vibrate(12); } catch (e) { /* not wanted here */ }
       countStat('pulls');
       // The machine answers a moment later, so the lever can be heard on its own
       setTimeout(function() { pull(); busy = false; button.classList.remove('armed'); playSound('leverBack'); move(UP, 420, spring); }, calm ? 0 : 120);
@@ -125,21 +128,24 @@ function makeLever(button, canvas, getPull) {
 
   canvas.addEventListener('pointerenter', function() { if (!busy && !grab && getPull()) move(HOVER, 160, soft); });
   canvas.addEventListener('pointerleave', function() { if (!busy && !grab) move(UP, 200, soft); });
-  canvas.addEventListener('pointerdown', function(e) {
-    if (busy || e.button || !getPull()) return;
+  function press(e) {
+    var ball = e.target === canvas;
+    if (busy || grab || e.button || !getPull()) return;
+    // The windows of the two buttons and the options below the lever are no part of the column
+    if (!ball && !(screenFit.phone && zone.contains(e.target) && !e.target.closest('.popup, .paths'))) return;
     cancelAnimationFrame(frame);
-    canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing';
-    grab = { y: e.clientY, ball: height(at), scale: canvas.getBoundingClientRect().height / LEVER_H }; moved = false;
-  });
-  canvas.addEventListener('pointermove', function(e) {
-    if (!grab) return;
+    if (ball) { canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; }
+    grab = { id: e.pointerId, y: e.clientY, ball: height(at), scale: canvas.getBoundingClientRect().height / LEVER_H / (screenFit.phone ? REACH : 1) }; moved = false;
+  }
+  function drag(e) {
+    if (!grab || e.pointerId !== grab.id) return;
     if (Math.abs(e.clientY - grab.y) > 3) moved = true;
     var h = Math.max(height(DOWN), Math.min(height(UP), grab.ball - (e.clientY - grab.y) / grab.scale));
     at = Math.acos(h / ARM); drawLever(canvas, at); ratchet();
     button.classList.toggle('armed', travel(at) > .5);
-  });
+  }
   function release(e) {
-    if (!grab) return;
+    if (!grab || e.pointerId !== grab.id) return;
     grab = null; canvas.style.cursor = 'grab';
     if (e.type === 'pointerup' && travel(at) > .5) return drop();
     button.classList.remove('armed');
@@ -147,10 +153,15 @@ function makeLever(button, canvas, getPull) {
     if (e.type === 'pointerup' && !moved) move(.8, 140, soft, function() { move(UP, 420, spring); });
     else move(UP, 420, spring);
   }
-  canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', release);
+  zone.addEventListener('pointerdown', press);
+  zone.addEventListener('pointermove', drag);
+  zone.addEventListener('pointerup', release);
+  zone.addEventListener('pointercancel', release);
   // detail is 0 when the click comes from the keyboard or a screen reader
   button.addEventListener('click', function(e) { if (e.detail === 0 && !busy && !grab) drop(); });
   drawLever(canvas, at);
-  return function stop() { cancelAnimationFrame(frame); };
+  return function stop() {
+    cancelAnimationFrame(frame);
+    zone.removeEventListener('pointerdown', press); zone.removeEventListener('pointermove', drag); zone.removeEventListener('pointerup', release); zone.removeEventListener('pointercancel', release);
+  };
 }

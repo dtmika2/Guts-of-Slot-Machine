@@ -12,6 +12,17 @@ var MUSIC_TRACKS = [
 var _musicHeld = false;
 function holdMusic(on) { _musicHeld = on; setSound({}); }
 
+// iPhones ignore the volume of a player. There the music goes through a mixer, which has one.
+var VOLUME_WORKS = (function() { var a = new Audio(); a.volume = .5; return a.volume === .5; })();
+var SILENCE = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YZAB' + 'A'.repeat(536) + '';
+var _mixer = null;
+function _mix(el) {
+  if (VOLUME_WORKS || el.fader) return;
+  _mixer = _mixer || new (window.AudioContext || window.webkitAudioContext)();
+  el.fader = _mixer.createGain();
+  _mixer.createMediaElementSource(el).connect(el.fader).connect(_mixer.destination);
+}
+
 function useMusic(phase, depth) {
   var audioA     = React.useRef(new Audio());
   var audioB     = React.useRef(new Audio());
@@ -22,7 +33,11 @@ function useMusic(phase, depth) {
   var wasOverRef = React.useRef(false);
 
   // level: how far the track is faded in. The volume also depends on what the player has set.
-  function setLevel(el, level) { el.level = level; el.volume = _musicHeld ? 0 : level * soundSettings.music; }
+  function setLevel(el, level) {
+    var loud = _musicHeld ? 0 : level * soundSettings.music;
+    el.level = level;
+    if (el.fader) el.fader.gain.value = soundSettings.muted ? 0 : loud; else el.volume = loud;
+  }
 
   function buildSongMap() {
     var shuffled = MUSIC_TRACKS.slice().sort(function() { return Math.random() - 0.5; });
@@ -60,26 +75,53 @@ function useMusic(phase, depth) {
   // Initial mount: build song map, start playing (retry on first click if autoplay blocked)
   React.useEffect(function() {
     buildSongMap();
+    var starting = false;
     function tryStart() {
-      if (startedRef.current) return;
-      var el = audioA.current;
+      if (startedRef.current || starting) return;
+      starting = true;
+      var el = audioA.current, other = audioB.current;
+      if (screenFit.touch) { // each player needs a touch before it may start by itself later
+        _mix(el); _mix(other);
+        if (_mixer) _mixer.resume();
+        other.src = SILENCE;
+        other.play().catch(function() {});
+      }
       el.src    = songMapRef.current[0];
       el.loop   = true;
       setLevel(el, 1);
       el.play().then(function() {
         startedRef.current = true;
-        document.removeEventListener('click', tryStart);
-      }).catch(function() {});
+        stopTrying();
+      }).catch(function() { starting = false; });
     }
-    tryStart();
-    document.addEventListener('click', tryStart);
-    return function() { document.removeEventListener('click', tryStart); };
+    // Pulling the lever with a finger is no click, but a touch that ends
+    function stopTrying() { ['click', 'touchend'].forEach(function(n) { document.removeEventListener(n, tryStart); }); }
+    if (!screenFit.touch) tryStart();
+    ['click', 'touchend'].forEach(function(n) { document.addEventListener(n, tryStart); });
+    return stopTrying;
   }, []);
 
   var settings = useSoundSettings();
   React.useEffect(function() {
     [audioA.current, audioB.current].forEach(function(el) { el.muted = settings.muted; setLevel(el, el.level || 0); });
   }, [settings]);
+
+  // Silent while the player is in another app, or holds the phone upright
+  React.useEffect(function() {
+    var stopped = [];
+    function onAway() {
+      if (isAway()) {
+        stopped = [audioA.current, audioB.current].filter(function(el) { return !el.paused; });
+        stopped.forEach(function(el) { el.pause(); });
+      } else {
+        if (_mixer) _mixer.resume();
+        stopped.forEach(function(el) { if (el.getAttribute('src')) el.play().catch(function() {}); });
+        stopped = [];
+      }
+    }
+    window.addEventListener('awaychange', onAway);
+    return function() { window.removeEventListener('awaychange', onAway); };
+  }, []);
 
   // Depth change → crossfade to the track for this level
   React.useEffect(function() {

@@ -1,4 +1,4 @@
-// Depends on: React (global UMD), Stage.jsx (useStageFit), SystemButtons.jsx, sound.js, coin.js, loading.js, PictureEffects.jsx (CALM, preload)
+// Depends on: React (global UMD), phone.js (isAway), Stage.jsx (useStageFit), SystemButtons.jsx, sound.js, coin.js, loading.js, PictureEffects.jsx (CALM, preload)
 // The slide show before the very first game. Story and storyboard: docs/intro.md
 // It plays once per browser. Add ?intro to the address to see it again.
 
@@ -51,7 +51,7 @@ if (CALM) INTRO_SHOTS.forEach(function(shot) { // so every picture has to wait f
   shot.ms = (shot.lines || []).reduce(function(ms, l) { return Math.max(ms, l[0] + (l[3] - l[2]) * 1000 + 200); }, Math.max(1500, shot.ms));
 });
 
-function introArt(shot) { return 'Assets/Intro/' + shot.art + '.png'; }
+function introArt(shot) { return pic('Assets/Intro/' + shot.art + '.png'); }
 
 // ─── Sound ───
 // Browsers only allow sound after a click, that is why the intro starts with a coin.
@@ -158,6 +158,19 @@ function Intro({ onDone }) {
   // On a touch screen only letting go counts as a click, and by then the coin may already be falling
   function wake() { if (sound.current) sound.current.ctx.resume(); }
 
+  // The show stands still while the player is in another app, or holds the phone upright
+  var _off = React.useState(isAway), off = _off[0], left = React.useRef(0);
+  React.useEffect(function() {
+    function onAway() {
+      var now = isAway();
+      if (now) left.current = performance.now(); else if (left.current) began.current += performance.now() - left.current;
+      if (sound.current) { if (now) sound.current.ctx.suspend(); else sound.current.ctx.resume(); }
+      _off[1](now);
+    }
+    window.addEventListener('awaychange', onAway);
+    return function() { window.removeEventListener('awaychange', onAway); };
+  }, []);
+
   // The voice belongs to the effects. At the standard volumes everything plays as it was mixed.
   function setVolumes() {
     if (!sound.current) return;
@@ -178,14 +191,14 @@ function Intro({ onDone }) {
 
   // On to the next picture when the time is up and it is loaded
   React.useEffect(function() {
-    if (bye || !go || (at < INTRO_SHOTS.length - 1 && ready < at + 2)) return;
-    var left = at < 0 ? 0 : began.current + INTRO_SHOTS[at].ms - performance.now();
+    if (bye || off || !go || (at < INTRO_SHOTS.length - 1 && ready < at + 2)) return;
+    var wait = at < 0 ? 0 : began.current + INTRO_SHOTS[at].ms - performance.now();
     var timer = setTimeout(function() {
       began.current = performance.now();
       if (at < INTRO_SHOTS.length - 1) _at[1](at + 1); else _bye[1](true);
-    }, Math.max(0, left));
+    }, Math.max(0, wait));
     return function() { clearTimeout(timer); };
-  }, [at, ready, bye, go]);
+  }, [at, ready, bye, go, off]);
 
   React.useEffect(function() {
     if (!bye) return;

@@ -6,7 +6,7 @@
 function AchievementIcon({ a, won, hidden }) {
   return (
     <span className={'badge' + (won ? ' gold' : '')}>
-      <span>{hidden ? <b>?</b> : <img src={'Assets/' + a.image} alt="" style={{ height: a.zoom * 100 + '%', left: a.at[0] + '%', top: a.at[1] + '%', transform: 'translate(-' + a.at[0] + '%, -' + a.at[1] + '%)' }} />}</span>
+      <span>{hidden ? <b>?</b> : <img src={pic('Assets/' + a.image)} alt="" style={{ height: a.zoom * 100 + '%', left: a.at[0] + '%', top: a.at[1] + '%', transform: 'translate(-' + a.at[0] + '%, -' + a.at[1] + '%)' }} />}</span>
     </span>
   );
 }
@@ -30,7 +30,7 @@ function AchievementsPage() {
           );
         })}
       </div>
-      <p id="badge-goal" className={on && isWon(on) ? 'won' : ''} aria-live="polite">{!on ? 'Point at a picture to see how to win it.'
+      <p id="badge-goal" className={on && isWon(on) ? 'won' : ''} aria-live="polite">{!on ? (screenFit.touch ? 'Tap' : 'Point at') + ' a picture to see how to win it.'
         : isHidden(on) ? 'You have not met what this is about yet.'
         : <React.Fragment><b>{on.name + (isWon(on) ? ', done. ' : '. ')}</b>{on.goal + count}</React.Fragment>}</p>
     </React.Fragment>

@@ -19,6 +19,12 @@ function Backpack({ state }) {
   var pacts = WITNESSES.filter(function(w) { return state.witnessEffects[w.id]; });
   var busy = player.buffs.spellActive || player.buffs.invisibilityActive;
 
+  // On a phone each column of the notes scrolls by itself
+  var notes = React.useRef(null);
+  function check() { [].forEach.call(notes.current.children, markMore); }
+  React.useLayoutEffect(function() { [].forEach.call(notes.current.children, function(c) { c.scrollTop = 0; }); }, [chosen]);
+  React.useLayoutEffect(check);
+
   return (
     <React.Fragment>
       <div id="inventory-body" className="pack zone">
@@ -27,7 +33,7 @@ function Backpack({ state }) {
           return (
             <div key={s.key} id={'inventory-slot-' + s.key} className={'slot' + (it ? ' ' + itemTone(it) : ' empty') + (s.key === chosen ? ' chosen' : '')}>
               <div className={'frame' + (it && it.cursed ? ' curse' : '')} style={{ inset: 0 }}>
-                <div className="pic"><img src={it ? itemArt(it) : SLOT_IMAGES[s.key]} alt="" style={{ objectPosition: focusOf(it ? itemArt(it) : '').card }} /></div>
+                <div className="pic"><img src={pic(it ? itemArt(it) : SLOT_IMAGES[s.key])} alt="" style={{ objectPosition: focusOf(it ? itemArt(it) : '').card }} /></div>
               </div>
               <button type="button" className="pick" aria-pressed={s.key === chosen} onClick={function() { playSound('pick'); setChosen(s.key); }}>{it ? itemTitle(it) : s.none || 'No ' + s.title.toLowerCase()}</button>
             </div>
@@ -35,7 +41,7 @@ function Backpack({ state }) {
         })}
       </div>
 
-      <div id="inventory-panel" className="frame notes zone">
+      <div id="inventory-panel" className="frame notes zone" ref={notes} onScrollCapture={check}>
         <div id="inventory-item">
           <h3>{item ? itemTitle(item) : card.none || 'No ' + card.title.toLowerCase()}</h3>
           <p><Txt>{item ? (item.broken ? '' : itemStatLine(item) + '.') : GLOSSARY[card.term].text}</Txt></p>
@@ -63,7 +69,7 @@ function backpackScene(state, close) {
   return {
     key: 'bag', layout: 'bag', art: 'Assets/Backpack.png', alt: 'Your backpack',
     children: <Backpack state={state} />,
-    strip: <Choice id="btn-inventory-close" label="Close the backpack" onPick={close}>Click a card to read about it. Everything here is worn, nothing is carried twice.</Choice>,
+    strip: <Choice id="btn-inventory-close" label="Close the backpack" onPick={close}>{clickWord(true) + ' a card to read about it. Everything here is worn, nothing is carried twice.'}</Choice>,
     lever: { id: 'lever-close', label: 'Close', what: 'Back to your camp.', pull: close },
   };
 }

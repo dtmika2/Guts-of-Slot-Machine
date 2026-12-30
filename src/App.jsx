@@ -14,6 +14,7 @@ function App() {
   var _wait = React.useState(null);       // a moment of suspense, see below
   var bagOpen = _bag[0], met = _met[0], step = _step[0], wait = _wait[0];
 
+  useScreenFit(); // some scenes are put together differently on a phone
   useMusic(phase, state.depth);
   var map = useMiniMap(state, step);
   var reel = useLootReel(state);
@@ -127,6 +128,7 @@ function Game() {
     <React.Fragment>
       {_begun[0] && <div style={{ display: _intro[0] ? 'none' : 'contents' }}><RunGuard><App /></RunGuard></div>}
       {_intro[0] && <Intro onDone={done} />}
+      <TurnScreen />
     </React.Fragment>
   );
 }

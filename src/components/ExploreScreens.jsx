@@ -15,7 +15,7 @@ function corridorScene(state, step, walk, stepDone) {
     cap: <Txt>{state.exploreScenes[at].text}</Txt>,
     effect: step === 'glitch' ? { kind: 'glitch', from: here, onDone: stepDone, sound: 'glitch' } : null,
     strip: <Choice id="btn-keep-exploring" label="Keep walking" onPick={walk}>There may be a chest around the corner. Or something with teeth.</Choice>,
-    lever: { id: 'lever-walk', label: 'Keep walking', what: 'Or just click the picture.', pull: walk },
+    lever: { id: 'lever-walk', label: 'Keep walking', what: 'Or just ' + clickWord() + ' the picture.', pull: walk },
   };
 }
 

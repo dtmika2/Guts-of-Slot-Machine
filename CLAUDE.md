@@ -110,7 +110,7 @@ action_select → (Rest) → ambush check → [combat] → action_select
 
 ### UI Structure
 
-- Style "Crypt Tarot" (`docs/ui-styles/7-crypt-tarot.html`), all CSS in `src/style.css`. Fixed 1280 x 720 stage, scaled to the window.
+- Style "Crypt Tarot" (`docs/ui-styles/7-crypt-tarot.html`), the CSS for computers and tablets is `src/style.css`: a fixed 1280 x 720 stage, scaled to the window. Phones get their own layout, see below.
 - One permanent `Stage` (picture, HP and mana orbs, depth, coins, lever). Each phase only returns a scene object (`campScene`, `fightScene`, ...), so the picture can move between the wide layout and the card. Don't mount a separate screen per phase; that would break the transition. The scene fields are listed at the top of `Stage.jsx`.
 - The camp is alone in `CampScreen.jsx`. Explore / Rest / Open the door sit at the bottom of the lever column and only select; the action's name is repeated right under the lever, and pulling the lever does the selected one (Explore by default, and again after leaving the camp). Spells work on click, the backpack is a button in the picture's bottom left corner.
 - Every decision between equal options goes through `makeChoice` (`Stage.jsx`): camp, chest, found items, fountain, witnesses, and a doorman's offer. The player picks an option (on its card or below the lever; both only set the lever), and pulling the lever does it. In a fight the pick stays from round to round (except an offer with `once`, the Thing's, which goes back to Attack), and clicking the doorman's card again goes back to Attack. The lever starts on something the player can't regret: Take it and go, Decline, Keep the pact, Attack, and for a find that is worse than what is worn, Leave (any other find starts on taking it, the fountain on Drink).
@@ -132,6 +132,18 @@ action_select → (Rest) → ambush check → [combat] → action_select
 - `.frame` cuts its corners out with `clip-path`, so anything that sticks out of a frame disappears. The lever column switches it off because of its windows.
 - Animations in the game itself stay subtle and oldschool. The intro is the only place that may be intense, but keep its flashes below .35 and at least half a second apart.
 - Text at 17px or more; only the fight log and the doorman's card are 16px, on purpose. In a fight and on the item card the right column has to end above the mana orb (y 580; longest item case: a cursed dark magic find while wearing another cursed dark magic item). In a fight, check a longer card together with status effects on both sides, because each adds up to two lines. Damage shown on screen comes from `getAttackDamage` / `getEnemyDamage` in `combat.js`, the same functions the fight uses.
+
+### Phones
+
+- `src/phone.js` decides (`screenFit`): a touch screen or a low window on which the normal stage would shrink below 70% is a phone, and `<html>` gets the class `phone` (plus `narrow` below 740 units). The phone stage is 360 units high and 620 to 1040 wide, so it fills the screen from 16:9 up. `src/phone.css` holds the whole layout and only rules under these classes, so nothing in it can change the computer version.
+- **Every UI change needs a look at both layouts.** Good sizes: 667 x 331 (small iPhone with the browser's bars, the hardest), 844 x 340, 960 x 355 and 640 x 360, with touch switched on. On a phone: text at least 13 px, buttons at least 40 px high, nothing important under the notch (the body has the safe area as padding).
+- Components are shared. Wrappers that only the phone needs (`.foot`, `.mid`, `.page-body`) are `display: contents` on a computer. Use `screenFit.phone` in a component only where the content itself differs, and `.only-phone` / `.not-phone` for small bits. A box that scrolls calls `markMore`, which fades its last line while there is more.
+- In a fight, one box in the middle (`PhoneSpace`) shows the offer before the first round and while the offer is picked, otherwise the log. A tap on the log opens it large.
+- The lever: a swipe down anywhere in its column pulls it, a tap never does.
+- Held upright, the game shows "Turn your phone" and keeps the run. While that shows or the page is in the background, `isAway()` is true and the intro, music and sounds wait. Anything new that runs by itself has to respect it.
+- iPhones ignore `audio.volume`, so there the music's volume goes through Web Audio (`_mix` in `Music.jsx`). They also have no full screen for pages; there the way is the home screen (`manifest.webmanifest`, icons in `src/icon/`, drawn by `coin.js`). Other phones go full screen and lock sideways with the first touch, unless the player switched it off.
+- Phones load their own pictures: `tools/build.js` also makes `dist/phone/` (same size in pixels, WebP quality 60, about 21 MB instead of 146). `pic(file)` in `loading.js` picks the right one, so **every picture shown by a component must go through `pic()`**, or phones load the large one. Music loads only when it is played.
+- Test with real touches (`Input.dispatchTouchEvent` in Chrome) and once in WebKit (Playwright), which is close to Safari but is not an iPhone.
 
 ### Balance Constraint: Boss Survivability
 

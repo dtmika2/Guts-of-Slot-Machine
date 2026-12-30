@@ -33,7 +33,7 @@ function CampSpells({ state, act }) {
         return (
           <Choice card key={s.action} id={'btn-' + s.action.toLowerCase().replace(/_/g, '-')} icon={s.icon} label={s.label} lit={ready}
             disabled={ready || cost > state.player.mana} onPick={function() { act(s.action); }}>
-            <Txt>{ready ? 'Ready. {concentration|Lost if you rest or find a chest}.' : cost + ' mana: ' + s.about(state) + '.'}</Txt>
+            <Txt>{ready ? (screenFit.phone ? 'Ready. {concentration|Lost} if you rest or find a chest.' : 'Ready. {concentration|Lost if you rest or find a chest}.') : cost + ' mana: ' + s.about(state) + '.'}</Txt>
           </Choice>
         );
       })}
