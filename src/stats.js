@@ -22,13 +22,31 @@ var BEST_RUNS = 8;
 
 function _noStats() { return STATS.reduce(function(all, s) { all[s[0]] = 0; return all; }, {}); }
 var runStats = _noStats(), records = { all: _noStats(), best: [], met: [], ferals: [], killed: [], done: [] }, seenIn = { met: [], ferals: [] };
-try {
-  var _kept = JSON.parse(localStorage.getItem('records') || '{}');
-  Object.assign(records.all, _kept.all);
-  ['best', 'met', 'ferals', 'killed', 'done'].forEach(function(k) { records[k] = _kept[k] || []; });
-} catch (e) { /* starts from zero */ }
+
+// Takes over what was kept, from this browser or from a file. Anything that does not belong there is left out.
+function _readRecords(kept) {
+  STATS.forEach(function(s) { records.all[s[0]] = Math.max(0, Math.round(Number((kept.all || {})[s[0]])) || 0); });
+  ['met', 'ferals', 'killed', 'done'].forEach(function(k) { records[k] = [].concat(kept[k] || []).filter(function(id) { return typeof id === 'string'; }); });
+  records.best = [].concat(kept.best || []).filter(function(r) { return r && isFinite(r.coins) && isFinite(r.depth); }).slice(0, BEST_RUNS).map(function(r) {
+    return Object.assign({ coins: +r.coins, depth: +r.depth, killer: String(r.killer), when: String(r.when) }, r.last && { last: true });
+  });
+}
+try { _readRecords(JSON.parse(localStorage.getItem('records') || '{}')); } catch (e) { /* starts from zero */ }
 function _saveRecords() {
   try { localStorage.setItem('records', JSON.stringify(records)); } catch (e) { /* only this visit counts */ }
+}
+
+// The same as a file, to take it to another browser (menu). The current run is not in it, or a file could undo a death.
+function recordsFile() { return JSON.stringify({ game: 'Guts of Slot Machine', records: records }); }
+// Returns false if this is not such a file
+function readRecordsFile(text) {
+  try {
+    var file = JSON.parse(text);
+    if (file.game !== 'Guts of Slot Machine' || !file.records) return false;
+    _readRecords(file.records);
+  } catch (e) { return false; }
+  _saveRecords();
+  return true;
 }
 
 function countStat(name, n) {

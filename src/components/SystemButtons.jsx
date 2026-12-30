@@ -117,10 +117,43 @@ function InfoPage() {
   );
 }
 
+// Stats, highscore and achievements as a file
+function BackupPage() {
+  var _said = React.useState(''), file = React.useRef(null);
+  function save() {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([recordsFile()], { type: 'application/json' }));
+    a.download = 'guts-of-slot-machine.json';
+    a.click();
+    setTimeout(function() { URL.revokeObjectURL(a.href); }, 1000);
+    _said[1]('Saved. Look among your downloads.');
+  }
+  function load(e) {
+    var chosen = e.target.files[0];
+    e.target.value = '';
+    if (chosen) chosen.text().then(function(text) {
+      _said[1](readRecordsFile(text) ? 'Loaded. This browser remembers it from now on.' : 'This is not a file from this game. Nothing has changed.');
+    });
+  }
+  return (
+    <div className="info">
+      <p>Everything is remembered in this browser only. Save your stats, highscore and achievements as a file to keep them safe, or to take them to another browser. The run you are playing is not in it.</p>
+      <p className="files">
+        <button type="button" id="btn-save-file" onClick={save}>Save to a file</button>
+        <button type="button" id="btn-load-file" onClick={function() { file.current.click(); }}>Load from a file</button>
+        <input type="file" id="records-file" accept=".json,application/json" hidden ref={file} onChange={load} />
+      </p>
+      <p>Loading replaces the stats, highscore and achievements in this browser. Your run stays as it is.</p>
+      <p role="status"><strong>{_said[0]}</strong></p>
+    </div>
+  );
+}
+
 var MENU_PAGES = {
   stats: { button: 'Show stats', title: 'Stats', Page: StatsPage, wide: true },
   highscore: { button: 'Show highscore', title: 'Highscore', Page: HighscorePage },
   achievements: { button: 'Show achievements', title: 'Achievements', Page: AchievementsPage },
+  backup: { button: 'Keep a copy', title: 'Keep a copy', Page: BackupPage },
   info: { button: 'Basic info', title: 'Basic info', Page: InfoPage },
 };
 
@@ -159,6 +192,7 @@ function SystemButtons({ menu }) {
           <button type="button" id="btn-highscore" onClick={function() { show('highscore'); }}>{MENU_PAGES.highscore.button}</button>
           <button type="button" id="btn-achievements" onClick={function() { show('achievements'); }}>{MENU_PAGES.achievements.button}</button>
           <button type="button" id="btn-replay-intro" onClick={function() { _open[1](null); window.dispatchEvent(new Event('replayintro')); }}>Replay intro</button>
+          <button type="button" id="btn-backup" onClick={function() { show('backup'); }}>{MENU_PAGES.backup.button}</button>
           <button type="button" id="btn-info" onClick={function() { show('info'); }}>{MENU_PAGES.info.button}</button>
         </div>
       )}

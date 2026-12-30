@@ -120,6 +120,8 @@ Every action gets a sound.
 - [x] More stats: spells that helped or were wasted, meters walked, different feral threats met
 - [x] Every doorman's twist is explained before the fight, with what speaks for and against it; looking at the Thing has its price again, as in the design document
 - [x] The doormen's cards explain their mechanic like a person would. New rules for the Bureaucrat (his mood shifts, and you can attack between papers), the Imp (3 flips for you, 2 for him, in any order), the Toll Collector (hidden price, except for the last payment, and his hits no longer take mana) and the Repossessor (you, or two of your items at once)
+- [x] A refresh goes on with the current run, and stats, highscore and achievements can be saved as a file (Menu, Keep a copy)
+- [x] The game can go online: smaller pictures without any loss, the intro loads on the coin screen, everything else during the intro
 - [x] The coins of a chest lie next to the item and fly to the counter
 - [x] The Goat's masochism also works at the first depths (it was rounded away)
 - [x] Zoom out on the mini-map to see everything you have revealed

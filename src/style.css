@@ -291,6 +291,9 @@ h3 { font: 600 25px/1.15 Grenze, Georgia, serif; }
 .ranks tr.last > * { background: #2c2415; }
 .ranks tr > :first-child { padding-left: 8px; }
 .ranks tr > :last-child { padding-right: 8px; white-space: nowrap; }
+#menu-page .files { display: flex; gap: 14px; margin: 18px 0; }
+.files button { padding: 7px 18px; font: 600 21px/1.2 Grenze, Georgia, serif; color: var(--gold); border: 1px solid var(--gold-lo); }
+.files button:hover { color: #fff; border-color: var(--gold); }
 #btn-close-page { position: absolute; right: 46px; top: 32px; font: 600 22px/1.4 Grenze, Georgia, serif; color: var(--gold); }
 #btn-close-page:hover { color: #fff; }
 #intro .popup { right: auto; left: 0; top: auto; bottom: 46px; }
@@ -383,6 +386,8 @@ h3 { font: 600 25px/1.15 Grenze, Georgia, serif; }
 #intro-text.on { opacity: 1; }
 #intro-text span { white-space: pre-wrap; animation: intro-text .4s ease-out both; }
 @keyframes intro-text { from { opacity: 0; } }
+#intro-loading { position: absolute; left: 0; right: 0; top: 330px; text-align: center; font-size: 30px; color: var(--white); animation: intro-text .8s .4s both; }
+#intro-loading b { display: block; font-weight: 600; font-size: 34px; }
 #btn-start-intro { position: absolute; left: 320px; top: 46px; width: 640px; text-align: center; font: 600 34px/1.2 Grenze, Georgia, serif; color: var(--gold); user-select: none; animation: intro-text .8s; transition: opacity .5s; }
 #btn-start-intro canvas { display: block; width: 640px; height: 500px; margin-bottom: 14px; image-rendering: pixelated; }
 #btn-start-intro:focus-visible { outline: none; color: #fff; }

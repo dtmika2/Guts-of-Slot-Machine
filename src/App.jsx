@@ -105,6 +105,14 @@ function App() {
   return <Stage scene={scene} state={state} map={map} />;
 }
 
+// If a saved run cannot be shown (from an older version, for example), it is dropped and a new one starts.
+class RunGuard extends React.Component {
+  constructor(props) { super(props); this.state = { broken: 0 }; }
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { dropRun(); this.setState(function(s) { return { failed: false, broken: s.broken + 1 }; }); }
+  render() { return this.state.failed || this.state.broken > 1 ? null : <React.Fragment key={this.state.broken}>{this.props.children}</React.Fragment>; }
+}
+
 // The intro comes before the very first game. The menu can play it again, and the game waits behind it meanwhile.
 function Game() {
   var _intro = React.useState(introWanted), _begun = React.useState(!_intro[0]);
@@ -113,10 +121,11 @@ function Game() {
     window.addEventListener('replayintro', replay);
     return function() { window.removeEventListener('replayintro', replay); };
   }, []);
+  React.useEffect(function() { if (!_intro[0]) loadEverything(); }, [_intro[0]]); // the intro starts this itself, once it has loaded
   function done() { holdMusic(false); _intro[1](false); _begun[1](true); }
   return (
     <React.Fragment>
-      {_begun[0] && <div style={{ display: _intro[0] ? 'none' : 'contents' }}><App /></div>}
+      {_begun[0] && <div style={{ display: _intro[0] ? 'none' : 'contents' }}><RunGuard><App /></RunGuard></div>}
       {_intro[0] && <Intro onDone={done} />}
     </React.Fragment>
   );

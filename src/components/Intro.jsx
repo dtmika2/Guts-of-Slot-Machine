@@ -1,4 +1,4 @@
-// Depends on: React (global UMD), Stage.jsx (useStageFit), SystemButtons.jsx, sound.js, coin.js, PictureEffects.jsx (CALM, preload)
+// Depends on: React (global UMD), Stage.jsx (useStageFit), SystemButtons.jsx, sound.js, coin.js, loading.js, PictureEffects.jsx (CALM, preload)
 // The slide show before the very first game. Story and storyboard: docs/intro.md
 // It plays once per browser. Add ?intro to the address to see it again.
 
@@ -50,7 +50,6 @@ var INTRO_SHOTS = [
 if (CALM) INTRO_SHOTS.forEach(function(shot) { // so every picture has to wait for its own lines
   shot.ms = (shot.lines || []).reduce(function(ms, l) { return Math.max(ms, l[0] + (l[3] - l[2]) * 1000 + 200); }, Math.max(1500, shot.ms));
 });
-var INTRO_READY = Math.min(8, INTRO_SHOTS.length); // starts when this many pictures are loaded, the rest follows meanwhile
 
 function introArt(shot) { return 'Assets/Intro/' + shot.art + '.png'; }
 
@@ -105,17 +104,23 @@ function Intro({ onDone }) {
 
   React.useEffect(function() {
     var alive = true;
-    INTRO_SHOTS.forEach(function(shot, i) {
+    whenStoreReady(function() {
+      loadIntroSounds(function() { if (alive) _heard[1](true); });
+      INTRO_SHOTS.forEach(load);
+    });
+    function load(shot, i) {
       function done() { if (alive) _loaded[1](function(old) { return Object.assign({}, old, { [i]: true }); }); }
       if (!shot.art) return done();
       var img = new Image();
       img.src = introArt(shot);
       img.decode().then(done, done); // a missing picture must not stop the show
-    });
-    preload(['Assets/Camp.png']);
-    loadIntroSounds(function() { if (alive) _heard[1](true); });
+    }
     return function() { alive = false; if (sound.current) sound.current.ctx.close(); };
   }, []);
+
+  // The coin comes when the whole intro is loaded. From then on the rest of the game loads, hidden behind the intro.
+  var allIn = _heard[0] && ready === INTRO_SHOTS.length, share = (Object.keys(loaded).length + (_heard[0] ? 2 : 0)) / (INTRO_SHOTS.length + 2);
+  React.useEffect(function() { if (allIn) { preload(['Assets/Camp.png']); loadEverything(); } }, [allIn]);
 
   // Once the coin is in, the buttons and the mouse pointer leave after a second without input
   var _paid = React.useState(false), _idle = React.useState(false), paid = _paid[0];
@@ -215,7 +220,8 @@ function Intro({ onDone }) {
       <p id="intro-text" className={lines.length ? 'on' : ''} aria-live="polite">
         {lines.map(function(l) { return <span key={said.art + l[0]} style={{ animationDelay: l[0] + 'ms' }}>{l[1] + ' '}</span>; })}
       </p>
-      {at < 1 && _heard[0] && ready >= INTRO_READY && <IntroCoin gone={go} onInsert={insert} onDone={start} onPointerUp={wake} />}
+      {!allIn && <p id="intro-loading">The machine is warming up<b>{_pct(share)}</b></p>}
+      {at < 1 && allIn && <IntroCoin gone={go} onInsert={insert} onDone={start} onPointerUp={wake} />}
       <SystemButtons />
       <button type="button" id="btn-skip-intro" onClick={skip}>Skip</button>
     </div>

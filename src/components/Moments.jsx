@@ -1,4 +1,4 @@
-// Depends on: React (global UMD), state.js (initialState, gameReducer), combat.js (enemyDebuffStrength), sound.js, stats.js, achievements.js, Achievements.jsx (showAward), lever.js (LEVER_GOLD), PictureEffects.jsx (CALM), Stage.jsx (ItemFrame)
+// Depends on: React (global UMD), state.js (initialState, gameReducer), combat.js (enemyDebuffStrength), sound.js, stats.js, achievements.js, save.js, Achievements.jsx (showAward), lever.js (LEVER_GOLD), PictureEffects.jsx (CALM), Stage.jsx (ItemFrame)
 // What you see and hear when something happens.
 //
 //   useGame     runs the reducer and shows a fight round in two beats: your hit, then the answer
@@ -160,7 +160,7 @@ function playCues(cues) {
 
 // Returns [state to show, act]. act(type, extra) is the only way to change the game.
 function useGame() {
-  var _shown = React.useState(initialState), real = React.useRef(initialState);
+  var _shown = React.useState(loadRun), real = React.useRef(_shown[0]);
   var waiting = React.useRef([]), timer = React.useRef(null);
 
   function next() {
@@ -181,6 +181,7 @@ function useGame() {
     countStep(prev, action, state);
     waiting.current = framesOf(prev, action, state);
     waiting.current[waiting.current.length - 1].won = checkAchievements(prev, action, state); // not before the player sees why
+    saveRun(state);
     next();
   }
   return [_shown[0], act];

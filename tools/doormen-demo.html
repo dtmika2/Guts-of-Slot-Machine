@@ -52,7 +52,7 @@
     function setUp(want) {
       var keep = Storage.prototype.setItem, read = Storage.prototype.getItem;
       Storage.prototype.setItem = function(k, v) { if (k === 'sound') keep.call(this, k, v); };
-      Storage.prototype.getItem = function(k) { return k === 'intro-seen' ? '1' : read.call(this, k); };
+      Storage.prototype.getItem = function(k) { return k === 'intro-seen' ? '1' : k === 'run' ? null : read.call(this, k); };
       checkAchievements = function() { return []; };
 
       // Every door leads to the chosen one, also the next doors after a win
