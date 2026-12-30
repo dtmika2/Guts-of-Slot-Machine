@@ -108,7 +108,7 @@ function lootScene(state, act, reel, picks, suspense, wait) {
     var left = state.chestCoins, had = state.lastCoinsEarned;
     return {
       key: 'trap', layout: 'loot', cls: 'dim', art: itemArt(state.lootItem), tone: itemTone(state.lootItem), name: 'Dust',
-      log: <LogView entries={[{ type: 'system', text: 'The trap springs. Greed claimed it.' }]} />,
+      log: <LogView entries={[{ type: 'compartment', text: 'The trap springs. Greed claimed it.' }]} />,
       under: <strong>{'This is all that is left of your ' + itemTitle(state.lootItem)}</strong>,
       right: <p><Txt>{'The compartment was empty. It usually is. The trap also destroyed ' + (left ? had - left + ' of the ' + had : 'all ' + had) + ' coins.'}</Txt></p>,
       lever: { id: 'btn-claim-loot', label: 'Move on', what: left ? 'You keep the ' + left + (left === 1 ? ' coin that is' : ' coins that are') + ' left.' : 'You leave with nothing.', pull: goOn },
@@ -127,7 +127,7 @@ function lootScene(state, act, reel, picks, suspense, wait) {
   var decide = bonus.slot === first.slot || items.some(function(i) { return i.cursed || player.equipment[i.slot]; });
   return {
     key: 'bonus' + (reel ? '' : bonus.name), layout: 'loot', art: reel || itemArt(bonus), alt: 'A second item', tone: reel ? 'gold' : findTone(bonus, player), name: reel ? '' : itemTitle(bonus),
-    log: <LogView entries={[{ type: 'system', text: 'The compartment springs open. Something glints in the dark.' }]} />,
+    log: <LogView entries={[{ type: 'compartment', text: 'The compartment springs open. Something glints in the dark.' }]} />,
     under: !reel && <React.Fragment><strong><Txt>{itemStatLine(bonus) + itemCompareLine(bonus, player.equipment[bonus.slot], player.shield)}</Txt></strong><Txt>{itemDetails(bonus, undefined, true)}</Txt></React.Fragment>,
     right: (
       <React.Fragment>

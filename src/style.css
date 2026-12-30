@@ -222,7 +222,14 @@ h3 { font: 600 25px/1.15 Grenze, Georgia, serif; }
 .log { position: absolute; left: 34px; top: 38px; width: 254px; max-height: 520px; overflow-y: auto; font-size: 16px; line-height: 1.32; scrollbar-width: thin; scrollbar-color: var(--gold-lo) transparent; }
 .log h4 { font: 600 17px/1.2 Grenze, Georgia, serif; margin-bottom: 5px; }
 .log p + p { margin-top: 7px; }
-.log section + section { margin-top: 12px; padding-top: 11px; border-top: 1px solid #3a3222; color: var(--dim); }
+/* One shade of gold per kind of line (LOG_TONES in Stage.jsx) */
+.log .dealt { color: #f7e6b5; }
+.log .taken { color: #dc9f6c; }
+.log .missed { color: #bcb096; }
+.log .outcome { color: #f0ca58; }
+.log .lore { color: #ab9973; }
+.log section + section { margin-top: 12px; padding-top: 11px; border-top: 1px solid #3a3222; }
+.log section + section > * { opacity: .78; }
 .log section + section .t { color: inherit; }
 .right { position: absolute; left: 824px; top: 36px; width: 236px; display: flex; flex-direction: column; gap: 14px; }
 .right p { line-height: 1.28; }

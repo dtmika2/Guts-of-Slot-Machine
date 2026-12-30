@@ -265,6 +265,19 @@ function Moons({ n, of, bad }) {
   return <span className={'moons' + (bad ? ' bad' : '')} role="img" aria-label={n + ' of ' + of}>{dots}</span>;
 }
 
+// What a line in the log means for the player. Each has its own shade of gold (.log .dealt and so on in style.css).
+// Everything else is lore.
+var LOG_TONES = {
+  dealt: ['player_hit', 'player_spell_hit', 'double_attack', 'masochism_active', 'invisibility_strike', 'poison_tick_enemy', 'dark_magic_skip_enemy'],
+  taken: ['enemy_hit', 'poison_tick_player', 'dark_magic_skip_player', 'fear_active', 'gear_worn', 'item_broken', 'shield_broken', 'rest_ambush', 'death'],
+  missed: ['player_dodge', 'enemy_dodge', 'shield_absorb_player', 'shield_absorb_enemy'],
+  // What came of a choice, a gamble or the whole fight
+  outcome: ['metalhead_play_success', 'metalhead_play_fail', 'metalhead_refuse', 'demon_sign', 'demon_mood_up', 'demon_mood_down', 'demon_escape', 'demon_fight_anyway',
+    'imp_flip_win', 'imp_flip_loss', 'imp_surrender', 'imp_heal', 'moose_limb_dodge', 'moose_limb_hit', 'moose_collapse', 'thing_look', 'thing_reveal',
+    'toll_paid', 'toll_short', 'toll_last', 'toll_pass', 'repo_hand_over', 'combat_end', 'boss_defeated', 'depth_hp_gain', 'loot_scent', 'loot_closer', 'rest', 'compartment'],
+};
+function logTone(type) { return Object.keys(LOG_TONES).filter(function(tone) { return LOG_TONES[tone].indexOf(type) !== -1; })[0] || 'lore'; }
+
 // The log, newest round on top. Inside a round it reads from top to bottom.
 function LogView({ entries }) {
   var ref = React.useRef(null);
@@ -288,7 +301,7 @@ function LogView({ entries }) {
         return (
           <section key={rounds.length - i}>
             {r.title && <h4>{r.title}</h4>}
-            {r.lines.map(function(e, j) { return <p key={j}><Txt>{e.text}</Txt></p>; })}
+            {r.lines.map(function(e, j) { return <p key={j} className={logTone(e.type)}><Txt>{e.text}</Txt></p>; })}
           </section>
         );
       })}
