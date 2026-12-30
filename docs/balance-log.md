@@ -67,6 +67,26 @@ Tuned with `tools/simulate.js`. Results are in `balancing_guide.md`.
 | Tier E (cursed only) | none | +16 damage, 36% double attack, 28 shield, 1 mana per 3 dmg, 42% dodge, +24% loot; poison 7, dark magic 36%, masochism +90%, fear -80% |
 | Peaceful door exit | no max HP, no coins | same rewards as a kill |
 
+### 2026-12-30 — Looking at the Thing costs something again
+
+**Before:** it did not attack while watched; ramp +15% of its damage per round
+**After:** it attacks while watched, as in the design document; ramp +60% per round
+**Reason:** free looks made looking three times at the start always right
+**Effect:** striking is better in a short fight, looking in a long one
+
+### 2026-12-30 — Doorman mechanics
+
+| What | Before | After |
+|---|---|---|
+| Demon, chance to pass | fixed 80% | 80%, moved by 10% up or down after each of the first two papers |
+| Demon, attacking | ended the papers for good | the papers stay available until his decision |
+| Imp, 3 flips | in a row, a normal attack resets | in any order, nothing resets |
+| Toll price | shown before paying | only the range is shown, except for the last payment |
+| Toll Collector's hits | also take 2 mana | take no mana: a fight cost about as much mana as paying, so paying was always right |
+| Repossessor | every hit that costs HP also wears an item by 3 | half of his attacks cost HP, the other half wear an item by 3 |
+
+**Effect:** overall about the same. The Repossessor costs much less HP in a fight.
+
 ---
 
 ## Known Design Tensions to Watch

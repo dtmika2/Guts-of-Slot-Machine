@@ -92,6 +92,9 @@ h3 { font: 600 25px/1.15 Grenze, Georgia, serif; }
 #fx { position: absolute; z-index: 8; left: 0; top: 0; width: 1280px; height: 720px; pointer-events: none; image-rendering: pixelated; }
 .found-coins { left: 834px; top: 306px; width: 208px; height: 124px; display: grid; place-items: center; }
 .found-coins canvas { width: 176px; height: 96px; image-rendering: pixelated; }
+.heap { left: 56px; top: 434px; transition: opacity .35s; }
+.heap.empty { opacity: 0; }
+.loot .log { max-height: 370px; }
 .waiting .view { cursor: pointer; }
 .trembling .view img { animation: tremble .16s steps(1) infinite; }
 @keyframes tremble { 25% { transform: translate(2px, -1px); } 50% { transform: translate(-1px, 1px); } 75% { transform: translate(-2px); } }
@@ -162,7 +165,11 @@ h3 { font: 600 25px/1.15 Grenze, Georgia, serif; }
 .card-choice:hover { border-color: var(--gold); }
 .card-choice.off { border-color: #3a3222; }
 .card-choice button.pick { font-size: 24px; }
-.fight .card-choice .about { font-size: 18px; line-height: 1.22; }
+.fight .card-choice .about { font-size: 16px; line-height: 1.25; }
+.fight .card-choice .about p + p { margin-top: 6px; }
+.dots { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.dots .moons { margin-left: 6px; }
+.fight .card-choice.has-coin { gap: 6px 12px; padding: 10px 14px; }
 .about p + p { margin-top: 5px; }
 .coin { width: 50px; height: 50px; border-radius: 50%; border: 1px solid var(--gold); box-shadow: inset 0 0 0 4px var(--k), inset 0 0 0 5px var(--gold-lo); display: grid; place-items: center; }
 .coin svg { width: 26px; height: 26px; fill: var(--gold); }

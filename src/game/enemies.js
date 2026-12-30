@@ -7,9 +7,8 @@ const ENEMIES = [
   { id: 'imp',       name: 'Imp Casino Owner',          baseHp: 21, baseDamage: 4, dodgeChance: 0.2, debuffOnHit: null,        emoji: '🎲', image: 'Assets/Boss enemies/Imp casino owner.png' },
   { id: 'moose',     name: 'The Wailing Moose',         baseHp: 30, baseDamage: 3, dodgeChance: 0,   debuffOnHit: 'poison',    emoji: '🦌', image: 'Assets/Boss enemies/Moose.png' },
   { id: 'thing',     name: 'The Thing Behind The Wall', baseHp: 16, baseDamage: 3, dodgeChance: 0,   debuffOnHit: 'fear',      emoji: '👁', image: 'Assets/Boss enemies/The thing behind the wall.png' },
-  // Takes mana with every hit that gets through (manaDrain)
-  { id: 'toll',      name: 'The Toll Collector',        baseHp: 20, baseDamage: 5, dodgeChance: 0,   debuffOnHit: null, manaDrain: true, emoji: '💰', image: 'Assets/Boss enemies/Toll Collector.png' },
-  // Wears down one random item with every hit that gets through (gearWear)
+  { id: 'toll',      name: 'The Toll Collector',        baseHp: 20, baseDamage: 5, dodgeChance: 0,   debuffOnHit: null, emoji: '💰', image: 'Assets/Boss enemies/Toll Collector.png' },
+  // Half of his attacks wear down one random item instead of hurting the player (gearWear)
   { id: 'repossessor', name: 'The Repossessor',         baseHp: 22, baseDamage: 5, dodgeChance: 0,   debuffOnHit: null, gearWear: true, emoji: '📋', image: 'Assets/Boss enemies/Repossessor.png' },
 ];
 
@@ -114,7 +113,6 @@ function scaleEnemy(base, depth, isBoss) {
     dodgeChance: base.dodgeChance,
     debuffOnHit: base.debuffOnHit,
     masochismStrength: base.masochist ? BALANCE.goatMasochism[depthStep(depth)] : undefined,
-    manaDrain: base.manaDrain ? BALANCE.toll.manaDrain : 0,
     gearWear: base.gearWear ? BALANCE.repo.gearWear : 0,
     ramp: base.id === 'thing' ? Math.max(1, Math.round(dmg * BALANCE.thing.rampPct)) : 0,
     isBossVariant: !!isBoss,

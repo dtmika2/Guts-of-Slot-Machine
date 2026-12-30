@@ -20,6 +20,7 @@ function Stage({ scene, state, map }) {
   var gone = useStageFit();
   var focus = focusOf(scene.art);
   var name = scene.name || '';
+  var count = useCount(state.coins || 0, state.chestCoins), heap = count[2];
 
   return (
     <div id="app-shell" ref={gone} className={[scene.layout, scene.cls || ''].join(' ')}>
@@ -50,6 +51,7 @@ function Stage({ scene, state, map }) {
       {scene.right && <div id="right" className="right zone" key={'right' + scene.layout}>{scene.right}</div>}
       {scene.under && <div id="under" className="under zone" key={'under' + scene.key}>{scene.under}</div>}
       {scene.children}
+      {heap && scene.layout === 'loot' && <div id="heap" className={'frame found-coins heap' + (heap.left ? '' : ' empty')}><CoinPile coins={heap.all} left={heap.left} /></div>}
 
       <Orb kind="hp" value={player.hp} max={player.maxHp} label="HP" />
       {player.shield > 0 && <button type="button" id="shield" className="shield" data-t="shield" aria-label={'Shield ' + player.shield}><ShieldArt broken={!!(player.equipment.shield && player.equipment.shield.broken)} /><b>{player.shield}</b></button>}
@@ -58,7 +60,7 @@ function Stage({ scene, state, map }) {
 
       <div className="frame side">
         <Wheels label={<Term id="depth">Depth</Term>} value={state.depth} digits={3} id="depth" />
-        <CoinCounter coins={state.coins || 0} />
+        <CoinCounter value={count[0]} gain={count[1]} />
         <SystemButtons menu />
         <Lever {...scene.lever} />
       </div>
@@ -146,9 +148,8 @@ function Wheels({ label, value, digits, id }) {
 }
 
 // Runs up like the reels of a slot machine, with the gain in place of the label
-function CoinCounter({ coins }) {
-  var count = useCount(coins);
-  return <Wheels label={count[1] ? <span id="coins-gained">{'+' + count[1]}</span> : <Term id="coins">Coins</Term>} value={count[0]} digits={4} id="coins" />;
+function CoinCounter({ value, gain }) {
+  return <Wheels label={gain ? <span id="coins-gained">{'+' + gain}</span> : <Term id="coins">Coins</Term>} value={value} digits={4} id="coins" />;
 }
 
 // What is working for or against the player right now

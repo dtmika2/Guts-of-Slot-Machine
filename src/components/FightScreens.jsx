@@ -3,87 +3,110 @@
 // The lever starts on fighting. A doorman's offer is the card on the right and a second button below the lever.
 
 // ─── What each doorman says and offers ──────────────────────────────────────
-// who, meet: his introduction. offer(state): null once he has nothing (more) to offer, otherwise
-//   head       the line above the card: what this option replaces
+// who: his introduction. rule: his twist, explained before the fight to someone who has never met him. It has to say
+//   what the offer is good for AND what speaks against it, because that is the decision. offer(state): null once he has nothing (more) to offer, otherwise
 //   key        action sent to the reducer; disabled: true if the player can't afford it
-//   icon, label, about: one line per outcome, saying what happens, when, and to whom. what: the short version for under the lever
+//   icon, label, about: the mechanic explained by a person, not a list of numbers. Numbers only where they come with a reason. what: the short version for under the lever
+//   once       true if the lever goes back to the attack after it
 //   fight      { key, label, what }: the other option, if it is something else than a plain attack
-// progress(state): a fact with dots, [term, label, count, of, bad]
+// progress(state): facts with dots, a list of [term, label, count, of, bad]
 
 var DOORMEN = {
   metalhead: {
     who: 'He died in the middle of a solo and has not stopped playing since.',
+    rule: 'Nobody gets past him without a solo or a fight. The solo can fill you with mana, or make your ears bleed. You have to fight him afterwards either way.',
     offer: function(s) {
       if (s.bossState.soloResolved) return null;
-      var good = oddsFor(s.player, BALANCE.metalhead.playSuccess);
-      return { key: 'BOSS_METALHEAD_PLAY', icon: 'note', head: 'Before the fight, one song:', label: 'Let him play', what: _pct(good) + ': all your mana back. ' + _pct(1 - good) + ': he {fear|frightens} you.',
-        about: [_pct(good) + ': you get all your mana back.', _pct(1 - good) + ': he {fear|frightens} you. You deal ' + _pct(1 - enemyDebuffStrength('fear', s.depth)) + ' less damage in this fight.', 'Then you fight him either way.'],
-        fight: { key: 'BOSS_METALHEAD_REFUSE', label: 'Shut him up', what: 'No song, no risk. The fight starts and you strike first.' } };
+      var bad = _pct(1 - oddsFor(s.player, BALANCE.metalhead.playSuccess));
+      return { key: 'BOSS_METALHEAD_PLAY', icon: 'note', label: 'Let him play', what: 'Then you fight him, with full mana or with bleeding ears.',
+        about: ['If you listen to his solo, you get all your mana back.' + (s.player.mana >= s.player.maxMana ? ' But you have all of it already.' : ''),
+          'But with a chance of ' + bad + ' your eardrums bleed instead. If that happens, you panic and get {fear|frightened}: you deal ' + _pct(1 - enemyDebuffStrength('fear', s.depth)) + ' less damage in the fight that follows.'],
+        fight: { key: 'BOSS_METALHEAD_REFUSE', label: 'Shut him up', what: 'No solo, no risk. The fight starts and you strike first.' } };
     },
   },
   demon: {
     who: 'He files every death in this crypt. Yours is already stamped.',
+    rule: 'He prefers paperwork to violence. With enough signatures he may let you walk past, but each of them gives him more power over you.',
     offer: function(s) {
-      if (s.bossState.mustFight) return null;
-      return { key: 'BOSS_DEMON_SIGN', icon: 'pen', head: 'Instead of attacking:', label: 'Sign a paper', what: 'Nobody attacks. His hits get ' + demonSignBonus(s.currentEnemy) + ' stronger.',
-        about: ['Nobody attacks this round, but his hits get ' + demonSignBonus(s.currentEnemy) + ' stronger for good.', 'After 3 papers: ' + _pct(oddsFor(s.player, BALANCE.demon.passChance)) + ' he lets you pass. Otherwise you must fight.'],
-        fight: { key: 'ATTACK', what: 'Ends the papers.' } };
+      var b = s.bossState;
+      if (b.mustFight) return null;
+      var signed = b.papersSigned || 0, chance = _pct(oddsFor(s.player, b.passChance));
+      var denied = chance === '100%' ? '' : 'If not, your request is denied and you have to fight.';
+      return { key: 'BOSS_DEMON_SIGN', icon: 'pen', label: 'Sign a paper', what: 'Nobody attacks, but his hits get ' + demonSignBonus(s.currentEnemy) + ' stronger.',
+        about: !signed ? ['Maybe some paperwork instead of a fight? Sign 3 papers. Each changes his mood and makes him hit harder.',
+            'After the third, the chance that he is satisfied and lets you walk past is ' + chance + '. ' + denied]
+          : [(b.mood > 0 ? 'He liked the last one. ' : 'He did not like the last one. ') + 'The chance that he will be satisfied is now ' + chance + '. ' + denied,
+            signed === 1 ? 'Two more papers. The next one changes his mood again.' : 'One more paper, and he decides.'],
+        fight: { key: 'ATTACK', what: 'The papers can wait.' } };
     },
-    progress: function(s) { return s.bossState.mustFight ? null : ['papers', 'Signed', s.bossState.papersSigned || 0, 3]; },
+    progress: function(s) { return s.bossState.mustFight ? [] : [['papers', 'Signed', s.bossState.papersSigned || 0, 3]]; },
   },
   imp: {
     who: 'He runs the only honest casino down here. That is what he tells everyone.',
+    rule: 'He never turns down a bet. Flip coins with him and you may win your way past. But the house likes to win too.',
     offer: function(s) {
       var win = oddsFor(s.player, BALANCE.imp.winChance);
-      return { key: 'BOSS_IMP_FLIP', icon: 'skull', head: 'Instead of a normal attack:', label: 'Flip the coin', what: _pct(win) + ': you deal {doubleDamage|double damage}. ' + _pct(1 - win) + ': he does.',
-        about: ['Win, ' + _pct(win) + ': you deal {doubleDamage|double}, he does not attack.', 'Lose, ' + _pct(1 - win) + ': you hit as usual, he deals double.', '3 wins in a row: you may pass. 3 losses: he heals fully.'],
-        fight: { key: 'ATTACK', what: s.bossState.streak ? 'Ends the streak.' : '' } };
+      return { key: 'BOSS_IMP_FLIP', icon: 'skull', label: 'Flip the coin', what: _pct(win) + ': you deal {doubleDamage|double damage}. ' + _pct(1 - win) + ': he does.',
+        about: [_pct(win) + ': you deal {doubleDamage|double}, and he does not attack. ' + _pct(1 - win) + ': you hit as usual, and he hits for ' + getEnemyDamage(s, 2) + '.',
+          'Feeling lucky? After 3 flips in your favor you may pass, no matter what. After 3 in his favor he heals completely and hits harder.',
+          'A tip? Normal attacks wear your gear down. Flips do not.'],
+        fight: { key: 'ATTACK', what: '' } };
     },
-    progress: function(s) {
-      var n = s.bossState.streak || 0;
-      return n < 0 ? ['streak', 'Losses', -n, 3, true] : ['streak', 'Wins', n, 3];
-    },
+    progress: function(s) { return [['streak', 'You', s.bossState.wins, 3], ['streak', 'He', s.bossState.losses, 3, true]]; },
   },
   moose: {
     who: 'It has been crying for longer than this crypt has had walls. Nobody asks why.',
+    rule: 'It has more HP than any other doorman, but it stands on four thin legs. Without them it is harmless.',
     offer: function(s) {
       if (s.bossState.mooseCollapsed) return null;
-      return { key: 'BOSS_MOOSE_LIMB', icon: 'bone', head: 'Instead of hitting its body:', label: 'Break a limb', what: _pct(1 - oddsAgainst(s.player, BALANCE.moose.limbDodge)) + ': its hits get weaker. Its HP stays the same.',
-        about: [_pct(1 - oddsAgainst(s.player, BALANCE.moose.limbDodge)) + ': its hits get a quarter weaker for good. Then it attacks.', 'All 4 broken: it never attacks again. Its HP stays the same.'],
+      var hit = _pct(1 - oddsAgainst(s.player, BALANCE.moose.limbDodge));
+      return { key: 'BOSS_MOOSE_LIMB', icon: 'bone', label: 'Go for a limb', what: hit + ' chance to break it. The Moose keeps its HP.',
+        about: ['Instead of a normal fight, you can chip away at its limbs. Each one it loses makes its hits a quarter weaker, and when there are none left, the Moose can neither defend itself nor attack.',
+          'You hit a limb ' + hit + ' of the time. But the Moose keeps its HP, and ' + (s.player.buffs.invisibilityActive ? 'it will hit back once it can see you.' : 'it hits back until the last one is gone.')],
         fight: { key: 'ATTACK', what: '' } };
     },
-    progress: function(s) { return ['limbs', 'Limbs', s.bossState.limbsRemaining, 4]; },
+    progress: function(s) { return [['limbs', 'Limbs', s.bossState.limbsRemaining, 4]]; },
   },
   thing: {
     who: 'Nobody who has seen all of it describes it the same way.',
+    rule: 'It feeds on shadows. As long as you cannot see it properly, it grows stronger, and you do not even know how much HP it has left.',
     offer: function(s) {
-      return { key: 'BOSS_THING_LOOK', icon: 'eye', head: 'Instead of attacking:', label: 'Look at it', what: 'Nobody attacks. Its hits drop back to ' + s.currentEnemy.damage + '.',
-        about: ['Nobody attacks this round.', 'Its hits drop back to ' + s.currentEnemy.damage + ' damage and do not grow for ' + BALANCE.thing.freezeRounds + ' rounds.'].concat(s.bossState.hpRevealed ? [] : 'After 3 looks you can see its HP.'),
+      var unseen = s.player.buffs.invisibilityActive, grow = _pct(BALANCE.thing.rampPct), calm = s.bossState.rampFrozenRounds, hidden = !s.bossState.hpRevealed;
+      return { key: 'BOSS_THING_LOOK', once: true, icon: 'eye', label: 'Observe it', what: (unseen ? 'Nobody attacks.' : 'You do not attack, but it does.') + ' Its strength goes back to +0%.',
+        about: (calm > 0 ? ['Now you can see it, so its hits do not grow. The shadows are back in ' + calm + (calm === 1 ? ' round.' : ' rounds.')]
+          : ['The Thing feeds on shadows. While concealed, its hits grow by ' + grow + ' every round.',
+            'Observe it instead of attacking: it goes back to +0% and stays visible for ' + BALANCE.thing.freezeRounds + ' rounds.' + (unseen ? '' : ' It still hits you, though.')])
+          .concat(hidden ? 'Observe it 3 times and you see its HP.' : []),
         fight: { key: 'ATTACK', what: '' } };
     },
-    progress: function(s) { return s.bossState.hpRevealed ? null : ['looks', 'Looks', s.bossState.lookCount || 0, 3]; },
+    progress: function(s) { return s.bossState.hpRevealed ? [] : [['looks', 'Observed', s.bossState.lookCount || 0, 3]]; },
   },
   toll: {
     who: 'His booth is older than the road it blocks.',
+    rule: 'He lets you pass for 3 payments in mana. He names only the price of the last one beforehand, so you can run dry halfway. And what you pay is missing for your spells.',
     offer: function(s) {
-      var cost = s.bossState.price, broke = s.player.mana < cost, range = tollRange(s.player);
-      var more = BALANCE.toll.payments - (s.bossState.paid || 0) - 1, left = s.player.mana - cost;
-      return { key: 'BOSS_TOLL_PAY', icon: 'drop', head: 'Instead of attacking:', label: 'Pay ' + cost + ' mana', disabled: broke,
-        what: more ? 'Nobody attacks. ' + left + ' mana left for ' + more + ' more.' : 'The last payment. He lets you pass.',
-        about: broke ? ['He wants ' + cost + ' mana, and you have ' + s.player.mana + '. You have to fight.']
-          : more ? ['Nobody attacks this round. He lets you pass after ' + more + ' more.', 'The next price is a surprise: ' + range[0] + ' to ' + range[1] + ' mana. If you cannot pay it, you must fight.']
-          : ['This is the last payment. He lets you pass.'],
+      var range = tollRange(s.player), last = s.bossState.lastPrice, broke = s.player.mana < tollNeeds(s), more = BALANCE.toll.payments - s.bossState.paid - 1;
+      return { key: 'BOSS_TOLL_PAY', icon: 'drop', label: 'Pay him', disabled: broke, what: 'It costs ' + (last || range[0] + ' to ' + range[1]) + ' of your ' + s.player.mana + ' mana.',
+        about: last ? ['Only one payment left, and this time he names his price: ' + last + ' mana.',
+            broke ? 'You have only ' + s.player.mana + '. Until you have enough, you have to fight.' : 'Pay it, and he lets you pass. Nobody attacks this round.']
+          : broke ? ['You have no mana left to pay him. You have to fight.']
+          : ['Nobody attacks this round. He lets you pass after ' + more + ' more.',
+            'The price is a surprise: ' + range[0] + ' to ' + range[1] + ' mana. You only find out when it is gone. He names only the last one beforehand.'].concat(
+            s.player.mana < range[1] ? 'If he wants more than you have, he keeps it all and it does not count.' : []),
         fight: { key: 'ATTACK', what: '' } };
     },
-    progress: function(s) { return ['toll', 'Paid', s.bossState.paid || 0, BALANCE.toll.payments]; },
+    progress: function(s) { return [['toll', 'Paid', s.bossState.paid, BALANCE.toll.payments]]; },
   },
   repossessor: {
     who: 'He collects what is owed. You owe, apparently.',
+    rule: 'He thinks everything belongs to him. Give him the best thing you wear and he is gone. If you do not, he will try to break it all.',
     offer: function(s) {
       var item = s.player.equipment[s.bossState.demandedSlot];
       if (!item) return null; // nothing left to take, so it is a plain fight
-      return { key: 'BOSS_REPO_HAND_OVER', icon: 'paper', head: 'Instead of fighting:', label: 'Hand it over', what: 'You lose your ' + wornTerm(item) + '. He lets you pass.',
-        about: ['He wants your ' + wornTerm(item) + '.', 'You lose it for good, the fight ends, and he lets you pass.'],
+      return { key: 'BOSS_REPO_HAND_OVER', icon: 'paper', label: 'Hand it over', what: 'You lose your ' + wornTerm(item) + '. He lets you pass.',
+        about: ['He thinks everything belongs to him. What he cannot have, he would rather see broken.',
+          'He wants your ' + wornTerm(item) + '. Give it to him, the fight ends, and he lets you pass.',
+          'If you do not, he goes not only for your health, but also for your {claim|gear}.'],
         fight: { key: 'ATTACK', what: '' } };
     },
   },
@@ -117,12 +140,11 @@ function enemyFactLines(state) {
   if (state.isBoss && b.mooseCollapsed) {
     lines.push('It cannot attack any more.');
   } else {
-    var ramp = e.id === 'thing' ? (b.rampFrozenRounds > 0 ? ', calm for ' + b.rampFrozenRounds + (b.rampFrozenRounds === 1 ? ' round' : ' rounds') : ', ' + e.ramp + ' more every round') : '';
-    lines.push('Hits for ' + getEnemyDamage(state) + ' {damage|damage}' + ramp);
+    var grown = e.id === 'thing' ? ' (+' + _pct(Math.round((e.currentDamage - e.damage) / e.ramp) * BALANCE.thing.rampPct) + ')' : '';
+    lines.push('Hits for ' + getEnemyDamage(state) + ' {damage|damage}' + grown);
     if (harm[e.debuffOnHit] && state.playerDebuffs.indexOf(e.debuffOnHit) === -1) lines.push(his + ' hits can ' + harm[e.debuffOnHit] + playerDebuffText(e.debuffOnHit, state.depth));
-    if (e.manaDrain > 0) lines.push(his + ' hits also take ' + e.manaDrain + ' mana');
-    if (e.gearWear > 0) lines.push(his + ' hits wear one of your items down by ' + e.gearWear);
-    if (e.masochismStrength) lines.push('{masochism|Masochist}: up to ' + _pct(e.masochismStrength - 1) + ' more damage as it gets hurt');
+    if (e.gearWear > 0) lines.push('Half of the time he goes for your {claim|gear}: one item loses ' + e.gearWear + ' {durability|durability}');
+    if (e.masochismStrength) lines.push('{masochism|Masochist}: the more it is hurt, the harder it hits, up to ' + getEnemyDamage(Object.assign({}, state, { currentEnemy: Object.assign({}, e, { hp: 0 }) })));
   }
   // Once it has landed, the same fact stays, as something that is happening
   state.playerDebuffs.forEach(function(d) { lines.push('You are ' + suffer[d] + playerDebuffText(d, state.depth)); });
@@ -149,7 +171,7 @@ function introScene(state, start) {
     cap: <Txt>{opening ? opening.text : ''}</Txt>,
     strip: (
       <p><Txt>{doorman
-        ? 'A doorman. ' + (he ? 'He' : 'It') + ' guards the way to depth ' + (state.depth + 1) + '. There is a way past that keeps your gear intact. Every attack wears it down. ' + first
+        ? (DOORMEN[e.id].offer(state) ? DOORMEN[e.id].rule : 'He came to take something, but you wear nothing. So he wants a fight.') + (wearsGear(state.player) ? ' Attacking a doorman {durability|wears your gear down}.' : '') + ' ' + first
         : state.isAmbush ? 'An ambush! This feral threat found you asleep and strikes first.'
         : 'A feral threat. It has no conditions. ' + first}</Txt></p>
     ),
@@ -166,7 +188,7 @@ function wearsGear(player) {
 
 function fightScene(state, act, picks) {
   var e = state.currentEnemy, door = state.isBoss && DOORMEN[e.id];
-  var offer = door && door.offer(state), dots = door && door.progress && door.progress(state);
+  var offer = door && door.offer(state), dots = (door && door.progress && door.progress(state)) || [];
   var hidden = state.player.buffs.invisibilityActive;
   // Poison bites before the attack, and masochism depends on HP
   var bite = state.playerDebuffs.indexOf('poison') === -1 ? 0 : enemyDebuffStrength('poison', state.depth);
@@ -180,8 +202,8 @@ function fightScene(state, act, picks) {
 
   function idOf(key) { return key === 'ATTACK' ? 'btn-attack' : 'btn-' + key.toLowerCase().replace(/_/g, '-'); }
   var fight = { id: idOf(attack.key), label: attack.label || (asleep ? 'Wake up' : 'Attack'), what: what, pull: function() { act(attack.key); } };
-  // The pick stays for the whole fight, so flipping the coin three times is three pulls
-  var choice = offer && makeChoice(picks, 'fight', fight.id, [fight, Object.assign({}, offer, { id: idOf(offer.key), pull: function() { act(offer.key); } })]);
+  // The pick stays from round to round, so flipping the coin three times is three pulls, except for offers with `once`
+  var choice = offer && makeChoice(picks, 'fight', fight.id, [fight, Object.assign({}, offer, { id: idOf(offer.key), pull: function() { act(offer.key); if (offer.once) picks[1](null); } })]);
 
   return {
     key: 'fight', layout: 'fight', art: e.image, tone: door ? 'gold' : '', name: e.name,
@@ -190,14 +212,11 @@ function fightScene(state, act, picks) {
       <React.Fragment>
         <EnemyFacts state={state} enemy={e}>
           {enemyFactLines(state).map(function(l, i) { return <p key={i}><Txt>{l}</Txt></p>; })}
-          {dots && <p><Term id={dots[0]}>{dots[1]}</Term> &nbsp;<Moons n={dots[2]} of={dots[3]} bad={dots[4]} /></p>}
+          {dots.length > 0 && <p className="dots">{dots.map(function(d) { return <span key={d[1]}><Term id={d[0]}>{d[1]}</Term> <Moons n={d[2]} of={d[3]} bad={d[4]} /></span>; })}</p>}
           {!door && e.description && <p style={{ color: 'var(--dim)', marginTop: 16 }}>{e.description}</p>}
         </EnemyFacts>
         {offer && (
-          <div>
-            <p style={{ marginBottom: 6 }}>{offer.head}</p>
-            {choice.card(idOf(offer.key), true)}
-          </div>
+          choice.card(idOf(offer.key), true)
         )}
       </React.Fragment>
     ),

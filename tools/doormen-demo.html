@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Choose a doorman</title>
+  <!--
+    Runs the real game (index.html) in a frame, but starts at the doorman you choose. It never needs an update of its own.
+    Serve the project folder and open tools/doormen-demo.html. Nothing here is saved to the statistics or achievements.
+  -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze:wght@400;600&display=swap" />
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    html, body { height: 100%; }
+    body { display: flex; flex-direction: column; background: #090807; color: #f3ebda; font: 18px/1.2 Grenze, Georgia, serif; }
+    form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 8px 14px; border-bottom: 1px solid #77602f; }
+    fieldset { display: contents; }
+    legend { position: absolute; left: -9999px; }
+    .who { display: flex; flex-wrap: wrap; gap: 6px; }
+    button, select, input[type=number] { font: 600 18px/1.2 Grenze, Georgia, serif; color: #d8b36c; background: #090807; border: 1px solid #77602f; padding: 4px 10px; cursor: pointer; }
+    button:hover, select:hover { border-color: #d8b36c; color: #fff; }
+    button[aria-pressed=true] { background: #d8b36c; color: #090807; }
+    input[type=number] { width: 60px; padding: 4px 6px; }
+    input[type=checkbox] { width: 17px; height: 17px; accent-color: #d8b36c; vertical-align: -3px; }
+    label { white-space: nowrap; }
+    :focus-visible { outline: 2px solid #f8e8bd; outline-offset: 2px; }
+    iframe { flex: 1; width: 100%; border: 0; }
+    #problem { padding: 40px; font-size: 22px; }
+  </style>
+</head>
+<body>
+  <form>
+    <fieldset><legend>Doorman</legend><div class="who" id="who"></div></fieldset>
+    <label>Depth <input type="number" id="depth" min="0" max="50" value="7" /></label>
+    <label>Gear <select id="gear">
+      <option value="">none</option><option value="A">all tier A</option><option value="B" selected>all tier B</option><option value="C">all tier C</option><option value="D">all tier D</option>
+    </select></label>
+    <label>HP <select id="hp"><option value="1">full</option><option value=".7">70%</option><option value=".4">40%</option></select></label>
+    <label>Mana <select id="mana"><option>10</option><option selected>6</option><option>3</option><option>0</option></select></label>
+    <label><input type="checkbox" id="smite" /> Smite</label>
+    <label><input type="checkbox" id="unseen" /> Invisibility</label>
+    <button type="button" id="again">Start again</button>
+  </form>
+  <iframe id="game" title="The game" allow="fullscreen; autoplay"></iframe>
+
+  <script>
+    var DOORMEN_HERE = [['metalhead', 'Metalhead'], ['demon', 'Bureaucrat'], ['imp', 'Imp'], ['moose', 'Moose'], ['thing', 'The Thing'], ['toll', 'Toll Collector'], ['repossessor', 'Repossessor']];
+    var chosen = 'metalhead';
+    function el(id) { return document.getElementById(id); }
+
+    // Runs inside the game, after its rules are loaded and before anything is drawn
+    function setUp(want) {
+      var keep = Storage.prototype.setItem, read = Storage.prototype.getItem;
+      Storage.prototype.setItem = function(k, v) { if (k === 'sound') keep.call(this, k, v); };
+      Storage.prototype.getItem = function(k) { return k === 'intro-seen' ? '1' : read.call(this, k); };
+      checkAchievements = function() { return []; };
+
+      // Every door leads to the chosen one, also the next doors after a win
+      spawnEnemy = (function(spawn) {
+        return function(depth, isBoss) {
+          if (!isBoss) return spawn.apply(null, arguments);
+          var base = ENEMIES.filter(function(e) { return e.id === want.who; })[0];
+          return Object.assign(scaleEnemy(base, depth, true), { image: base.image });
+        };
+      })(spawnEnemy);
+
+      var p = Object.assign({}, initialState.player, { equipment: Object.assign({}, initialState.player.equipment), buffs: { spellActive: want.smite, invisibilityActive: want.unseen } });
+      for (var d = 1; d <= want.depth; d++) p.maxHp += Math.max(1, 5 - Math.floor(d / 5));
+      p.hp = Math.round(p.maxHp * want.hp);
+      p.mana = want.mana;
+      if (want.gear) Object.keys(p.equipment).forEach(function(slot) {
+        p.equipment[slot] = forgeItem(_findItem(slot, want.gear, slot === 'weaponBuff' ? 'poison' : undefined), false);
+        if (slot === 'shield') p.shield = p.equipment.shield.shieldPoints;
+      });
+      // Dying and starting over leads back here, because the game starts over with initialState
+      Object.assign(initialState, { player: p, depth: want.depth });
+      var door = gameReducer(initialState, { type: 'OPEN_DOOR' });
+      Object.assign(initialState, gameReducer(door, { type: 'ENTER_DOOR' }));
+    }
+
+    function start() {
+      var want = {
+        who: chosen, depth: Math.max(0, Math.min(50, Math.round(+el('depth').value) || 0)), gear: el('gear').value, hp: +el('hp').value, mana: +el('mana').value,
+        smite: el('smite').checked, unseen: el('unseen').checked,
+      };
+      [].forEach.call(el('who').children, function(b) { b.setAttribute('aria-pressed', b.value === chosen); });
+      fetch('../index.html').then(function(r) { return r.text(); }).then(function(page) {
+        var after = '<script src="src/coin.js"><\/script>', root = new URL('../', location.href).href;
+        if (page.indexOf(after) === -1) throw new Error('index.html has changed, and the demo no longer finds its place in it.');
+        el('game').srcdoc = page.replace('<head>', '<head><base href="' + root + '" />')
+          .replace(after, function() { return after + '<script>(' + setUp + ')(' + JSON.stringify(want) + ');<\/script>'; });
+      }).catch(function(e) {
+        el('game').outerHTML = '<p id="problem">The game could not be loaded. The page has to be opened through a server (npx serve . or Live Server), not as a file.<br />' + e.message + '</p>';
+      });
+    }
+
+    DOORMEN_HERE.forEach(function(d) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.value = d[0]; b.textContent = d[1];
+      b.onclick = function() { chosen = d[0]; start(); };
+      el('who').appendChild(b);
+    });
+    el('again').onclick = start;
+    document.querySelector('form').addEventListener('change', start);
+    document.querySelector('form').addEventListener('submit', function(e) { e.preventDefault(); });
+    start();
+  </script>
+</body>
+</html>

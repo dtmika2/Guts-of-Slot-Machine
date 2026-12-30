@@ -117,6 +117,10 @@ Every action gets a sound.
 - [x] Achievements in the menu: 18 of them, gray until won, then gold
 - [x] The spell is called Smite, because Invisibility is a spell too
 - [x] More stats: spells that helped or were wasted, meters walked, different feral threats met
+- [x] Every doorman's twist is explained before the fight, with what speaks for and against it; looking at the Thing has its price again, as in the design document
+- [x] The doormen's cards explain their mechanic like a person would. New rules for the Bureaucrat (his mood shifts, and you can attack between papers), the Imp (3 flips each, in any order), the Toll Collector (hidden price, except for the last payment, and his hits no longer take mana) and the Repossessor (you or your gear)
+- [x] The coins of a chest lie next to the item and fly to the counter
+- [x] The Goat's masochism also works at the first depths (it was rounded away)
 - [x] Zoom out on the mini-map to see everything you have revealed
 - [x] Chest coins arrive when you leave the chest, and the trap destroys at least half of them
 - [x] *(decided 30 December 2026)* The game stays this hard. A sensible player now reaches depth 10 in 41% of runs instead of 47%, almost only because of the lower durability

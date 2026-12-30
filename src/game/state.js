@@ -146,24 +146,7 @@ function gameReducer(state, action) {
 
     case 'ATTACK': {
       if (state.phase !== 'combat') return state;
-      var attackResult = refreshDemand(resolveRound(state, { wear: true }));
-      // Imp: reset win/loss streak when player opts for a normal attack instead of flipping
-      if (state.isBoss && state.currentEnemy && state.currentEnemy.id === 'imp'
-          && attackResult.phase === 'combat' && attackResult.currentEnemy) {
-        attackResult = Object.assign({}, attackResult, {
-          bossState: Object.assign({}, attackResult.bossState, { streak: 0 }),
-        });
-      }
-      // Demon: once the player refuses to sign and attacks, suppress the overlay for
-      // the rest of the fight so it becomes standard combat.
-      if (state.isBoss && state.currentEnemy && state.currentEnemy.id === 'demon'
-          && !state.bossState.mustFight
-          && attackResult.phase === 'combat' && attackResult.currentEnemy) {
-        attackResult = Object.assign({}, attackResult, {
-          bossState: Object.assign({}, attackResult.bossState, { mustFight: true }),
-        });
-      }
-      return attackResult;
+      return refreshDemand(resolveRound(state, { wear: true }));
     }
 
     case 'COMBAT_WIN_CONTINUE':

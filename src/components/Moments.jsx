@@ -28,7 +28,6 @@ var CUES = {
   shield_absorb_player:   { sound: 'block', fx: [['sparks', 'shield']] },
   shield_broken:          { breaks: true, sound: 'crack', fx: [['pieces', 'shield']] },
   dark_magic_skip_enemy:  { sound: 'dark' },
-  mana_drained:           { sound: 'drained', fx: [['drain', 'mana']] },
   gear_worn:              { sound: 'crack' },
 
   metalhead_play_success: { sound: 'guitar', fx: [['refill', 'mana']] },
@@ -43,11 +42,12 @@ var CUES = {
   moose_limb_dodge:       { sound: 'dodge' },
   thing_look:             { sound: 'hum' },
   toll_paid:              { sound: 'mana', fx: [['drain', 'mana']], ms: 300 },
+  toll_short:             { sound: 'drained', fx: [['drain', 'mana']], ms: 300 },
   repo_hand_over:         { sound: 'paper', ms: 420 },
 };
 
 // The first of these begins the enemy's half of a round
-var ANSWERS = ['enemy_hit', 'player_dodge', 'shield_absorb_player', 'dark_magic_skip_enemy'];
+var ANSWERS = ['enemy_hit', 'player_dodge', 'shield_absorb_player', 'dark_magic_skip_enemy', 'gear_worn'];
 // These lines belong to the result, not to the last blow
 var RESULTS = ['combat_end', 'boss_defeated', 'depth_hp_gain', 'loot_closer', 'death'];
 var BONY = ['metalhead', 'sp', 'pope']; // skeletons don't bleed
@@ -186,10 +186,12 @@ function useGame() {
   return [_shown[0], act];
 }
 
+var COIN_FLIGHT = 420; // ms
+
 // ─── Pixel effects ──────────────────────────────────────────────────────────
 // One canvas over the whole stage, half its size, so its pixels are as big as those of the lever.
 
-var FX_SPOTS = { enemy: [280, 150], card: [262, 250], you: [40, 312], shield: [71, 296], mana: [497, 312], basin: [270, 208] };
+var FX_SPOTS = { enemy: [280, 150], card: [262, 250], you: [40, 312], shield: [71, 296], mana: [497, 312], basin: [270, 208], heap: [80, 248], counter: [607, 42] };
 var FX_KINDS = {
   // n: how many, speed: pixels per second, up: extra speed upwards, fall: gravity, life: seconds, size: largest pixel
   blood:  { n: 24, colors: ['#a23a30', '#a23a30', '#6b241d'], speed: 100, up: 30, fall: 260, life: .6, size: 4 }, // the red of the HP orb
@@ -199,6 +201,7 @@ var FX_KINDS = {
   water:  { n: 5, colors: ['#ffffff', '#bdb4a2'], speed: 30, up: 60, fall: 240, life: .5, size: 2 },
   drain:  { n: 14, colors: ['#34528f', '#5f7fc0'], speed: 26, up: 50, fall: -20, life: .8, size: 2 },
   refill: { n: 18, from: 'basin', life: .75, size: 2 }, // flies into its orb, in the colour of the orb
+  coin:   { n: 1, from: 'heap', life: COIN_FLIGHT / 1000 }, // from the chest's heap to the counter
   glow:   { ring: true, life: .4 },
 };
 var _bits = [], _fxCanvas = null, _fxFrame = null;
@@ -216,6 +219,7 @@ function fx(kind, spot) {
         var home = FX_SPOTS[k.from];
         bit.home = [home[0] + (Math.random() - .5) * 60, home[1] + (Math.random() - .5) * 16];
         Object.assign(bit, { to: at, age: -Math.random() * .35, life: k.life, color: spot === 'mana' ? '#5f7fc0' : '#a23a30' });
+        if (kind === 'coin') Object.assign(bit, { coin: true, age: 0, turn: Math.random() * 3 });
       } else {
         Object.assign(bit, { vx: Math.cos(turn) * speed, vy: Math.sin(turn) * speed - k.up, fall: k.fall, color: k.colors[i % k.colors.length] });
       }
@@ -244,11 +248,23 @@ function _drawBits(now, last) {
     } else {
       b.x += b.vx * dt; b.y += b.vy * dt; b.vy += b.fall * dt;
     }
+    if (b.coin) { _drawFlyingCoin(ctx, Math.round(b.x), Math.round(b.y), Math.abs(Math.cos(b.turn + b.age * 14))); return; }
     var size = p > .7 ? Math.max(1, b.size - 1) : b.size;
     ctx.fillStyle = b.color;
     ctx.fillRect(Math.round(b.x), Math.round(b.y), size, size);
   });
   _fxFrame = _bits.length ? requestAnimationFrame(function(t) { _drawBits(t, now); }) : null;
+}
+
+// face: 1 seen from the front, 0 from the side
+function _drawFlyingCoin(ctx, x, y, face) {
+  var wide = Math.max(1, Math.round(4 * face));
+  for (var dy = -4; dy <= 4; dy++) for (var dx = -wide; dx <= wide; dx++) {
+    var d = dx * dx / (wide * wide + .5) + dy * dy / 17;
+    if (d > 1) continue;
+    ctx.fillStyle = LEVER_GOLD[d > .55 ? (dx + dy < 0 ? 6 : 3) : 4];
+    ctx.fillRect(x + dx, y + dy, 1, 1);
+  }
 }
 
 function FxLayer() {
@@ -302,42 +318,49 @@ function BreakLayer() {
 
 // ─── Coins ──────────────────────────────────────────────────────────────────
 
-// The counter runs up to its new value. Returns [value to show, what was gained or 0]
-function useCount(value) {
-  var _at = React.useState(value), _gain = React.useState(0), last = React.useRef(value);
-  React.useEffect(function() {
-    var from = last.current, gain = value - from, timer, n = 0;
+// The counter runs up to its new value. Coins from a chest fly there from their heap, one per step.
+// waiting: coins still in the chest. Returns [value to show, what was gained or 0, the heap next to the card or null]
+function useCount(value, waiting) {
+  var _at = React.useState(value), _gain = React.useState(0), _heap = React.useState(null);
+  var last = React.useRef(value), chest = React.useRef(waiting);
+  React.useLayoutEffect(function() {
+    var from = last.current, gain = value - from, timers = [], fly = chest.current > 0 && !CALM;
     last.current = value;
-    if (gain <= 0) { _at[1](value); _gain[1](0); return; }
-    _gain[1](gain);
+    if (gain <= 0) { _at[1](value); _gain[1](0); _heap[1](null); return; }
     var steps = CALM ? 1 : Math.min(gain, 14);
-    timer = setTimeout(function tick() {
-      n++;
-      _at[1](from + Math.round(gain * n / steps));
-      playSound('coin');
-      timer = n < steps ? setTimeout(tick, 45 + n * 4) : setTimeout(function() { _gain[1](0); }, 1600);
-    }, 450);
-    return function() { clearTimeout(timer); };
+    function later(ms, f) { timers.push(setTimeout(f, ms)); }
+    _gain[1](gain);
+    _heap[1](fly ? { all: gain, left: gain } : null);
+    for (var i = 1, ms = 30; i <= steps; ms += 45 + i * 4, i++) (function(n) {
+      if (fly) later(ms, function() { _heap[1]({ all: gain, left: gain - Math.round(gain * n / steps) }); fx('coin', 'counter'); });
+      later(ms + COIN_FLIGHT, function() { _at[1](from + Math.round(gain * n / steps)); playSound('coin'); });
+    })(i);
+    later(ms + COIN_FLIGHT, function() { _heap[1](null); });
+    later(ms + COIN_FLIGHT + 1600, function() { _gain[1](0); });
+    return function() { timers.forEach(clearTimeout); };
   }, [value]);
-  return [_at[0], _gain[0]];
+  React.useLayoutEffect(function() { chest.current = waiting; });
+  return [_at[0], _gain[0], _heap[0] || (waiting > 0 ? { all: waiting, left: waiting } : null)];
 }
 
 // A heap of coins in five sizes: up to this many coins, this many in the picture
 var PILE_SIZES = [[30, 5], [60, 11], [100, 20], [150, 32], [Infinity, 48]];
 
-function CoinPile({ coins }) {
+// left: how many are still there. The heap shrinks from the top.
+function CoinPile({ coins, left }) {
   var ref = React.useRef(null);
   React.useEffect(function() {
     var ctx = ref.current.getContext('2d'), w = ref.current.width, h = ref.current.height;
     var n = PILE_SIZES.filter(function(p) { return coins < p[0]; })[0][1];
+    var show = left === undefined ? n : Math.ceil(n * left / coins);
     ctx.clearRect(0, 0, w, h);
-    for (var left = n, row = 0, wide = Math.ceil(Math.sqrt(2 * n + .25) - .5); left > 0; row++) {
-      var count = Math.min(left, wide);
-      for (var i = 0; i < count; i++) {
+    for (var rest = n, row = 0, wide = Math.ceil(Math.sqrt(2 * n + .25) - .5); rest > 0; row++) {
+      var count = Math.min(rest, wide);
+      for (var i = 0; i < count && show > 0; i++, show--) {
         var odd = Math.sin((row * 17 + i * 5 + n) * 12.9) * 43758.5; odd -= Math.floor(odd);
         coinAt(Math.round(w / 2 + (i - (count - 1) / 2) * 7 + (odd - .5) * 3), h - 6 - row * 4 + Math.round(odd), odd);
       }
-      left -= count;
+      rest -= count;
       wide--;
     }
     function coinAt(x, y, odd) {
@@ -349,6 +372,6 @@ function CoinPile({ coins }) {
         ctx.fillRect(x + dx, y + dy, 1, 1);
       }
     }
-  }, [coins]);
+  }, [coins, left]);
   return <canvas id="coin-pile" ref={ref} width="88" height="48" role="img" aria-label="The coins from this chest" />;
 }

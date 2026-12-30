@@ -179,6 +179,14 @@ const LOG_POOLS = {
     ({ signed }) => `Paperwork signed (${signed}/3). He hits harder now. You wonder why you're doing this.`,
     ({ signed }) => `Another signature. ${signed}/3. The ink dries. His damage increases.`,
   ],
+  demon_mood_up: [
+    ({ chance }) => `He nods at your handwriting. His mood improves. ${chance}% that he lets you pass.`,
+    ({ chance }) => `"All in order," he mutters. You did not expect that. ${chance}% that he lets you pass.`,
+  ],
+  demon_mood_down: [
+    ({ chance }) => `He finds a mistake on page four. ${chance}% that he lets you pass.`,
+    ({ chance }) => `"Wrong form," he sighs, and files it anyway. ${chance}% that he lets you pass.`,
+  ],
   demon_escape: [
     () => `Three signatures. The bureaucracy is satisfied. The door opens. You walk through.`,
     () => `Terms accepted. The Demon nods you through. You feel relieved and slightly foolish.`,
@@ -203,7 +211,7 @@ const LOG_POOLS = {
   imp_surrender: [
     () => `Three wins. The Imp tips his hat. "You win this one." He vanishes.`,
     () => `The Imp concedes. He cannot look you in the eye. The door is open.`,
-    () => `Three in a row. The Imp pockets his coin. "Alright, alright." He's gone.`,
+    () => `Three for you. The Imp pockets his coin. "Alright, alright." He's gone.`,
   ],
   imp_heal: [
     () => `Three losses. The Imp laughs and fully heals. He grows stronger from your failure.`,
@@ -228,9 +236,9 @@ const LOG_POOLS = {
   ],
 
   thing_look: [
-    ({ lookCount }) => `You look at it. It holds perfectly still. Its rage starts over. (${lookCount}/3 looks)`,
-    ({ lookCount }) => `You gaze into the dark. Something gazes back, but does not strike. ${lookCount}/3.`,
-    ({ lookCount }) => `You peer behind the wall. You wish you hadn't. It calms down. ${lookCount}/3 looks.`,
+    ({ lookCount }) => `You stare at it until it has a shape. It is as weak as before.${_looks(lookCount)}`,
+    ({ lookCount }) => `You gaze into the dark. Something gazes back, and loses its strength.${_looks(lookCount)}`,
+    ({ lookCount }) => `You peer behind the wall. You wish you hadn't. The shadows let go of it.${_looks(lookCount)}`,
   ],
   thing_reveal: [
     () => `Three looks. The shape resolves. You can see its HP now. You wish you couldn't.`,
@@ -242,13 +250,17 @@ const LOG_POOLS = {
     ({ paid, amount }) => `The Toll Collector weighs ${amount} of your mana. "Acceptable." ${paid}/3 paid.`,
     ({ paid, amount }) => `${amount} mana gone. He stamps your hand. ${paid}/3 paid. It does not wash off.`,
   ],
+  toll_short: [
+    ({ amount, had }) => `He wanted ${amount} mana. You had ${had}. He keeps it, and it does not count.`,
+    ({ amount, had }) => `"${amount}," says the Toll Collector. You had ${had}. "Then this was a donation." It does not count.`,
+  ],
+  toll_last: [
+    ({ amount }) => `"One more," says the Toll Collector. "${amount} mana. Exactly."`,
+    ({ amount }) => `The Toll Collector holds up the last bill. It says ${amount} mana.`,
+  ],
   toll_pass: [
     () => `Paid in full. The barrier lifts. No receipt.`,
     () => `"Next," says the Toll Collector. There is nobody behind you.`,
-  ],
-  mana_drained: [
-    ({ amount }) => `He pockets ${amount} of your mana. A processing fee.`,
-    ({ amount }) => `-${amount} mana. "Late payment," he explains.`,
   ],
   gear_worn: [
     ({ item, amount }) => `He pries at ${item}. -${amount} durability.`,
@@ -400,3 +412,6 @@ function logEntry(type, context) {
   if (!pool) return { text: '[' + type + ']', type: 'system' };
   return { text: pool[Math.floor(Math.random() * pool.length)](ctx), type, damage: ctx.damage }; // damage: the whole hit, even if there was less HP left
 }
+
+// How close the player is to seeing the Thing's HP
+function _looks(n) { return n <= 3 ? ' ' + 'Observed ' + n + '/3.' : ''; }

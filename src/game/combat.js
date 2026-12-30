@@ -142,7 +142,7 @@ function getEnemyDamage(state, damageMult) {
   // Innate enemy trait (the Goat): its own missing HP boosts its own damage.
   if (enemy.masochismStrength) {
     var moMult = _masochismMultiplier(enemy.hp, enemy.maxHp, enemy.masochismStrength);
-    if (moMult > 1) dmg = Math.round(dmg * moMult);
+    if (moMult > 1) dmg = Math.ceil(dmg * moMult - .001); // up, or the small hits of the first depths would never grow
   }
   return dmg;
 }
@@ -243,6 +243,16 @@ function _resolveEnemyTurn(state, damageMult) {
     return { state: state, log: log };
   }
 
+  // Repossessor: he goes either for the player or for one of their items
+  if (currentEnemy.gearWear) {
+    var worn = Object.keys(player.equipment).filter(function(k) { return k !== 'shield' && player.equipment[k]; });
+    if (worn.length > 0 && Math.random() >= oddsAgainst(player, BALANCE.repo.hitChance)) {
+      var slot = worn[Math.floor(Math.random() * worn.length)];
+      log.push(logEntry('gear_worn', { item: player.equipment[slot].name, amount: currentEnemy.gearWear }));
+      return { state: Object.assign({}, state, { player: _wearGear(player, [slot], currentEnemy.gearWear, log) }), log: log };
+    }
+  }
+
   var res = _applyDamage(player, dmg);
   var updatedPlayer = res.target;
   var hpDamageDealt = res.hpDamageDealt;
@@ -256,23 +266,6 @@ function _resolveEnemyTurn(state, damageMult) {
   var newPlayerDebuffs = playerDebuffs.slice();
   if (hpDamageDealt > 0 && currentEnemy.debuffOnHit && newPlayerDebuffs.indexOf(currentEnemy.debuffOnHit) === -1) {
     newPlayerDebuffs.push(currentEnemy.debuffOnHit);
-  }
-
-  // Toll Collector: hits that get through take mana
-  if (hpDamageDealt > 0 && currentEnemy.manaDrain && updatedPlayer.mana > 0) {
-    var drained = Math.min(updatedPlayer.mana, currentEnemy.manaDrain);
-    updatedPlayer = Object.assign({}, updatedPlayer, { mana: updatedPlayer.mana - drained });
-    log.push(logEntry('mana_drained', { amount: drained }));
-  }
-
-  // Repossessor: hits that get through wear down one random item
-  if (hpDamageDealt > 0 && currentEnemy.gearWear) {
-    var worn = Object.keys(updatedPlayer.equipment).filter(function(k) { return k !== 'shield' && updatedPlayer.equipment[k]; });
-    if (worn.length > 0) {
-      var slot = worn[Math.floor(Math.random() * worn.length)];
-      log.push(logEntry('gear_worn', { item: updatedPlayer.equipment[slot].name, amount: currentEnemy.gearWear }));
-      updatedPlayer = _wearGear(updatedPlayer, [slot], currentEnemy.gearWear, log);
-    }
   }
 
   // Iron Giant: all enemies have 20% chance to apply Fear on a hit that deals HP damage

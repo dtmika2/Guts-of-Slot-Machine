@@ -44,7 +44,7 @@ The suggested top-level state (from the GDD):
   combatLog: [],
   currentEnemy: null,    // { name, hp, maxHp, damage, shield, debuffs, ... }
   isBoss: false,
-  bossState: {},         // mechanic-specific (papersSigned, flipStreak, limbsDestroyed, etc.)
+  bossState: {},         // mechanic-specific, see initBossState in bossFight.js
   playerDebuffs: [],      // type names only; strength comes from enemyDebuffStrength(type, depth)
   enemyDebuffs: [],
   lootModifier: 0,        // chest odds shift: down per chest, up per explore fight, reset at each new depth
@@ -75,7 +75,7 @@ action_select → (Rest) → ambush check → [combat] → action_select
 - **Explore odds:** `getExploreOdds(state)` in `items.js`. 70% base + light source + `lootModifier`, minus cursed luck; a witness takes its 5% evenly from loot and combat. The camp shows the result under the lever while Explore is selected.
 - **Durability:** every direct attack on a doorman (`ATTACK`, `opts.wear`) takes 1 durability off all worn gear except the shield; at 0 the item is destroyed. Durability is by far the strongest difficulty knob: 35% less cost the sensible player 5 points at depth 10, the random toll price next to nothing. Doorman options and exploration fights never wear gear. Items must be created with `forgeItem`, which sets durability.
 - **Shield:** its points are its durability and never refill. At 0 it is `broken` and gives 1/2/3/4/5 points (by tier) at the start of each fight (`readyShield`).
-- **Dexterity:** starts at 10, every worn item lowers it (`getDexterity`). It sets the hidden compartment odds (`getCompartmentChance`), 35-65%. The trap destroys the found item and at least half of that chest's coins (`BALANCE.trap`). Chest coins wait in `chestCoins` and are only paid out when the player leaves the chest.
+- **Dexterity:** starts at 10, every worn item lowers it (`getDexterity`). It sets the hidden compartment odds (`getCompartmentChance`), 35-65%. The trap destroys the found item and at least half of that chest's coins (`BALANCE.trap`). Chest coins wait in `chestCoins` and are only paid out when the player leaves the chest; `useCount` (`Moments.jsx`) then lets them fly from the heap on the item screen to the counter.
 - **Cursed luck items:** 5% of finds, 15% if the same item is worn. Stats of the tier above (tier E above D), and each one worn adds 1% to all odds against the player. Every new random roll must go through `oddsFor` / `oddsAgainst`. They are never auto-equipped.
 - **Loot tiers** reach their best odds at depth 20.
 - **Peaceful door exits** go through `_passDoorPeacefully`, so they give the same max HP, coins and fountain as a kill.
@@ -91,21 +91,25 @@ action_select → (Rest) → ambush check → [combat] → action_select
 | Boss | Mechanic |
 |------|----------|
 | Dead Metalhead Skeleton | Pre-combat gamble: let him play (80% full mana restore / 20% Fear) or skip |
-| Demonic Bureaucrat | Per-round: sign doc (+30% of his base damage each, he does not attack) vs fight now; 3 signs = 80% free pass / 20% fight buffed demon |
-| Imp Casino Owner | Per-round coin flip: win = 2x damage and he loses his turn, loss = he deals 2x damage; 3-win streak = instant surrender; 3-loss streak = Imp fully heals |
-| The Wailing Moose | 4 limbs (20% dodge each); each one destroyed takes 25% off its damage; destroy all = Moose can't attack but retains body HP |
-| The Thing Behind The Wall | Hidden HP bar; damage ramps every round; "Look at it" = it can't strike this round, ramp resets and stays frozen for 2 rounds; 3 looks reveals bar |
-| The Toll Collector | Hits drain 2 mana; pay instead of fighting, 3 payments = free pass. Each price is rolled anew, 10-40% of max mana, and only the next one is known, so the player can run dry and still has to fight |
-| The Repossessor | Hits wear a random item by 3; he demands your best item, hand it over = free pass |
+| Demonic Bureaucrat | Per-round: sign doc (+30% of his base damage each, he does not attack) vs fight now. Starts at 80% to pass; the 1st and 2nd signature each move that by 10%, up or down; the 3rd decides: free pass or fight buffed demon. Attacking in between does not end the papers, only his refusal does |
+| Imp Casino Owner | Per-round coin flip: win = 2x damage and he loses his turn, loss = he deals 2x damage. Counted in any order, a normal attack resets nothing: 3 wins = instant surrender; 3 losses = Imp fully heals, +2 damage, his count restarts, the player's stays |
+| The Wailing Moose | 4 limbs (20% miss each); each one destroyed takes 25% off its damage; it attacks either way; destroy all = Moose can't attack but retains body HP |
+| The Thing Behind The Wall | Hidden HP bar; damage ramps 60% of its first value every round; "Observe it" (`BOSS_THING_LOOK`) = the player does not attack but the Thing does, ramp resets and stays frozen for 2 rounds; 3 looks reveals bar |
+| The Toll Collector | Plain hits (they used to drain mana, which made paying always right); pay instead of fighting, 3 payments = free pass. Each costs 10-40% of max mana, rolled when paying: the player only sees the range, and if it is more than they have, he takes it all and it does not count. The last price is rolled after the 2nd payment, shown, and stays (`lastPrice`) |
+| The Repossessor | Each attack goes either for the player (50%) or for a random item (-3 durability, no HP lost, never the shield); he demands your best item, hand it over = free pass |
+
+**Every doorman needs a real decision.** His offer must be better in some situations and worse in others, and `rule` in `DOORMEN` (`FightScreens.jsx`) has to say both before the fight, so a first-time player can plan. The intent of the first five is in `Inside of a Slot Machine.md` ("Boss Encounters"): read it before changing one. Losing the price of an offer breaks it: for a while the Thing did not attack while watched, so looking three times at the start was always right, and no wording could fix that. When changing an offer, compare it with plain attacks at high and low HP and at several depths. The cards explain a mechanic the way a person would, in David's words, with numbers only where they have a reason; not a list of odds. All texts and rules are in `docs/doorman-texts.md`; keep it up to date.
+
+**Trying a doorman:** `tools/doormen-demo.html` (through a server) runs the real `index.html` in a frame and starts at any doorman, depth and gear, without touching the saved statistics. It puts its start state in after `src/coin.js`, so that script tag has to stay in `index.html`.
 
 ### UI Structure
 
 - Style "Crypt Tarot" (`docs/ui-styles/7-crypt-tarot.html`), all CSS in `src/style.css`. Fixed 1280 x 720 stage, scaled to the window.
 - One permanent `Stage` (picture, HP and mana orbs, depth, coins, lever). Each phase only returns a scene object (`campScene`, `fightScene`, ...), so the picture can move between the wide layout and the card. Don't mount a separate screen per phase; that would break the transition. The scene fields are listed at the top of `Stage.jsx`.
 - The camp is alone in `CampScreen.jsx`. Explore / Rest / Open the door sit at the bottom of the lever column and only select; the action's name is repeated right under the lever, and pulling the lever does the selected one (Explore by default, and again after leaving the camp). Spells work on click, the backpack is a button in the picture's bottom left corner.
-- Every decision between equal options goes through `makeChoice` (`Stage.jsx`): camp, chest, found items, fountain, witnesses, and a doorman's offer. The player picks an option (on its card or below the lever; both only set the lever), and pulling the lever does it. In a fight the pick stays from round to round, and clicking the doorman's card again goes back to Attack. The lever starts on something the player can't regret: Take it and go, Decline, Keep the pact, Attack, and for a find that is worse than what is worn, Leave (any other find starts on taking it, the fountain on Drink).
+- Every decision between equal options goes through `makeChoice` (`Stage.jsx`): camp, chest, found items, fountain, witnesses, and a doorman's offer. The player picks an option (on its card or below the lever; both only set the lever), and pulling the lever does it. In a fight the pick stays from round to round (except an offer with `once`, the Thing's, which goes back to Attack), and clicking the doorman's card again goes back to Attack. The lever starts on something the player can't regret: Take it and go, Decline, Keep the pact, Attack, and for a find that is worse than what is worn, Leave (any other find starts on taking it, the fountain on Drink).
 - The lever is dragged past the middle, never clicked. Keyboard Enter and `element.click()` also pull it (useful in tests). The action follows 120 ms after the lever hits the bottom, so that its sound stands alone. Where there is nothing to decide it is simply the next step.
-- Colours: gold filter = doormen and items, purple = cursed luck, no filter = camp, exploring, feral threats, and a find that is worse than what is worn. Gold text is always clickable (except the title in the intro the two big numbers on the death screen, and achievements that are won). Red and blue only for HP and mana (blood has the red of the HP orb).
+- Colours: gold filter = doormen and items, purple = cursed luck, no filter = camp, exploring, feral threats, and a find that is worse than what is worn. Gold text is always clickable (except the title in the intro, the two big numbers on the death screen, and achievements that are won). Red and blue only for HP and mana (blood has the red of the HP orb).
 - Every enemy, feral ones too, first fills the wide picture. Doormen wait for the lever, feral threats move on by themselves.
 - Terms: `src/glossary.js` underlines its `words` in any text shown through `<Txt>`; `{id|word}` marks one by hand. New rules need a glossary entry. Wording rule: say what happens, when, and to whom.
 - New pictures whose subject is off-centre need an entry in `FOCUS` (`PictureEffects.jsx`).
@@ -119,11 +123,11 @@ action_select → (Rest) → ambush check → [combat] → action_select
 - `{worn_slot|name}` (`wornTerm(item)`) makes the item in that slot clickable, with its numbers right now.
 - `.frame` cuts its corners out with `clip-path`, so anything that sticks out of a frame disappears. The lever column switches it off because of its windows.
 - Animations in the game itself stay subtle and oldschool. The intro is the only place that may be intense, but keep its flashes below .35 and at least half a second apart.
-- Text at 17px or more; only the fight log is 16px, on purpose. Damage shown on screen comes from `getAttackDamage` / `getEnemyDamage` in `combat.js`, the same functions the fight uses.
+- Text at 17px or more; only the fight log and the doorman's card are 16px, on purpose. In a fight the right column has to end above the mana orb (y 580): check a longer card together with status effects on both sides, because each adds up to two lines. Damage shown on screen comes from `getAttackDamage` / `getEnemyDamage` in `combat.js`, the same functions the fight uses.
 
 ### Balance Constraint: Boss Survivability
 
-**Rule:** Up to depth 5, a player with no equipment (5 base damage, full HP) must be able to beat every boss. From depth 6 on, gear is expected: the question for the player should be "am I strong enough to pass, or should I explore once more?"
+**Rule:** Up to depth 5, a player with no equipment (5 base damage, full HP) must be able to beat every boss. The simulator's fight checks only attack, so they show about 40% for the Thing at depth 5; with a look every two or three rounds it is 100%, which is the point of that fight. From depth 6 on, gear is expected: the question for the player should be "am I strong enough to pass, or should I explore once more?"
 
 **Target falloff** for a sensible player: 50% of runs reach depth 10, 25% reach 15, 10% reach 20, 5% reach 25, 1% reach 35. Since the durability cut the game sits below that on purpose (41 / 19 / 8 / 2 / 0%, David's decision on 30 December 2026), so compare new changes with those numbers and do not tune back up. There should be no sudden wall and no point after which the player is safe.
 

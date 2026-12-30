@@ -9,11 +9,11 @@
 function initBossState(enemyId, player) {
   switch (enemyId) {
     case 'metalhead':   return { soloResolved: false };
-    case 'demon':       return { papersSigned: 0, mustFight: false };
-    case 'imp':         return { streak: 0 };  // positive = player wins, negative = imp wins
+    case 'demon':       return { papersSigned: 0, passChance: BALANCE.demon.passChance, mustFight: false };
+    case 'imp':         return { wins: 0, losses: 0 };  // from the player's view
     case 'moose':       return { limbsRemaining: 4, mooseCollapsed: false };
     case 'thing':       return { lookCount: 0, rampFrozenRounds: 0, hpRevealed: false };
-    case 'toll':        return { paid: 0, price: rollTollPrice(player) };
+    case 'toll':        return { paid: 0, lastPrice: null };
     case 'repossessor': return { demandedSlot: pickDemandedSlot(player) };
     default:            return {};
   }
@@ -49,6 +49,9 @@ function resolveMetalheadRefuse(state) {
 }
 
 // --- Demon: per-round signing negotiation ---
+// Each paper makes him hit harder. After the first and the second one his mood changes: the chance that he lets the
+// player pass goes up or down, so there is something to hope for, and a moment to back out. Attacking in between is
+// allowed and changes nothing about the papers; only his refusal after the third one ends them (mustFight).
 
 function demonSignBonus(enemy) {
   return Math.max(1, Math.round((enemy.baseDamage || enemy.damage) * BALANCE.demon.damagePerSign));
@@ -69,8 +72,15 @@ function resolveDemonSign(state) {
     combatRound: demonRound + 1,
   });
 
+  if (signed < 3) {
+    var better = Math.random() < oddsFor(s.player, 0.5), shift = BALANCE.demon.moodShift;
+    var chance = Math.round((s.bossState.passChance + (better ? shift : -shift)) * 100) / 100;
+    s = Object.assign({}, s, { bossState: Object.assign({}, s.bossState, { passChance: chance, mood: better ? 1 : -1 }) });
+    log.push(logEntry(better ? 'demon_mood_up' : 'demon_mood_down', { chance: Math.round(oddsFor(s.player, chance) * 100) }));
+  }
+
   if (signed >= 3) {
-    if (Math.random() < oddsFor(s.player, BALANCE.demon.passChance)) {
+    if (Math.random() < oddsFor(s.player, s.bossState.passChance)) {
       log.push(logEntry('demon_escape', {}));
       return _passDoorPeacefully(s, log);
     }
@@ -83,6 +93,7 @@ function resolveDemonSign(state) {
 
 // --- Imp: per-round coin flip ---
 // Win: double damage and the Imp loses his turn. Loss: the Imp deals double damage.
+// 3 wins, in any order: the player may pass. 3 losses: he heals and hits harder, and the losses start over. Wins stay.
 
 function resolveImpFlip(state) {
   var playerWon = Math.random() < oddsFor(state.player, BALANCE.imp.winChance);
@@ -95,23 +106,19 @@ function resolveImpFlip(state) {
 
   if (result.phase !== 'combat') return result;
 
-  var streak = state.bossState.streak || 0;
-  streak = playerWon
-    ? (streak >= 0 ? streak + 1 : 1)
-    : (streak <= 0 ? streak - 1 : -1);
+  var wins = state.bossState.wins + (playerWon ? 1 : 0), losses = state.bossState.losses + (playerWon ? 0 : 1);
+  result = Object.assign({}, result, { bossState: Object.assign({}, result.bossState, { wins: wins, losses: losses }) });
 
-  result = Object.assign({}, result, { bossState: Object.assign({}, result.bossState, { streak: streak }) });
+  if (wins >= 3) return _passDoorPeacefully(result, [logEntry('imp_surrender', {})]);
 
-  if (streak >= 3) return _passDoorPeacefully(result, [logEntry('imp_surrender', {})]);
-
-  if (streak <= -3) {
+  if (losses >= 3) {
     return Object.assign({}, result, {
       currentEnemy: Object.assign({}, result.currentEnemy, {
         hp: result.currentEnemy.maxHp,
         damage: result.currentEnemy.damage + 2,
         currentDamage: result.currentEnemy.currentDamage + 2,
       }),
-      bossState: Object.assign({}, result.bossState, { streak: 0 }),
+      bossState: Object.assign({}, result.bossState, { losses: 0 }),
       combatLog: result.combatLog.concat([logEntry('imp_heal', {})]),
     });
   }
@@ -162,20 +169,22 @@ function resolveMooseLimb(state) {
 }
 
 // --- Thing: per-round "Look at it" ---
-// It does not strike while watched. Its damage falls back to the start and stays there for a while.
+// The player gives up the attack, and the Thing still strikes. But its damage falls back to the start and stays there
+// for a while. That price is the point of the fight: free looks once made looking three times at the start always right.
 
 function resolveThingLook(state) {
   var thingRound = state.combatRound || 0;
   var log = [{ type: 'round_divider', round: thingRound }];
-  var s = state;
+  var invisible = state.player.buffs.invisibilityActive;
+  var s = invisible ? _consumeInvisibility(state, log) : state;
 
   var lookCount = (s.bossState.lookCount || 0) + 1;
   var newBossState = Object.assign({}, s.bossState, { lookCount: lookCount, rampFrozenRounds: BALANCE.thing.freezeRounds });
+  log.push(logEntry('thing_look', { lookCount: lookCount }));
   if (lookCount >= 3 && !newBossState.hpRevealed) {
     newBossState.hpRevealed = true;
     log.push(logEntry('thing_reveal', {}));
   }
-  log.push(logEntry('thing_look', { lookCount: Math.min(3, lookCount) }));
 
   s = Object.assign({}, s, {
     bossState: newBossState,
@@ -188,11 +197,19 @@ function resolveThingLook(state) {
   s = _tickEnemyPoison(s, log);
   if (s.currentEnemy.hp <= 0) return _combatVictory(s, log);
 
+  if (!invisible) {
+    var et = _resolveEnemyTurn(s);
+    s = et.state;
+    log = log.concat(et.log);
+    if (s.player.hp <= 0) return _gameOver(s, log);
+  }
+
   return Object.assign({}, s, { combatLog: s.combatLog.concat(log), combatRound: thingRound + 1 });
 }
 
 // --- Toll Collector: pay mana instead of fighting ---
-// He names a new price for every payment, so the player can run dry after having paid already.
+// The player only knows the range of the first payments. What one costs shows when it is gone. If that is more than the
+// player has, he keeps all of it and the payment does not count. Only the last price is named before it is paid.
 
 function tollRange(player) {
   return [Math.round(player.maxMana * BALANCE.toll.minPrice), Math.round(player.maxMana * BALANCE.toll.maxPrice)];
@@ -202,21 +219,33 @@ function rollTollPrice(player) {
   return r[0] + Math.floor(Math.random() * (r[1] - r[0] + 1));
 }
 
+// The least mana that lets the player pay now: the named price, or the bottom of the range
+function tollNeeds(state) {
+  return state.bossState.lastPrice || tollRange(state.player)[0];
+}
+
 function resolveTollPay(state) {
-  var cost = state.bossState.price;
-  if (state.player.mana < cost) return state;
-  var tollRound = state.combatRound || 0;
+  if (state.player.mana < tollNeeds(state)) return state;
+  var cost = state.bossState.lastPrice || rollTollPrice(state.player), tollRound = state.combatRound || 0;
+  if (cost > state.player.mana) {
+    return Object.assign({}, state, {
+      player: Object.assign({}, state.player, { mana: 0 }),
+      combatRound: tollRound + 1,
+      combatLog: state.combatLog.concat([{ type: 'round_divider', round: tollRound }, logEntry('toll_short', { amount: cost, had: state.player.mana })]),
+    });
+  }
   var paid = (state.bossState.paid || 0) + 1;
   var log = [{ type: 'round_divider', round: tollRound }, logEntry('toll_paid', { paid: paid, amount: cost })];
   var s = Object.assign({}, state, {
     player: Object.assign({}, state.player, { mana: state.player.mana - cost }),
-    bossState: Object.assign({}, state.bossState, { paid: paid, price: rollTollPrice(state.player) }),
+    bossState: Object.assign({}, state.bossState, { paid: paid, lastPrice: paid === BALANCE.toll.payments - 1 ? rollTollPrice(state.player) : null }),
     combatRound: tollRound + 1,
   });
   if (paid >= BALANCE.toll.payments) {
     log.push(logEntry('toll_pass', {}));
     return _passDoorPeacefully(s, log);
   }
+  if (s.bossState.lastPrice) log.push(logEntry('toll_last', { amount: s.bossState.lastPrice }));
   return Object.assign({}, s, { combatLog: s.combatLog.concat(log) });
 }
 

@@ -68,16 +68,17 @@ function doorMove(s, style) {
       if (b.soloResolved) return 'ATTACK';
       return !plain && p.mana <= 7 ? 'BOSS_METALHEAD_PLAY' : 'BOSS_METALHEAD_REFUSE';
     case 'demon': return !plain && !b.mustFight ? 'BOSS_DEMON_SIGN' : 'ATTACK';
-    case 'imp':   return !plain ? 'BOSS_IMP_FLIP' : 'ATTACK';
+    case 'imp':   return !plain && (b.losses < 2 || b.wins === 2) ? 'BOSS_IMP_FLIP' : 'ATTACK';
     case 'moose': {
       const dmg = p.baseDamage + (p.equipment.weapon ? p.equipment.weapon.bonusDamage : 0);
       return !plain && !b.mooseCollapsed && e.hp > dmg * 4 ? 'BOSS_MOOSE_LIMB' : 'ATTACK';
     }
-    case 'thing': return !plain && e.currentDamage >= e.damage + 3 * e.ramp ? 'BOSS_THING_LOOK' : 'ATTACK';
+    case 'thing': return !plain && e.currentDamage >= e.damage + 2 * e.ramp ? 'BOSS_THING_LOOK' : 'ATTACK';
     case 'toll': {
-      // Pays if the mana should last: the price he names now, and an average one for every payment after it
+      // Pays if the mana should last for all payments that are left, at an average price
       const average = p.maxMana * (G.BALANCE.toll.minPrice + G.BALANCE.toll.maxPrice) / 2;
-      return !plain && p.mana >= b.price + (G.BALANCE.toll.payments - b.paid - 1) * average ? 'BOSS_TOLL_PAY' : 'ATTACK';
+      if (b.lastPrice) return !plain && p.mana >= b.lastPrice ? 'BOSS_TOLL_PAY' : 'ATTACK';
+      return !plain && p.mana >= (G.BALANCE.toll.payments - b.paid) * average ? 'BOSS_TOLL_PAY' : 'ATTACK';
     }
     case 'repossessor': {
       const item = b.demandedSlot && p.equipment[b.demandedSlot];
