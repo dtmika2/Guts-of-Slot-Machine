@@ -5,6 +5,7 @@
   --k: #0a0908; --gold: #d8b36c; --gold-lo: #77602f; --white: #f3ebda; --dim: #bdb4a2;
   --hp: #a23a30; --mp: #34528f; --curse: #bb93ea;
   --move: .55s cubic-bezier(.6, 0, .2, 1);
+  color-scheme: dark; /* see index.html */
   /* The frame: its cut corners, and its two lines with a darkened band between them. rim-low: not picked. rim-on: the card you look at */
   --cut: polygon(10px 0, calc(100% - 10px) 0, calc(100% - 10px) 10px, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 10px calc(100% - 10px), 0 calc(100% - 10px), 0 10px, 10px 10px);
   --rim: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' fill='none'%3E%3Cpath fill='%23000' fill-opacity='.6' fill-rule='evenodd' d='M10.5.5h39v10h10v39h-10v10h-39v-10H.5v-39h10zM14.500 4.500h31v10h10v31h-10v10h-31v-10h-10v-31h10z'/%3E%3Cpath stroke='%23d8b36c' d='M10.5.5h39v10h10v39h-10v10h-39v-10H.5v-39h10z'/%3E%3Cpath stroke='%2377602f' d='M14.500 4.500h31v10h10v31h-10v10h-31v-10h-10v-31h10z'/%3E%3C/svg%3E");
@@ -146,7 +147,7 @@ h3 { font: 600 25px/1.15 Grenze, Georgia, serif; }
 .strip .spells .coin { grid-row: 1 / 3; }
 .strip .spells .choice .about { grid-column: 2; }
 .strip .spells .choice button.pick { font-size: 23px; line-height: 1.15; }
-/* The second line is a real one. As stacked shadows, some Android phones filled the space between the two with gray */
+/* The second line is a real one, not a shadow */
 .choice.lit { border-color: var(--gold); }
 .choice.lit::after { content: ""; position: absolute; inset: 3px; border: 1px solid var(--gold-lo); pointer-events: none; }
 .choice.lit .coin::before { background: var(--gold); } .choice.lit .coin svg { fill: var(--k); }
